@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Git Graph",
+    "description": "A full Git graph in the session header. Open it from the Git icon at the top right to browse commit lanes, branches, tags and remotes, inspect commits and diffs, and run common Git actions such as checkout, branch, merge, rebase, cherry-pick, revert, reset, tag, fetch, pull and push. It reads and writes only registered workspaces on the Host."
+  }
+}

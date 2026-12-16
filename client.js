@@ -1,0 +1,2685 @@
+/**
+ * Browser half of the Git Graph bundle.
+ *
+ * Plain-JavaScript closure factory for the DSH client module loader. The
+ * launcher mounts in `conversation.session.header.utilities` (the top-right
+ * session-header utility list) and opens a document-level panel.
+ */
+window.__ModuleLoader__.load({
+  id: '@local/dsh-git-graph',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+    const Fragment = React.Fragment
+    const { useState, useEffect, useMemo, useRef, useCallback } = React
+
+    const API = 'dsh-git-graph/api'
+    const STORE_KEY = 'dsh-git-graph:settings:v1'
+
+    const ZH = {
+      'open': 'Git 图谱',
+      'openHint': '打开 Git 图谱',
+      'title': 'Git 图谱',
+      'subtitle': '提交、分支、标签与远程',
+      'close': '关闭',
+      'refresh': '刷新',
+      'refreshing': '正在刷新…',
+      'fetch': '抓取',
+      'fetching': '正在抓取…',
+      'fetchShort': '抓取',
+      'pull': '拉取（仅快进）',
+      'pulling': '正在拉取…',
+      'pullShort': '拉取',
+      'push': '推送',
+      'pushing': '正在推送…',
+      'pushShort': '推送',
+      'search': '搜索提交、作者或哈希',
+      'searchEmpty': '没有匹配的提交',
+      'allBranches': '全部分支',
+      'currentBranch': '当前分支',
+      'localBranches': '本地分支',
+      'remoteBranches': '远程分支',
+      'tags': '标签',
+      'noRefs': '没有引用',
+      'newBranch': '新建分支',
+      'newTag': '新建标签',
+      'loading': '正在读取仓库…',
+      'loadingGraph': '正在读取提交…',
+      'notRepo': '当前工作区不是 Git 仓库',
+      'notRepoHint': '在终端中运行 git init，或切换到一个 Git 工作区。',
+      'emptyRepo': '还没有提交',
+      'emptyRepoHint': '创建第一个提交后，刷新此面板。',
+      'retry': '重试',
+      'loadMore': '加载更多',
+      'commits': '{count} 个提交',
+      'commit': '提交',
+      'working': '工作区更改',
+      'workingCount': '{count} 个文件有未提交更改',
+      'workingClean': '工作区干净',
+      'workingHint': '这些更改尚未提交，参考图中以虚线节点显示。',
+      'author': '作者',
+      'committer': '提交者',
+      'date': '时间',
+      'parents': '父提交',
+      'refs': '引用',
+      'changedFiles': '更改的文件',
+      'noFiles': '没有文件更改',
+      'diff': '差异',
+      'selectFile': '选择一个文件查看差异',
+      'selectCommit': '选择一个提交查看详情',
+      'loadingDiff': '正在读取差异…',
+      'diffEmpty': '没有可显示的差异',
+      'diffTruncated': '差异过大，已截断显示。',
+      'copyHash': '复制哈希',
+      'copied': '已复制',
+      'checkout': '检出',
+      'checkoutCommit': '检出此提交（分离 HEAD）',
+      'checkoutRef': '检出 {name}',
+      'createBranchHere': '在此新建分支…',
+      'createBranch': '新建并检出分支',
+      'branchName': '分支名',
+      'branchNamePlaceholder': '例如 feature/git-graph',
+      'startPoint': '起点',
+      'create': '创建',
+      'cancel': '取消',
+      'confirm': '确认',
+      'merge': '合并到当前分支',
+      'rebase': '将当前分支变基到此',
+      'cherryPick': '拣选此提交',
+      'revert': '回滚此提交',
+      'reset': '重置当前分支…',
+      'resetSoft': '软重置（保留暂存区与工作区）',
+      'resetMixed': '混合重置（保留工作区）',
+      'resetHard': '硬重置（丢弃工作区更改）',
+      'resetTitle': '重置当前分支',
+      'resetBody': '将当前分支重置到 {short}。此操作会移动分支指针。',
+      'resetHardWarning': '硬重置会永久丢弃工作区和暂存区中未提交的更改。',
+      'tag': '打标签…',
+      'tagHere': '在此提交上打标签…',
+      'tagName': '标签名',
+      'tagMessage': '标签说明（可选，填写后会创建附注标签）',
+      'tagMessagePlaceholder': '例如 v1.2.0',
+      'deleteTag': '删除标签',
+      'renameBranch': '重命名分支…',
+      'rename': '重命名',
+      'deleteBranch': '删除分支',
+      'forceDelete': '强制删除',
+      'deleteBranchBody': '删除本地分支 {name}？未合并的分支需要强制删除。',
+      'deleteTagBody': '删除标签 {name}？',
+      'compare': '比较两个提交',
+      'compareHint': '按住 Ctrl / Cmd 点击第二个提交进行比较',
+      'compareTitle': '比较 {from} 与 {to}',
+      'compareEmpty': '两个提交之间没有差异',
+      'clearCompare': '清除比较',
+      'settings': '显示设置',
+      'showRemotes': '显示远程分支',
+      'showTags': '显示标签',
+      'compact': '紧凑行',
+      'relativeDates': '相对时间',
+      'autoRefresh': '打开时自动刷新',
+      'showGraph': '显示提交泳道',
+      'repo': '仓库',
+      'branch': '分支',
+      'detached': '分离 HEAD',
+      'ahead': '领先 {count}',
+      'behind': '落后 {count}',
+      'dirty': '{count} 个未提交更改',
+      'clean': '工作区干净',
+      'operation': '进行中的操作：{name}',
+      'mergeOp': '合并',
+      'rebaseOp': '变基',
+      'cherryPickOp': '拣选',
+      'revertOp': '回滚',
+      'bisectOp': '二分查找',
+      'sequencerOp': '序列操作',
+      'notRepoShort': '非 Git 仓库',
+      'errorTitle': 'Git 操作失败',
+      'errorUnknown': '发生未知错误。',
+      'errorWorkspace': '该路径不在已注册的工作区中。',
+      'errorGitMissing': '未找到 Git。请确认 git 已安装并在 PATH 中。',
+      'errorNotRepo': '当前工作区不是 Git 仓库。',
+      'errorInvalidRef': '分支或标签名称无效。',
+      'errorBadAction': '未知的 Git 操作。',
+      'errorBadPath': '文件路径无效。',
+      'errorNotFound': '目标不存在或已被移动。',
+      'errorDetached': '当前处于分离 HEAD 状态，无法执行该操作。',
+      'errorGitFailed': 'Git 命令失败：{message}',
+      'actionDone': '操作完成',
+      'switched': '已检出 {name}',
+      'branchCreated': '已创建分支 {name}',
+      'branchDeleted': '已删除分支 {name}',
+      'branchRenamed': '已重命名分支',
+      'tagCreated': '已创建标签 {name}',
+      'tagDeleted': '已删除标签 {name}',
+      'merged': '已合并 {name}',
+      'rebased': '已变基到 {name}',
+      'cherryPicked': '已拣选 {short}',
+      'reverted': '已回滚 {short}',
+      'resetDone': '已重置到 {short}',
+      'fetched': '抓取完成',
+      'pulled': '拉取完成',
+      'pushed': '推送完成',
+      'noOutput': '命令执行成功。',
+      'confirmCheckoutTitle': '检出提交',
+      'confirmCheckoutBody': '检出 {short} 会进入分离 HEAD 状态。之后可以创建分支来保留工作。',
+      'confirmMergeTitle': '合并',
+      'confirmMergeBody': '将 {name} 合并到当前分支？',
+      'confirmRebaseTitle': '变基',
+      'confirmRebaseBody': '将当前分支变基到 {name}？这会改写当前分支的提交历史。',
+      'confirmCherryPickTitle': '拣选提交',
+      'confirmCherryPickBody': '将提交 {short} 拣选到当前分支？',
+      'confirmRevertTitle': '回滚提交',
+      'confirmRevertBody': '创建一个回滚 {short} 的新提交？',
+      'danger': '危险操作',
+      'workingTree': '工作区',
+      'staged': '已暂存',
+      'unstaged': '未暂存',
+      'untracked': '未跟踪',
+      'conflicted': '冲突',
+      'modified': '修改',
+      'added': '新增',
+      'deleted': '删除',
+      'renamed': '重命名',
+      'fileCopied': '复制',
+      'typeChanged': '类型变更',
+      'openOnRemote': '在远程打开',
+      'noRemote': '没有配置远程仓库',
+      'fetchFirst': '先抓取远程分支',
+      'searchShort': '搜索',
+      'filteredBy': '筛选中：{name}',
+      'showRefs': '分支栏',
+      'hideRefs': '隐藏分支栏',
+      'noChanges': '没有未提交更改',
+      'linesAdded': '+{count}',
+      'linesRemoved': '-{count}',
+      'showMoreActions': '更多操作',
+      'authorTime': '作者时间',
+      'commitTime': '提交时间',
+      'parent': '父提交',
+      'diffFor': '差异：{file}',
+      'keyboardHint': 'Esc 关闭 · Ctrl/Cmd+点击比较 · F5 刷新',
+      'actionMenu': '操作',
+      'copyRef': '复制引用名',
+      'checkoutThis': '检出',
+      'viewDiff': '查看差异',
+      'compareWith': '与选中提交比较',
+      'selectForCompare': '选为比较基准',
+      'tagExists': '标签名已存在。',
+      'branchExists': '分支名已存在。',
+      'noChangesToCommit': '没有可提交的更改。',
+      'operationBlocked': '仓库中有进行中的操作，请先完成或中止它。',
+      'noWorkspace': '当前会话还没有工作区',
+      'resetHardCheck': '我明白，未提交的更改会永久丢失',
+      'abort': '中止操作',
+      'abortBody': '中止当前进行中的 Git 操作？未完成的冲突处理会被丢弃。',
+      'aborted': '已中止进行中的操作',
+    }
+
+    const EN = {
+      'open': 'Git graph',
+      'openHint': 'Open Git graph',
+      'title': 'Git Graph',
+      'subtitle': 'Commits, branches, tags and remotes',
+      'close': 'Close',
+      'refresh': 'Refresh',
+      'refreshing': 'Refreshing…',
+      'fetch': 'Fetch',
+      'fetching': 'Fetching…',
+      'fetchShort': 'Fetch',
+      'pull': 'Pull (fast-forward only)',
+      'pulling': 'Pulling…',
+      'pullShort': 'Pull',
+      'push': 'Push',
+      'pushing': 'Pushing…',
+      'pushShort': 'Push',
+      'search': 'Search commits, authors or hashes',
+      'searchEmpty': 'No matching commits',
+      'allBranches': 'All branches',
+      'currentBranch': 'Current branch',
+      'localBranches': 'Local branches',
+      'remoteBranches': 'Remote branches',
+      'tags': 'Tags',
+      'noRefs': 'No refs',
+      'newBranch': 'New branch',
+      'newTag': 'New tag',
+      'loading': 'Reading repository…',
+      'loadingGraph': 'Reading commits…',
+      'notRepo': 'This workspace is not a Git repository',
+      'notRepoHint': 'Run git init in a terminal, or switch to a Git workspace.',
+      'emptyRepo': 'No commits yet',
+      'emptyRepoHint': 'Create the first commit, then refresh this panel.',
+      'retry': 'Retry',
+      'loadMore': 'Load more',
+      'commits': '{count} commits',
+      'commit': 'Commit',
+      'working': 'Working tree changes',
+      'workingCount': '{count} files with uncommitted changes',
+      'workingClean': 'Working tree clean',
+      'workingHint': 'These changes are not committed yet; the dashed node marks them.',
+      'author': 'Author',
+      'committer': 'Committer',
+      'date': 'Date',
+      'parents': 'Parents',
+      'refs': 'Refs',
+      'changedFiles': 'Changed files',
+      'noFiles': 'No changed files',
+      'diff': 'Diff',
+      'selectFile': 'Select a file to see its diff',
+      'selectCommit': 'Select a commit to see its details',
+      'loadingDiff': 'Reading diff…',
+      'diffEmpty': 'No diff to display',
+      'diffTruncated': 'The diff is large and has been truncated.',
+      'copyHash': 'Copy hash',
+      'copied': 'Copied',
+      'checkout': 'Checkout',
+      'checkoutCommit': 'Checkout this commit (detached HEAD)',
+      'checkoutRef': 'Checkout {name}',
+      'createBranchHere': 'Create branch here…',
+      'createBranch': 'Create and checkout branch',
+      'branchName': 'Branch name',
+      'branchNamePlaceholder': 'For example, feature/git-graph',
+      'startPoint': 'Start point',
+      'create': 'Create',
+      'cancel': 'Cancel',
+      'confirm': 'Confirm',
+      'merge': 'Merge into current branch',
+      'rebase': 'Rebase current branch onto this',
+      'cherryPick': 'Cherry-pick this commit',
+      'revert': 'Revert this commit',
+      'reset': 'Reset current branch…',
+      'resetSoft': 'Soft (keep index and working tree)',
+      'resetMixed': 'Mixed (keep working tree)',
+      'resetHard': 'Hard (discard working tree changes)',
+      'resetTitle': 'Reset current branch',
+      'resetBody': 'Move the current branch to {short}.',
+      'resetHardWarning': 'A hard reset permanently discards uncommitted changes in the working tree and index.',
+      'tag': 'Create tag…',
+      'tagHere': 'Create a tag on this commit…',
+      'tagName': 'Tag name',
+      'tagMessage': 'Tag message (optional; creates an annotated tag)',
+      'tagMessagePlaceholder': 'For example, v1.2.0',
+      'deleteTag': 'Delete tag',
+      'renameBranch': 'Rename branch…',
+      'rename': 'Rename',
+      'deleteBranch': 'Delete branch',
+      'forceDelete': 'Force delete',
+      'deleteBranchBody': 'Delete the local branch {name}? An unmerged branch needs a force delete.',
+      'deleteTagBody': 'Delete the tag {name}?',
+      'compare': 'Compare two commits',
+      'compareHint': 'Ctrl / Cmd-click a second commit to compare',
+      'compareTitle': 'Compare {from} with {to}',
+      'compareEmpty': 'No differences between the two commits',
+      'clearCompare': 'Clear comparison',
+      'settings': 'Display settings',
+      'showRemotes': 'Show remote branches',
+      'showTags': 'Show tags',
+      'compact': 'Compact rows',
+      'relativeDates': 'Relative dates',
+      'autoRefresh': 'Auto-refresh while open',
+      'showGraph': 'Show commit lanes',
+      'repo': 'Repository',
+      'branch': 'Branch',
+      'detached': 'Detached HEAD',
+      'ahead': '{count} ahead',
+      'behind': '{count} behind',
+      'dirty': '{count} uncommitted changes',
+      'clean': 'Working tree clean',
+      'operation': 'Operation in progress: {name}',
+      'mergeOp': 'merge',
+      'rebaseOp': 'rebase',
+      'cherryPickOp': 'cherry-pick',
+      'revertOp': 'revert',
+      'bisectOp': 'bisect',
+      'sequencerOp': 'sequencer',
+      'notRepoShort': 'Not a Git repository',
+      'errorTitle': 'Git operation failed',
+      'errorUnknown': 'An unknown error occurred.',
+      'errorWorkspace': 'That path is not inside a registered workspace.',
+      'errorGitMissing': 'Git was not found. Make sure git is installed and on PATH.',
+      'errorNotRepo': 'This workspace is not a Git repository.',
+      'errorInvalidRef': 'That branch or tag name is not valid.',
+      'errorBadAction': 'Unknown Git action.',
+      'errorBadPath': 'That file path is not valid.',
+      'errorNotFound': 'The target no longer exists or was moved.',
+      'errorDetached': 'Cannot run that action on a detached HEAD.',
+      'errorGitFailed': 'Git failed: {message}',
+      'actionDone': 'Done',
+      'switched': 'Checked out {name}',
+      'branchCreated': 'Created branch {name}',
+      'branchDeleted': 'Deleted branch {name}',
+      'branchRenamed': 'Renamed branch',
+      'tagCreated': 'Created tag {name}',
+      'tagDeleted': 'Deleted tag {name}',
+      'merged': 'Merged {name}',
+      'rebased': 'Rebased onto {name}',
+      'cherryPicked': 'Cherry-picked {short}',
+      'reverted': 'Reverted {short}',
+      'resetDone': 'Reset to {short}',
+      'fetched': 'Fetch complete',
+      'pulled': 'Pull complete',
+      'pushed': 'Push complete',
+      'noOutput': 'The command completed successfully.',
+      'confirmCheckoutTitle': 'Checkout commit',
+      'confirmCheckoutBody': 'Checking out {short} enters a detached HEAD state. Create a branch afterwards to keep work.',
+      'confirmMergeTitle': 'Merge',
+      'confirmMergeBody': 'Merge {name} into the current branch?',
+      'confirmRebaseTitle': 'Rebase',
+      'confirmRebaseBody': 'Rebase the current branch onto {name}? This rewrites the current branch history.',
+      'confirmCherryPickTitle': 'Cherry-pick commit',
+      'confirmCherryPickBody': 'Cherry-pick {short} onto the current branch?',
+      'confirmRevertTitle': 'Revert commit',
+      'confirmRevertBody': 'Create a new commit that reverts {short}?',
+      'danger': 'Dangerous action',
+      'workingTree': 'Working tree',
+      'staged': 'Staged',
+      'unstaged': 'Unstaged',
+      'untracked': 'Untracked',
+      'conflicted': 'Conflicted',
+      'modified': 'Modified',
+      'added': 'Added',
+      'deleted': 'Deleted',
+      'renamed': 'Renamed',
+      'fileCopied': 'Copied',
+      'typeChanged': 'Type changed',
+      'openOnRemote': 'Open on remote',
+      'noRemote': 'No remote is configured',
+      'fetchFirst': 'Fetch remote branches first',
+      'searchShort': 'Search',
+      'filteredBy': 'Filtered by {name}',
+      'showRefs': 'Branch panel',
+      'hideRefs': 'Hide branch panel',
+      'noChanges': 'No uncommitted changes',
+      'linesAdded': '+{count}',
+      'linesRemoved': '-{count}',
+      'showMoreActions': 'More actions',
+      'authorTime': 'Authored',
+      'commitTime': 'Committed',
+      'parent': 'Parent',
+      'diffFor': 'Diff: {file}',
+      'keyboardHint': 'Esc closes · Ctrl/Cmd-click compares · F5 refreshes',
+      'actionMenu': 'Actions',
+      'copyRef': 'Copy ref name',
+      'checkoutThis': 'Checkout',
+      'viewDiff': 'View diff',
+      'compareWith': 'Compare with selected commit',
+      'selectForCompare': 'Select as comparison base',
+      'tagExists': 'That tag name already exists.',
+      'branchExists': 'That branch name already exists.',
+      'noChangesToCommit': 'There are no changes to commit.',
+      'operationBlocked': 'A Git operation is in progress. Finish or abort it first.',
+      'noWorkspace': 'This session has no workspace yet',
+      'resetHardCheck': 'I understand that uncommitted changes will be lost',
+      'abort': 'Abort operation',
+      'abortBody': 'Abort the Git operation in progress? Unfinished conflict resolution is discarded.',
+      'aborted': 'Aborted the operation in progress',
+    }
+
+    let localeService = null
+    function activeLocale() {
+      try {
+        return String(localeService?.getLocale?.().active ?? 'zh')
+      } catch {
+        return 'zh'
+      }
+    }
+
+    function translate(key, vars) {
+      const dict = activeLocale().toLowerCase().startsWith('zh') ? ZH : EN
+      const template = dict[key] ?? EN[key] ?? key
+      if (vars === undefined) return template
+      return template.replace(/\{(\w+)\}/g, (_match, name) => String(vars[name] ?? ''))
+    }
+
+    function useLocale() {
+      const [, force] = useState(0)
+      useEffect(() => {
+        if (localeService === null) return undefined
+        const unsubscribe = localeService.subscribe(() => {
+          force((value) => value + 1)
+        })
+        return unsubscribe
+      }, [])
+      return translate
+    }
+
+    const ICON_PATHS = {
+      git: 'M11.75 2.25a1.75 1.75 0 0 0-1.75 1.75v8.5A1.75 1.75 0 0 0 11.75 14.25h.5A1.75 1.75 0 0 0 14 12.5v-1.19a2.75 2.75 0 0 0 2-2.65V5.5a1.75 1.75 0 0 0-1.75-1.75h-1.5A1.75 1.75 0 0 0 11 5.5v3.16a2.75 2.75 0 0 0 2 2.65',
+      branch: 'M6 3.75a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5Zm0 9.5a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5Zm8-1a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5ZM6 7.25v5.5M7.75 5.5h3.5a2 2 0 0 1 2 2v2.25',
+      tag: 'M3.75 3.75h6.5l6 6-6.5 6.5-6-6v-6.5Zm3.25 3.25a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z',
+      remote: 'M4 12a8 8 0 0 1 16 0M4 12v4h4v-4H4Zm12 0v4h4v-4h-4ZM12 4v12',
+      refresh: 'M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h8V3l-3.35 3.35Z',
+      fetch: 'M12 3v12m0 0 4-4m-4 4-4-4M4 21h16',
+      pull: 'M12 4v12m0 0 4-4m-4 4-4-4M5 20h14',
+      push: 'M12 20V8m0 0 4 4m-4-4-4 4M5 4h14',
+      close: 'M6 6l12 12M18 6 6 18',
+      search: 'M10.5 4a6.5 6.5 0 1 0 3.98 11.64L19 20.16 20.16 19l-4.52-4.52A6.5 6.5 0 0 0 10.5 4Zm0 2a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Z',
+      chevron: 'M8 10l4 4 4-4',
+      more: 'M12 6.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm0 7a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm0 7a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z',
+      plus: 'M12 5v14M5 12h14',
+      check: 'M5 12.5 9.5 17 19 7.5',
+      copy: 'M8 8h10v12H8V8Zm-2 8H4V4h10v2',
+      external: 'M14 4h6v6M20 4l-9 9M10 4H4v16h16v-6',
+      tagPlus: 'M3.75 3.75h6.5l6 6-6.5 6.5-6-6v-6.5Zm3.25 3.25a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5ZM18 13v8m-4-4h8',
+      alert: 'M12 3 2.5 20h19L12 3Zm0 5.5v5m0 3v.1',
+      settings: 'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.2 3.5-.9-.5.4-1.4-1.6-1.6-1.4.4-.5-.9-2.2-.3-.3 1.3h-1l-.3-1.3-2.2.3-.5.9-1.4-.4-1.6 1.6.4 1.4-.9.5v2.2l.9.5-.4 1.4 1.6 1.6 1.4-.4.5.9 2.2.3.3-1.3h1l.3 1.3 2.2-.3.5-.9 1.4.4 1.6-1.6-.4-1.4.9-.5v-2.2Z',
+      branchPlus: 'M6 3.75a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5Zm0 9.5a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5ZM6 7.25v5.5M7.75 5.5h3.5a2 2 0 0 1 2 2v2.25M18 14v8m-4-4h8',
+      dot: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z',
+      diff: 'M5 3h9l5 5v13H5V3Zm9 0v5h5M8 12h8M8 16h5',
+    }
+
+    function Icon({ name, size = 16, className }) {
+      const path = ICON_PATHS[name] ?? ICON_PATHS.dot
+      return h('svg', {
+        width: size,
+        height: size,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.7,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        className,
+        'aria-hidden': true,
+      }, h('path', { d: path }))
+    }
+
+    const LANE_COLORS = ['#4c8dff', '#f2a33a', '#46c28e', '#b07cff', '#e86aa6', '#34b8c9', '#d7b43c', '#ef7d57']
+
+    function formatDate(seconds, relative) {
+      if (!Number.isFinite(seconds) || seconds <= 0) return ''
+      const date = new Date(seconds * 1000)
+      if (!relative) {
+        try {
+          return new Intl.DateTimeFormat(activeLocale().startsWith('zh') ? 'zh-CN' : undefined, {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          }).format(date)
+        } catch {
+          return date.toLocaleString()
+        }
+      }
+      const diff = Date.now() - date.getTime()
+      const minutes = Math.floor(diff / 60_000)
+      if (minutes < 1) return activeLocale().startsWith('zh') ? '刚刚' : 'just now'
+      if (minutes < 60) return activeLocale().startsWith('zh') ? `${minutes} 分钟前` : `${minutes}m ago`
+      const hours = Math.floor(minutes / 60)
+      if (hours < 24) return activeLocale().startsWith('zh') ? `${hours} 小时前` : `${hours}h ago`
+      const days = Math.floor(hours / 24)
+      if (days < 30) return activeLocale().startsWith('zh') ? `${days} 天前` : `${days}d ago`
+      return formatDate(seconds, false)
+    }
+
+    function classNames(...values) {
+      return values.filter(Boolean).join(' ')
+    }
+
+    function readSettings() {
+      try {
+        const raw = window.localStorage.getItem(STORE_KEY)
+        if (!raw) return {}
+        const parsed = JSON.parse(raw)
+        return typeof parsed === 'object' && parsed !== null ? parsed : {}
+      } catch {
+        return {}
+      }
+    }
+
+    function writeSettings(settings) {
+      try {
+        window.localStorage.setItem(STORE_KEY, JSON.stringify(settings))
+      } catch {
+        // A storage-denied browser keeps the in-memory settings only.
+      }
+    }
+
+    class ApiError extends Error {
+      constructor(code, message) {
+        super(message)
+        this.code = code
+      }
+    }
+
+    async function call(action, payload = {}) {
+      let response
+      try {
+        response = await fetch(API, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ ...payload, action }),
+        })
+      } catch {
+        throw new ApiError('transport', translate('errorUnknown'))
+      }
+      let envelope
+      try {
+        envelope = await response.json()
+      } catch {
+        throw new ApiError('transport', translate('errorUnknown'))
+      }
+      if (typeof envelope !== 'object' || envelope === null) {
+        throw new ApiError('transport', translate('errorUnknown'))
+      }
+      if (envelope.ok === true) return envelope.value
+      const error = envelope.error ?? {}
+      throw new ApiError(String(error.code ?? 'internal'), String(error.message ?? translate('errorUnknown')))
+    }
+
+    /**
+     * Assign one lane per commit over a topologically ordered list. The result
+     * keeps the entering and leaving lane arrays so the renderer can draw
+     * straight lines and merge joins without any DOM measurement.
+     */
+    function computeLanes(commits) {
+      const lanes = []
+      const rows = []
+      let maxLanes = 1
+
+      for (const commit of commits) {
+        let nodeLane = lanes.indexOf(commit.oid)
+        if (nodeLane === -1) {
+          const free = lanes.indexOf(null)
+          if (free >= 0) {
+            lanes[free] = commit.oid
+            nodeLane = free
+          } else {
+            lanes.push(commit.oid)
+            nodeLane = lanes.length - 1
+          }
+        }
+
+        const before = lanes.slice()
+        const joins = []
+        for (let i = 0; i < before.length; i += 1) {
+          if (before[i] === commit.oid && i !== nodeLane) joins.push(i)
+        }
+
+        for (let i = 0; i < lanes.length; i += 1) {
+          if (lanes[i] === commit.oid) lanes[i] = null
+        }
+
+        const parentLanes = []
+        for (let index = 0; index < commit.parents.length; index += 1) {
+          const parent = commit.parents[index]
+          if (parentLanes.some((lane) => lanes[lane] === parent)) continue
+          let lane = lanes.indexOf(parent)
+          if (lane === -1) {
+            if (index === 0) {
+              lane = nodeLane
+              lanes[lane] = parent
+            } else {
+              const free = lanes.indexOf(null)
+              if (free >= 0) {
+                lanes[free] = parent
+                lane = free
+              } else {
+                lanes.push(parent)
+                lane = lanes.length - 1
+              }
+            }
+          }
+          parentLanes.push(lane)
+        }
+
+        while (lanes.length > 0 && lanes[lanes.length - 1] === null) lanes.pop()
+        maxLanes = Math.max(maxLanes, before.length, lanes.length, nodeLane + 1)
+        rows.push({
+          commit,
+          nodeLane,
+          before,
+          after: lanes.slice(),
+          joins,
+          parentLanes,
+        })
+      }
+
+      return { rows, laneCount: maxLanes }
+    }
+
+    function laneColor(lane) {
+      return LANE_COLORS[Math.abs(lane) % LANE_COLORS.length]
+    }
+
+    function GraphLanes({ row, height, laneCount, show }) {
+      if (!show) {
+        return h('span', { className: 'gg-lane-placeholder' })
+      }
+      const width = Math.max(1, laneCount) * 14 + 8
+      const nodeX = 7 + row.nodeLane * 14
+      const mid = height / 2
+      const shape = []
+
+      for (let i = 0; i < row.before.length; i += 1) {
+        const oid = row.before[i]
+        if (oid === null) continue
+        const x = 7 + i * 14
+        if (oid === row.commit.oid) {
+          if (i !== row.nodeLane) {
+            shape.push(h('path', {
+              key: `join-${i}`,
+              d: `M ${x} 0 Q ${x} ${mid * 0.7} ${nodeX} ${mid}`,
+              stroke: laneColor(i),
+            }))
+          }
+        } else if (row.after[i] === oid) {
+          shape.push(h('path', { key: `pass-${i}`, d: `M ${x} 0 L ${x} ${height}`, stroke: laneColor(i) }))
+        } else {
+          shape.push(h('path', { key: `end-${i}`, d: `M ${x} 0 L ${x} ${mid}`, stroke: laneColor(i) }))
+        }
+      }
+
+      for (const lane of row.parentLanes) {
+        const x = 7 + lane * 14
+        shape.push(h('path', {
+          key: `parent-${lane}`,
+          d: lane === row.nodeLane
+            ? `M ${nodeX} ${mid} L ${x} ${height}`
+            : `M ${nodeX} ${mid} Q ${nodeX} ${mid + (height - mid) * 0.55} ${x} ${height}`,
+          stroke: laneColor(lane),
+        }))
+      }
+
+      if (row.parentLanes.length === 0) {
+        shape.push(h('circle', {
+          key: 'tip',
+          cx: nodeX,
+          cy: mid,
+          r: 4.2,
+          fill: 'var(--dsw-alias-bg-layer-1)',
+          stroke: laneColor(row.nodeLane),
+          strokeWidth: 2,
+        }))
+      } else {
+        shape.push(h('circle', {
+          key: 'node',
+          cx: nodeX,
+          cy: mid,
+          r: 4.6,
+          fill: laneColor(row.nodeLane),
+          stroke: 'var(--dsw-alias-bg-layer-1)',
+          strokeWidth: 1.5,
+        }))
+      }
+
+      return h('svg', {
+        className: 'gg-lane-svg',
+        width,
+        height,
+        viewBox: `0 0 ${width} ${height}`,
+        'aria-hidden': true,
+      }, shape)
+    }
+
+    const CSS = `
+      .gg-root { color: var(--dsw-alias-label-primary); font: inherit; }
+      .gg-icon-button {
+        width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: transparent; color: var(--dsw-alias-label-secondary);
+        cursor: pointer; flex: none; position: relative; appearance: none;
+      }
+      .gg-icon-button:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+      .gg-icon-button:disabled { opacity: 0.45; cursor: default; background: transparent; }
+      .gg-icon-button:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+      .gg-icon-button[data-active="true"] { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+      .gg-icon-button .gg-dirty-dot {
+        position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%;
+        background: var(--dsw-alias-state-warn-primary); box-shadow: 0 0 0 1.5px var(--dsw-alias-bg-layer-1);
+      }
+      .gg-backdrop {
+        position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+        padding: 24px; background: rgba(8, 10, 14, 0.42); backdrop-filter: blur(2px);
+        overscroll-behavior: contain;
+      }
+      .gg-dialog {
+        position: relative;
+        width: min(1480px, 96vw); height: min(920px, 92vh); min-height: 420px;
+        display: flex; flex-direction: column; overflow: hidden;
+        border: 1px solid var(--dsw-alias-border-l1); border-radius: 14px;
+        background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.38); outline: none; overscroll-behavior: contain;
+      }
+      .gg-header {
+        display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 16px;
+        border-bottom: 1px solid var(--dsw-alias-border-l1); flex: none;
+      }
+      .gg-title-icon {
+        width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+        color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);
+        flex: none;
+      }
+      .gg-title-block { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+      .gg-title { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; white-space: nowrap; }
+      .gg-repo-name { font-size: 12px; color: var(--dsw-alias-label-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .gg-header-spacer { flex: 1; }
+      .gg-toolbar {
+        display: flex; align-items: center; gap: 6px; padding: 8px 12px; flex: none;
+        border-bottom: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1);
+        flex-wrap: wrap;
+      }
+      .gg-search {
+        display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 9px;
+        border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px;
+        background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-secondary);
+        min-width: 190px; flex: 0 1 260px;
+      }
+      .gg-search:focus-within { border-color: var(--dsw-alias-brand-primary); outline: 1px solid var(--dsw-alias-brand-primary); }
+      .gg-search input {
+        border: 0; outline: 0; background: transparent; color: var(--dsw-alias-label-primary);
+        font: inherit; font-size: 12px; min-width: 0; width: 100%;
+      }
+      .gg-search input::placeholder { color: var(--dsw-alias-label-secondary); }
+      .gg-tool {
+        height: 30px; min-width: 30px; padding: 0 8px; border: 1px solid transparent; border-radius: 8px;
+        display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+        background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; font: inherit; font-size: 12px;
+      }
+      .gg-tool:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+      .gg-tool:disabled { opacity: 0.45; cursor: default; background: transparent; }
+      .gg-tool:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+      .gg-tool[data-active="true"] { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+      .gg-tool.primary { background: var(--dsw-alias-brand-primary); color: #fff; padding: 0 11px; }
+      .gg-tool.primary:hover { filter: brightness(1.06); background: var(--dsw-alias-brand-primary); color: #fff; }
+      .gg-tool.danger { color: var(--dsw-alias-state-error-primary); }
+      .gg-tool.danger:hover { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }
+      .gg-divider { width: 1px; height: 18px; background: var(--dsw-alias-border-l1); margin: 0 3px; }
+      .gg-body { display: flex; min-height: 0; flex: 1; }
+      .gg-refs {
+        width: 238px; flex: none; border-right: 1px solid var(--dsw-alias-border-l1);
+        display: flex; flex-direction: column; min-height: 0; background: var(--dsw-alias-bg-base);
+      }
+      .gg-refs-head { display: flex; align-items: center; gap: 6px; padding: 10px 12px 6px; }
+      .gg-refs-title { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dsw-alias-label-secondary); flex: 1; }
+      .gg-refs-list { overflow: auto; padding: 2px 6px 12px; }
+      .gg-ref-group { margin-top: 10px; }
+      .gg-ref-group-title { display: flex; align-items: center; gap: 5px; padding: 4px 7px; font-size: 10.5px; font-weight: 650; color: var(--dsw-alias-label-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+      .gg-ref-row {
+        display: flex; align-items: center; gap: 6px; width: 100%; min-height: 28px; padding: 3px 7px;
+        border: 0; border-radius: 7px; background: transparent; color: var(--dsw-alias-label-primary);
+        cursor: pointer; text-align: left; font: inherit; font-size: 12px; position: relative;
+      }
+      .gg-ref-row:hover { background: var(--dsw-alias-bg-layer-2); }
+      .gg-ref-row:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }
+      .gg-ref-row[data-current="true"] { color: var(--dsw-alias-brand-primary); font-weight: 600; }
+      .gg-ref-row[data-active="true"] { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent); }
+      .gg-ref-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .gg-ref-more { opacity: 0; width: 20px; height: 20px; border: 0; border-radius: 5px; background: transparent; color: var(--dsw-alias-label-secondary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+      .gg-ref-row:hover .gg-ref-more, .gg-ref-more:focus-visible { opacity: 1; }
+      .gg-ref-more:hover { background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); }
+      .gg-ref-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+      .gg-main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+      .gg-banner {
+        display: flex; align-items: center; gap: 8px; padding: 7px 12px; flex: none;
+        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
+        border-bottom: 1px solid var(--dsw-alias-border-l1); font-size: 12px; color: var(--dsw-alias-label-primary);
+        flex-wrap: wrap;
+      }
+      .gg-banner .gg-tool { margin-left: auto; }
+      .gg-list { flex: 1; overflow: auto; min-height: 0; scrollbar-gutter: stable; }
+      .gg-list-head {
+        display: flex; align-items: center; gap: 8px; padding: 8px 12px; position: sticky; top: 0; z-index: 3;
+        background: var(--dsw-alias-bg-layer-1); border-bottom: 1px solid var(--dsw-alias-border-l1);
+        font-size: 11px; color: var(--dsw-alias-label-secondary);
+      }
+      .gg-row {
+        display: grid; grid-template-columns: var(--gg-lane-width) minmax(0, 1fr) auto;
+        gap: 8px; align-items: center; min-height: 46px; padding: 4px 12px 4px 10px;
+        border: 0; border-bottom: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1) 55%, transparent);
+        background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; width: 100%;
+        position: relative; appearance: none;
+      }
+      .gg-row:hover { background: var(--dsw-alias-bg-layer-2); }
+      .gg-row:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }
+      .gg-row[data-selected="true"] { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent); }
+      .gg-row[data-compare="true"] { box-shadow: inset 3px 0 0 var(--dsw-alias-brand-primary); }
+      .gg-row[data-compact="true"] { min-height: 34px; }
+      .gg-lane-cell { display: flex; align-items: center; justify-content: flex-start; height: 100%; min-width: 0; }
+      .gg-lane-svg { display: block; overflow: visible; flex: none; }
+      .gg-lane-svg path { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .gg-lane-placeholder { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--dsw-alias-border-l2); flex: none; }
+      .gg-row-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+      .gg-subject { font-size: 12.5px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .gg-row-meta { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 10.5px; overflow: hidden; white-space: nowrap; }
+      .gg-row-meta .gg-ref-chips { flex: 0 1 auto; overflow: hidden; }
+      .gg-meta-author { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
+      .gg-meta-sep { opacity: 0.6; }
+      .gg-row-side { display: flex; align-items: center; gap: 8px; color: var(--dsw-alias-label-secondary); font-size: 10.5px; }
+      .gg-hash { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; }
+      .gg-row-more { opacity: 0; width: 22px; height: 22px; border: 0; border-radius: 5px; background: transparent; color: var(--dsw-alias-label-secondary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+      .gg-row:hover .gg-row-more, .gg-row-more:focus-visible { opacity: 1; }
+      .gg-row-more:hover { background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); }
+      .gg-ref-chips { display: flex; align-items: center; gap: 3px; flex-wrap: nowrap; overflow: hidden; }
+      .gg-ref-chip {
+        display: inline-flex; align-items: center; gap: 3px; max-width: 150px;
+        padding: 1px 5px; border-radius: 4px; font-size: 9.5px; line-height: 15px; white-space: nowrap;
+        border: 1px solid transparent; overflow: hidden; text-overflow: ellipsis;
+      }
+      .gg-ref-chip[data-type="local"] { color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent); border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent); }
+      .gg-ref-chip[data-type="head"] { color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 22%, transparent); }
+      .gg-ref-chip[data-type="tag"] { color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent); border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 22%, transparent); }
+      .gg-ref-chip[data-type="remote"] { color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2); border-color: var(--dsw-alias-border-l1); }
+      .gg-ref-chip[data-type="other"], .gg-ref-chip[data-type="ref"] { color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2); }
+      .gg-working-row .gg-lane-placeholder { border-style: dashed; border-color: var(--dsw-alias-state-warn-primary); }
+      .gg-working-row .gg-subject { color: var(--dsw-alias-state-warn-primary); }
+      .gg-detail {
+        width: 410px; flex: none; min-width: 0; border-left: 1px solid var(--dsw-alias-border-l1);
+        display: flex; flex-direction: column; min-height: 0; background: var(--dsw-alias-bg-layer-1);
+      }
+      .gg-detail-head { padding: 12px 14px 10px; border-bottom: 1px solid var(--dsw-alias-border-l1); flex: none; }
+      .gg-detail-title-row { display: flex; align-items: flex-start; gap: 8px; }
+      .gg-detail-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 650; line-height: 1.35; word-break: break-word; }
+      .gg-detail-sub { display: flex; align-items: center; gap: 7px; margin-top: 5px; color: var(--dsw-alias-label-secondary); font-size: 11px; flex-wrap: wrap; }
+      .gg-detail-body { overflow: auto; min-height: 0; flex: 1; padding: 12px 14px 24px; }
+      .gg-meta-grid { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 6px 8px; font-size: 11.5px; }
+      .gg-meta-label { color: var(--dsw-alias-label-secondary); }
+      .gg-meta-value { min-width: 0; overflow-wrap: anywhere; }
+      .gg-meta-value.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; }
+      .gg-body-text {
+        white-space: pre-wrap; overflow-wrap: anywhere; margin: 10px 0 0; padding: 9px 10px;
+        border-radius: 8px; background: var(--dsw-alias-bg-base); border: 1px solid var(--dsw-alias-border-l1);
+        font: inherit; font-size: 11.5px; line-height: 1.5; color: var(--dsw-alias-label-primary); max-height: 180px; overflow: auto;
+      }
+      .gg-section { margin-top: 14px; }
+      .gg-section-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+      .gg-section-title { font-size: 10.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dsw-alias-label-secondary); flex: 1; }
+      .gg-count-badge { font-size: 10px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2); border-radius: 9px; padding: 0 6px; line-height: 16px; }
+      .gg-action-grid { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+      .gg-action {
+        display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 7px;
+        border: 1px solid var(--dsw-alias-border-l1); border-radius: 7px; background: var(--dsw-alias-bg-layer-1);
+        color: var(--dsw-alias-label-primary); cursor: pointer; font: inherit; font-size: 11px; appearance: none;
+      }
+      .gg-action:hover { background: var(--dsw-alias-bg-layer-2); border-color: var(--dsw-alias-border-l2); }
+      .gg-action.danger { color: var(--dsw-alias-state-error-primary); }
+      .gg-action.danger:hover { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent); }
+      .gg-action:disabled { opacity: 0.45; cursor: default; }
+      .gg-file-list { border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; overflow: hidden; }
+      .gg-file-row {
+        display: flex; align-items: center; gap: 7px; width: 100%; min-height: 28px; padding: 3px 8px;
+        border: 0; border-bottom: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1) 60%, transparent);
+        background: transparent; color: var(--dsw-alias-label-primary); cursor: pointer; text-align: left; font: inherit; font-size: 11px;
+      }
+      .gg-file-row:last-child { border-bottom: 0; }
+      .gg-file-row:hover { background: var(--dsw-alias-bg-layer-2); }
+      .gg-file-row[data-active="true"] { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent); }
+      .gg-file-status {
+        width: 16px; height: 16px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center;
+        font-size: 9px; font-weight: 700; flex: none; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary);
+      }
+      .gg-file-status[data-kind="A"] { color: var(--dsw-alias-state-success-primary); }
+      .gg-file-status[data-kind="D"] { color: var(--dsw-alias-state-error-primary); }
+      .gg-file-status[data-kind="R"], .gg-file-status[data-kind="C"] { color: var(--dsw-alias-state-warn-primary); }
+      .gg-file-status[data-kind="U"] { color: var(--dsw-alias-state-error-primary); }
+      .gg-file-status[data-kind="?"] { color: var(--dsw-alias-state-warn-primary); }
+      .gg-file-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; }
+      .gg-file-original { color: var(--dsw-alias-label-secondary); font-size: 10px; }
+      .gg-diff-wrap { margin-top: 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; overflow: hidden; background: var(--dsw-alias-bg-base); }
+      .gg-diff-head { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-bottom: 1px solid var(--dsw-alias-border-l1); color: var(--dsw-alias-label-secondary); font-size: 10.5px; }
+      .gg-diff-head .gg-file-path { font-size: 10.5px; }
+      .gg-diff { margin: 0; max-height: 360px; overflow: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; line-height: 1.55; }
+      .gg-diff-line { display: flex; min-width: max-content; padding-right: 8px; white-space: pre; }
+      .gg-diff-line.add { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 13%, transparent); }
+      .gg-diff-line.del { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 13%, transparent); }
+      .gg-diff-line.meta { color: var(--dsw-alias-label-secondary); }
+      .gg-diff-line.hunk { color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent); }
+      .gg-diff-num { width: 34px; flex: none; text-align: right; padding-right: 7px; color: var(--dsw-alias-label-secondary); opacity: 0.65; user-select: none; }
+      .gg-diff-code { flex: 1; padding-left: 6px; white-space: pre; }
+      .gg-empty-detail { padding: 30px 18px; text-align: center; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.6; }
+      .gg-empty-icon { width: 42px; height: 42px; border-radius: 50%; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); }
+      .gg-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; padding: 30px; text-align: center; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+      .gg-list > .gg-center { min-height: 220px; }
+      .gg-center strong { color: var(--dsw-alias-label-primary); font-size: 14px; font-weight: 650; }
+      .gg-spinner { width: 18px; height: 18px; border: 2px solid var(--dsw-alias-border-l2); border-top-color: var(--dsw-alias-brand-primary); border-radius: 50%; animation: gg-spin 0.8s linear infinite; }
+      @keyframes gg-spin { to { transform: rotate(360deg); } }
+      .gg-footer {
+        display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 4px 12px; flex: none;
+        border-top: 1px solid var(--dsw-alias-border-l1); color: var(--dsw-alias-label-secondary); font-size: 10.5px;
+        background: var(--dsw-alias-bg-base);
+      }
+      .gg-footer .gg-grow { flex: 1; }
+      .gg-footer code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; }
+      .gg-load-more { display: flex; justify-content: center; padding: 12px; }
+      .gg-menu-backdrop { position: fixed; inset: 0; z-index: 1100; background: transparent; }
+      .gg-menu {
+        position: fixed; z-index: 1101; min-width: 208px; max-width: 286px; max-height: min(480px, 80vh); overflow: auto;
+        padding: 5px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px;
+        background: var(--dsw-alias-bg-overlay); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
+      }
+      .gg-menu-item {
+        display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 5px 8px;
+        border: 0; border-radius: 6px; background: transparent; color: var(--dsw-alias-label-primary);
+        cursor: pointer; text-align: left; font: inherit; font-size: 12px;
+      }
+      .gg-menu-item:hover { background: var(--dsw-alias-bg-layer-2); }
+      .gg-menu-item:disabled { opacity: 0.45; cursor: default; background: transparent; }
+      .gg-menu-item.danger { color: var(--dsw-alias-state-error-primary); }
+      .gg-menu-item .gg-menu-label { flex: 1; min-width: 0; }
+      .gg-menu-sep { height: 1px; background: var(--dsw-alias-border-l1); margin: 4px 2px; }
+      .gg-menu-head { padding: 5px 8px 4px; font-size: 10px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dsw-alias-label-secondary); }
+      .gg-toast-wrap { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); z-index: 1200; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+      .gg-toast {
+        max-width: min(560px, 80vw); padding: 8px 12px; border-radius: 8px; font-size: 12px; line-height: 1.4;
+        background: var(--dsw-alias-bg-overlay); color: var(--dsw-alias-label-primary);
+        border: 1px solid var(--dsw-alias-border-l1); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.24);
+      }
+      .gg-toast.error { border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 45%, var(--dsw-alias-border-l1)); color: var(--dsw-alias-state-error-primary); }
+      .gg-toast.success { border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 45%, var(--dsw-alias-border-l1)); }
+      .gg-modal-backdrop { position: fixed; inset: 0; z-index: 1150; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(8, 10, 14, 0.45); }
+      .gg-modal {
+        width: min(430px, 92vw); border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px;
+        background: var(--dsw-alias-bg-overlay); color: var(--dsw-alias-label-primary);
+        box-shadow: 0 18px 58px rgba(0, 0, 0, 0.35); padding: 18px;
+      }
+      .gg-modal-title { font-size: 14px; font-weight: 650; margin-bottom: 6px; }
+      .gg-modal-body { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.55; margin-bottom: 14px; white-space: pre-line; }
+      .gg-modal-body strong { color: var(--dsw-alias-label-primary); font-weight: 600; }
+      .gg-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
+      .gg-field label { font-size: 11px; color: var(--dsw-alias-label-secondary); }
+      .gg-field input, .gg-field textarea, .gg-field select {
+        width: 100%; box-sizing: border-box; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px;
+        background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px;
+        padding: 7px 9px; outline: none;
+      }
+      .gg-field input:focus, .gg-field textarea:focus, .gg-field select:focus { border-color: var(--dsw-alias-brand-primary); }
+      .gg-field textarea { min-height: 62px; resize: vertical; }
+      .gg-modal-actions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 14px; }
+      .gg-btn {
+        height: 30px; padding: 0 11px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px;
+        background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); cursor: pointer; font: inherit; font-size: 12px;
+      }
+      .gg-btn:hover { background: var(--dsw-alias-bg-layer-2); }
+      .gg-btn.primary { background: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); color: #fff; }
+      .gg-btn.primary:hover { filter: brightness(1.06); }
+      .gg-btn.danger { background: var(--dsw-alias-state-error-primary); border-color: var(--dsw-alias-state-error-primary); color: #fff; }
+      .gg-btn:disabled { opacity: 0.5; cursor: default; }
+      .gg-check-line { display: flex; align-items: flex-start; gap: 7px; font-size: 11.5px; color: var(--dsw-alias-label-secondary); margin: 9px 0; line-height: 1.45; }
+      .gg-check-line input { margin: 2px 0 0; }
+      .gg-settings-panel {
+        position: absolute; top: 104px; right: 54px; z-index: 20; width: 230px; padding: 8px;
+        background: var(--dsw-alias-bg-overlay); border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
+      }
+      .gg-setting-row { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 5px; font-size: 12px; cursor: pointer; border-radius: 6px; }
+      .gg-setting-row:hover { background: var(--dsw-alias-bg-layer-2); }
+      .gg-setting-row input { margin: 0; }
+      .gg-setting-row span { flex: 1; }
+      .gg-ref-filter {
+        display: flex; align-items: center; gap: 5px; padding: 5px 8px; margin: 4px 6px;
+        background: var(--dsw-alias-bg-layer-2); border-radius: 7px; font-size: 11px; color: var(--dsw-alias-label-secondary);
+      }
+      .gg-ref-filter .gg-ref-name { color: var(--dsw-alias-label-primary); }
+      .gg-ref-filter button { border: 0; background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; padding: 0; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; border-radius: 4px; }
+      .gg-ref-filter button:hover { background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); }
+      .gg-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .gg-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .gg-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+      @media (max-width: 1180px) {
+        .gg-refs { width: 206px; }
+        .gg-detail { width: 350px; }
+        .gg-meta-author { max-width: 110px; }
+      }
+      @media (max-width: 920px) {
+        .gg-backdrop { padding: 0; }
+        .gg-dialog { width: 100vw; height: 100vh; max-width: none; max-height: none; border-radius: 0; border: 0; }
+        .gg-refs { width: 190px; }
+        .gg-detail { width: 340px; }
+      }
+      @media (max-width: 760px) {
+        .gg-detail { width: 300px; }
+        .gg-toolbar { gap: 4px; }
+        .gg-search { flex-basis: 160px; }
+        .gg-tool-label { display: none; }
+      }
+      @media (prefers-reduced-motion: reduce) { .gg-spinner { animation: none; } }
+    `
+
+    function ToolButton({
+      icon, label, onClick, disabled = false, active = false, primary = false, danger = false, children,
+    }) {
+      return h('button', {
+        type: 'button',
+        className: classNames('gg-tool', primary && 'primary', danger && 'danger'),
+        'data-active': active ? 'true' : undefined,
+        title: label,
+        'aria-label': label,
+        disabled,
+        onClick,
+      }, icon === undefined ? null : h(Icon, { name: icon, size: 15 }), children)
+    }
+
+    function RefChips({ refs, max = 4, onRefClick }) {
+      if (!refs || refs.length === 0) return null
+      const visible = refs.slice(0, max)
+      return h('span', { className: 'gg-ref-chips' },
+        visible.map((ref, index) => h('span', {
+          key: `${ref.type}:${ref.name}:${index}`,
+          className: 'gg-ref-chip',
+          'data-type': ref.type,
+          title: ref.name,
+          onClick: onRefClick === undefined ? undefined : (event) => {
+            event.stopPropagation()
+            onRefClick(ref)
+          },
+          style: onRefClick === undefined ? undefined : { cursor: 'pointer' },
+        }, ref.name)),
+        refs.length > max ? h('span', {
+          className: 'gg-ref-chip',
+          'data-type': 'other',
+          title: refs.slice(max).map((ref) => ref.name).join(', '),
+        }, `+${refs.length - max}`) : null,
+      )
+    }
+
+    /**
+     * Resolve a `%D` decoration against the complete ref list. Git's decoration
+     * text drops the `refs/heads/` and `refs/remotes/` prefixes, so a local
+     * branch named `feature/x` is otherwise indistinguishable from a remote.
+     */
+    function resolveDecoration(ref, knownRefs) {
+      if (ref.type === 'head') {
+        if (ref.name === 'HEAD') return { name: 'HEAD', type: 'head', full: 'HEAD' }
+        const local = knownRefs.find((item) => item.type === 'local' && (item.shortName === ref.name || item.name === ref.name))
+        return local === undefined
+          ? { name: ref.name, type: 'local', full: `refs/heads/${ref.name}` }
+          : { name: ref.name, type: 'local', full: local.full }
+      }
+      if (ref.type === 'tag') {
+        const tag = knownRefs.find((item) => item.type === 'tag' && (item.shortName === ref.name || item.name === ref.name))
+        return { name: ref.name, type: 'tag', full: tag?.full ?? `refs/tags/${ref.name}` }
+      }
+      const local = knownRefs.find((item) => item.type === 'local' && (item.shortName === ref.name || item.name === ref.name))
+      if (local !== undefined) return { name: ref.name, type: 'local', full: local.full }
+      const remote = knownRefs.find((item) => item.type === 'remote' && (item.shortName === ref.name || item.name === ref.name))
+      if (remote !== undefined) return { name: ref.name, type: 'remote', full: remote.full }
+      return { name: ref.name, type: 'ref', full: null }
+    }
+
+    function resolveDecorations(refs, knownRefs) {
+      if (!Array.isArray(refs)) return []
+      return refs.map((ref) => resolveDecoration(ref, knownRefs))
+    }
+
+    function Menu({ x, y, items, onClose }) {
+      const width = 260
+      const estimatedHeight = Math.min(480, items.length * 32 + 12)
+      const left = Math.max(8, Math.min(x, (window.innerWidth || 1200) - width - 8))
+      const top = Math.max(8, Math.min(y, (window.innerHeight || 800) - estimatedHeight - 8))
+      const menuRef = useRef(null)
+
+      useEffect(() => {
+        menuRef.current?.querySelector('button:not([disabled])')?.focus()
+        const onKey = (event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            onClose()
+          }
+        }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [onClose])
+
+      return h(Fragment, null,
+        h('div', { className: 'gg-menu-backdrop', onMouseDown: onClose, onContextMenu: (event) => event.preventDefault() }),
+        h('div', {
+          ref: menuRef,
+          className: 'gg-menu',
+          role: 'menu',
+          style: { left: `${left}px`, top: `${top}px` },
+          onMouseDown: (event) => event.stopPropagation(),
+        }, items.map((item, index) => {
+          if (item.kind === 'sep') return h('div', { key: `sep-${index}`, className: 'gg-menu-sep' })
+          if (item.kind === 'head') {
+            return h('div', { key: `head-${index}`, className: 'gg-menu-head' }, item.label)
+          }
+          return h('button', {
+            key: item.id ?? `item-${index}`,
+            type: 'button',
+            role: 'menuitem',
+            className: classNames('gg-menu-item', item.danger && 'danger'),
+            disabled: item.disabled === true,
+            onClick: () => {
+              onClose()
+              item.onClick?.()
+            },
+          },
+          item.icon === undefined ? null : h(Icon, { name: item.icon, size: 14 }),
+          h('span', { className: 'gg-menu-label' }, item.label),
+          item.shortcut === undefined ? null : h('span', { className: 'gg-hash' }, item.shortcut))
+        })),
+      )
+    }
+
+    function ToastStack({ toasts }) {
+      if (toasts.length === 0) return null
+      return h('div', { className: 'gg-toast-wrap', role: 'status', 'aria-live': 'polite' },
+        toasts.map((toast) => h('div', {
+          key: toast.id,
+          className: classNames('gg-toast', toast.kind === 'error' && 'error', toast.kind === 'success' && 'success'),
+        }, toast.text)))
+    }
+
+    function PromptDialog({
+      title, body, label, placeholder, initial = '', confirmLabel, danger = false, busy = false,
+      onCancel, onConfirm, children,
+    }) {
+      const t = useLocale()
+      const [value, setValue] = useState(initial)
+      const inputRef = useRef(null)
+
+      useEffect(() => {
+        const input = inputRef.current
+        if (input === null) return
+        input.focus()
+        input.select?.()
+      }, [])
+
+      const submit = (event) => {
+        event.preventDefault()
+        if (busy || value.trim() === '') return
+        onConfirm(value.trim())
+      }
+
+      return h('div', {
+        className: 'gg-modal-backdrop',
+        onMouseDown: (event) => {
+          if (event.target === event.currentTarget && !busy) onCancel()
+        },
+      }, h('form', {
+        className: 'gg-modal',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-label': title,
+        onSubmit: submit,
+        onMouseDown: (event) => event.stopPropagation(),
+      },
+        h('div', { className: 'gg-modal-title' }, title),
+        body === undefined ? null : h('div', { className: 'gg-modal-body' }, body),
+        h('div', { className: 'gg-field' },
+          h('label', { htmlFor: 'gg-prompt-input' }, label),
+          h('input', {
+            id: 'gg-prompt-input',
+            ref: inputRef,
+            value,
+            placeholder,
+            onChange: (event) => setValue(event.target.value),
+            spellCheck: false,
+            autoComplete: 'off',
+          })),
+        children,
+        h('div', { className: 'gg-modal-actions' },
+          h('button', { type: 'button', className: 'gg-btn', onClick: onCancel, disabled: busy }, t('cancel')),
+          h('button', {
+            type: 'submit',
+            className: classNames('gg-btn', danger ? 'danger' : 'primary'),
+            disabled: busy || value.trim() === '',
+          }, confirmLabel ?? t('confirm')))),
+      )
+    }
+
+    function ConfirmDialog({
+      title, body, confirmLabel, danger = false, busy = false, requireCheck = false, checkLabel,
+      onCancel, onConfirm,
+    }) {
+      const t = useLocale()
+      const [checked, setChecked] = useState(!requireCheck)
+
+      useEffect(() => {
+        setChecked(!requireCheck)
+      }, [requireCheck])
+
+      useEffect(() => {
+        const onKey = (event) => {
+          if (event.key === 'Escape' && !busy) onCancel()
+        }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [busy, onCancel])
+
+      return h('div', {
+        className: 'gg-modal-backdrop',
+        onMouseDown: (event) => {
+          if (event.target === event.currentTarget && !busy) onCancel()
+        },
+      }, h('div', {
+        className: 'gg-modal',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-label': title,
+        onMouseDown: (event) => event.stopPropagation(),
+      },
+        h('div', { className: 'gg-modal-title' }, title),
+        h('div', { className: 'gg-modal-body' }, body),
+        requireCheck ? h('label', { className: 'gg-check-line' },
+          h('input', { type: 'checkbox', checked, onChange: (event) => setChecked(event.target.checked) }),
+          h('span', null, checkLabel ?? t('danger'))) : null,
+        h('div', { className: 'gg-modal-actions' },
+          h('button', { type: 'button', className: 'gg-btn', onClick: onCancel, disabled: busy }, t('cancel')),
+          h('button', {
+            type: 'button',
+            className: classNames('gg-btn', danger ? 'danger' : 'primary'),
+            disabled: busy || !checked,
+            autoFocus: true,
+            onClick: onConfirm,
+          }, confirmLabel ?? t('confirm')))),
+      )
+    }
+
+    function TagDialog({ initialName = '', initialMessage = '', busy, onCancel, onConfirm }) {
+      const t = useLocale()
+      const [name, setName] = useState(initialName)
+      const [message, setMessage] = useState(initialMessage)
+      const inputRef = useRef(null)
+
+      useEffect(() => {
+        inputRef.current?.focus()
+        inputRef.current?.select?.()
+      }, [])
+
+      return h('div', {
+        className: 'gg-modal-backdrop',
+        onMouseDown: (event) => {
+          if (event.target === event.currentTarget && !busy) onCancel()
+        },
+      }, h('form', {
+        className: 'gg-modal',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-label': t('tag'),
+        onSubmit: (event) => {
+          event.preventDefault()
+          if (!busy && name.trim() !== '') onConfirm(name.trim(), message.trim())
+        },
+        onMouseDown: (event) => event.stopPropagation(),
+      },
+      h('div', { className: 'gg-modal-title' }, t('tag')),
+      h('div', { className: 'gg-field' },
+        h('label', { htmlFor: 'gg-tag-name' }, t('tagName')),
+        h('input', {
+          id: 'gg-tag-name',
+          ref: inputRef,
+          value: name,
+          placeholder: t('tagMessagePlaceholder'),
+          onChange: (event) => setName(event.target.value),
+          spellCheck: false,
+          autoComplete: 'off',
+        })),
+      h('div', { className: 'gg-field' },
+        h('label', { htmlFor: 'gg-tag-message' }, t('tagMessage')),
+        h('textarea', {
+          id: 'gg-tag-message',
+          value: message,
+          placeholder: t('tagMessage'),
+          onChange: (event) => setMessage(event.target.value),
+          spellCheck: false,
+        })),
+      h('div', { className: 'gg-modal-actions' },
+        h('button', { type: 'button', className: 'gg-btn', onClick: onCancel, disabled: busy }, t('cancel')),
+        h('button', {
+          type: 'submit',
+          className: 'gg-btn primary',
+          disabled: busy || name.trim() === '',
+        }, t('create')))))
+    }
+
+    function fileKind(status) {
+      const value = String(status ?? '')
+      if (value === '??' || value.includes('?')) return '?'
+      if (value.includes('U')) return 'U'
+      const first = value[0]
+      if (first === 'A') return 'A'
+      if (first === 'D') return 'D'
+      if (first === 'R') return 'R'
+      if (first === 'C') return 'C'
+      if (first === 'T') return 'T'
+      return 'M'
+    }
+
+    function fileKindLabel(status, t) {
+      const kind = fileKind(status)
+      if (kind === 'A') return t('added')
+      if (kind === 'D') return t('deleted')
+      if (kind === 'R') return t('renamed')
+      if (kind === 'C') return t('fileCopied')
+      if (kind === 'T') return t('typeChanged')
+      return t('modified')
+    }
+
+    function workingKind(entry, t) {
+      if (entry.conflicted) return t('conflicted')
+      if (entry.untracked) return t('untracked')
+      if (entry.staged && entry.unstaged) return t('staged') + ' + ' + t('unstaged')
+      if (entry.staged) return t('staged')
+      return t('unstaged')
+    }
+
+    function DiffLines({ text, t }) {
+      if (!text || text.trim() === '') {
+        return h('div', { className: 'gg-empty-detail' }, t('diffEmpty'))
+      }
+      const lines = text.split('\n')
+      const limit = 3000
+      let oldLine = 0
+      let newLine = 0
+      const nodes = []
+
+      for (let index = 0; index < Math.min(lines.length, limit); index += 1) {
+        const line = lines[index]
+        let kind = 'ctx'
+        let oldNumber = ''
+        let newNumber = ''
+
+        if (line.startsWith('@@')) {
+          kind = 'hunk'
+          const match = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line)
+          if (match !== null) {
+            oldLine = Number(match[1])
+            newLine = Number(match[2])
+          }
+        } else if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('diff --git')
+          || line.startsWith('index ') || line.startsWith('new file ') || line.startsWith('deleted file ')
+          || line.startsWith('similarity index') || line.startsWith('rename ') || line.startsWith('copy ')
+          || line.startsWith('old mode') || line.startsWith('new mode') || line.startsWith('\\ No newline')) {
+          kind = 'meta'
+        } else if (line.startsWith('+')) {
+          kind = 'add'
+          newNumber = newLine
+          newLine += 1
+        } else if (line.startsWith('-')) {
+          kind = 'del'
+          oldNumber = oldLine
+          oldLine += 1
+        } else if (line.startsWith(' ')) {
+          oldNumber = oldLine
+          newNumber = newLine
+          oldLine += 1
+          newLine += 1
+        }
+
+        nodes.push(h('div', { key: index, className: `gg-diff-line ${kind}` },
+          h('span', { className: 'gg-diff-num' }, oldNumber),
+          h('span', { className: 'gg-diff-num' }, newNumber),
+          h('span', { className: 'gg-diff-code' }, line === '' ? ' ' : line)))
+      }
+
+      if (lines.length > limit) {
+        nodes.push(h('div', { key: 'truncated', className: 'gg-diff-line meta' },
+          h('span', { className: 'gg-diff-code' }, t('diffTruncated'))))
+      }
+
+      return h('div', { className: 'gg-diff' }, nodes)
+    }
+
+    function FileList({ files, active, onSelect, t, working = false }) {
+      if (files.length === 0) {
+        return h('div', { className: 'gg-empty-detail', style: { padding: '14px' } }, t('noFiles'))
+      }
+      const interactive = typeof onSelect === 'function'
+      return h('div', { className: 'gg-file-list' }, files.map((file, index) => {
+        const path = file.path
+        const status = working ? file.xy : file.status
+        const rowProps = {
+          key: `${path}:${index}`,
+          className: 'gg-file-row',
+          'data-active': active === path ? 'true' : undefined,
+          title: path,
+        }
+        if (interactive) {
+          rowProps.type = 'button'
+          rowProps.onClick = () => onSelect(path)
+        } else {
+          rowProps.style = { cursor: 'default' }
+        }
+        return h(interactive ? 'button' : 'div', rowProps,
+        h('span', { className: 'gg-file-status', 'data-kind': fileKind(status) }, fileKind(status) === 'M' ? 'M' : fileKind(status)),
+        h('span', { className: 'gg-file-path' }, path),
+        file.originalPath ? h('span', { className: 'gg-file-original' }, `← ${file.originalPath}`) : null,
+        working ? h('span', { className: 'gg-file-original' }, workingKind(file, t)) : null)
+      }))
+    }
+
+    function DetailMeta({ label, children, mono = false }) {
+      return h(Fragment, null,
+        h('div', { className: 'gg-meta-label' }, label),
+        h('div', { className: classNames('gg-meta-value', mono && 'mono') }, children))
+    }
+
+    function DetailPane({
+      status, selected, detail, detailLoading, working, workingLoading, diff, diffLoading, activeFile,
+      compare, compareData, compareLoading, compareError, busy, onSelectFile, onCopy, onSelectCommit,
+      onCheckoutCommit, onCreateBranch, onTag, onMerge, onRebase, onCherryPick, onRevert, onReset,
+      onCompare, onCloseCompare,
+    }) {
+      const t = useLocale()
+
+      if (compare.length === 2) {
+        return h('aside', { className: 'gg-detail' },
+          h('div', { className: 'gg-detail-head' },
+            h('div', { className: 'gg-detail-title-row' },
+              h('div', { className: 'gg-detail-title' }, t('compareTitle', {
+                from: compare[0].slice(0, 7),
+                to: compare[1].slice(0, 7),
+              })),
+              h('button', { type: 'button', className: 'gg-icon-button', title: t('clearCompare'), onClick: onCloseCompare },
+                h(Icon, { name: 'close', size: 15 })))),
+          h('div', { className: 'gg-detail-body' },
+            compareLoading ? h('div', { className: 'gg-center' }, h('div', { className: 'gg-spinner' }), t('loadingDiff')) : null,
+            compareError != null && !compareLoading ? h('div', { className: 'gg-empty-detail' }, compareError) : null,
+            compareData === null && compareError == null && !compareLoading ? h('div', { className: 'gg-empty-detail' }, t('compareEmpty')) : null,
+            compareData === null ? null : h(Fragment, null,
+              h('div', { className: 'gg-section-head' },
+                h('div', { className: 'gg-section-title' }, t('changedFiles')),
+                h('span', { className: 'gg-count-badge' }, String(compareData.files.length))),
+              h(FileList, {
+                files: compareData.files,
+                active: null,
+                t,
+              }),
+              h('div', { className: 'gg-diff-wrap' },
+                h('div', { className: 'gg-diff-head' },
+                  h(Icon, { name: 'git', size: 13 }),
+                  h('span', { className: 'gg-file-path' }, `${compare[0].slice(0, 7)} → ${compare[1].slice(0, 7)}`)),
+                h(DiffLines, { text: compareData.text, t })))),
+        )
+      }
+
+      if (selected === 'WORKTREE') {
+        const files = working?.files ?? []
+        return h('aside', { className: 'gg-detail' },
+          h('div', { className: 'gg-detail-head' },
+            h('div', { className: 'gg-detail-title' }, t('working')),
+            h('div', { className: 'gg-detail-sub' },
+              h('span', null, status === null ? '' : t('workingCount', { count: status.counts.total })),
+              status !== null && status.operation.length > 0
+                ? h('span', { className: 'gg-ref-chip', 'data-type': 'tag' }, operationLabel(status.operation[0], t))
+                : null)),
+          h('div', { className: 'gg-detail-body' },
+            h('div', { className: 'gg-modal-body', style: { marginBottom: '10px' } }, t('workingHint')),
+            workingLoading ? h('div', { className: 'gg-center' }, h('div', { className: 'gg-spinner' }), t('loading')) : null,
+            !workingLoading && files.length === 0 ? h('div', { className: 'gg-empty-detail' }, t('workingClean')) : null,
+            files.length > 0 ? h(Fragment, null,
+              h('div', { className: 'gg-section-head' },
+                h('div', { className: 'gg-section-title' }, t('changedFiles')),
+                h('span', { className: 'gg-count-badge' }, String(files.length))),
+              h(FileList, {
+                files,
+                active: activeFile,
+                onSelect: onSelectFile,
+                t,
+                working: true,
+              })) : null,
+            activeFile !== null ? h('div', { className: 'gg-diff-wrap' },
+              h('div', { className: 'gg-diff-head' },
+                h(Icon, { name: 'git', size: 13 }),
+                h('span', { className: 'gg-file-path' }, activeFile)),
+              diffLoading ? h('div', { className: 'gg-center' }, h('div', { className: 'gg-spinner' }), t('loadingDiff')) : h(DiffLines, { text: diff?.text ?? '', t })) : null,
+          ))
+      }
+
+      if (detailLoading) {
+        return h('aside', { className: 'gg-detail' },
+          h('div', { className: 'gg-center' }, h('div', { className: 'gg-spinner' }), t('loading')))
+      }
+
+      if (detail === null) {
+        return h('aside', { className: 'gg-detail' },
+          h('div', { className: 'gg-empty-detail' },
+            h('div', { className: 'gg-empty-icon' }, h(Icon, { name: 'git', size: 21 })),
+            t('selectCommit')))
+      }
+
+      const files = detail.files ?? []
+      return h('aside', { className: 'gg-detail' },
+        h('div', { className: 'gg-detail-head' },
+          h('div', { className: 'gg-detail-title-row' },
+            h('div', { className: 'gg-detail-title' }, detail.subject || detail.short),
+            h('button', {
+              type: 'button',
+              className: 'gg-icon-button',
+              title: t('copyHash'),
+              onClick: () => onCopy(detail.oid),
+            }, h(Icon, { name: 'copy', size: 15 }))),
+          h('div', { className: 'gg-detail-sub' },
+            h('span', { className: 'gg-hash' }, detail.short),
+            detail.refs.length > 0 ? h(RefChips, { refs: detail.refs, max: 3 }) : null,
+            detail.parents.length > 1 ? h('span', { className: 'gg-ref-chip', 'data-type': 'tag' }, 'merge') : null)),
+        h('div', { className: 'gg-detail-body' },
+          h('div', { className: 'gg-meta-grid' },
+            h(DetailMeta, { label: t('author') }, `${detail.authorName}${detail.authorEmail ? ` <${detail.authorEmail}>` : ''}`),
+            h(DetailMeta, { label: t('authorTime') }, formatDate(detail.authorTime, false)),
+            h(DetailMeta, { label: t('committer') }, `${detail.committerName}${detail.committerEmail ? ` <${detail.committerEmail}>` : ''}`),
+            h(DetailMeta, { label: t('commitTime') }, formatDate(detail.committerTime, false)),
+            h(DetailMeta, { label: t('parents') }, detail.parents.length === 0 ? '—' : detail.parents.map((parent, index) => h('button', {
+              key: parent,
+              type: 'button',
+              className: 'gg-action',
+              style: { height: '21px', padding: '0 5px', marginRight: '4px', fontSize: '10px' },
+              onClick: () => onSelectCommit(parent),
+            }, parent.slice(0, 7)))),
+            detail.refs.length > 0 ? h(DetailMeta, {
+              label: t('refs'),
+            }, h(RefChips, {
+              refs: detail.refs,
+              max: 6,
+            })) : null),
+          detail.body && detail.body.trim() !== detail.subject ? h('pre', { className: 'gg-body-text' }, detail.body.trim()) : null,
+          h('div', { className: 'gg-action-grid' },
+            h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onCheckoutCommit(detail) },
+              h(Icon, { name: 'branch', size: 13 }), t('checkout')),
+            h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onCreateBranch(detail) },
+              h(Icon, { name: 'branchPlus', size: 13 }), t('newBranch')),
+            h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onTag(detail) },
+              h(Icon, { name: 'tag', size: 13 }), t('tag')),
+            h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onMerge(detail) },
+              h(Icon, { name: 'git', size: 13 }), t('merge')),
+            h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onRebase(detail) },
+              h(Icon, { name: 'git', size: 13 }), t('rebase')),
+            h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onCherryPick(detail) },
+              h(Icon, { name: 'copy', size: 13 }), t('cherryPick')),
+            h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onRevert(detail) },
+              h(Icon, { name: 'refresh', size: 13 }), t('revert')),
+            h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: (event) => onReset(detail, event) },
+              h(Icon, { name: 'alert', size: 13 }), t('reset')),
+            h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onCompare(detail) },
+              h(Icon, { name: 'diff', size: 13 }), t('compare')),
+          ),
+          h('div', { className: 'gg-section' },
+            h('div', { className: 'gg-section-head' },
+              h('div', { className: 'gg-section-title' }, t('changedFiles')),
+              h('span', { className: 'gg-count-badge' }, String(files.length)),
+              detail.stat ? h('span', { className: 'gg-file-original' }, detail.stat) : null),
+            h(FileList, { files, active: activeFile, onSelect: onSelectFile, t }),
+            activeFile !== null ? h('div', { className: 'gg-diff-wrap' },
+              h('div', { className: 'gg-diff-head' },
+                h(Icon, { name: 'git', size: 13 }),
+                h('span', { className: 'gg-file-path' }, activeFile),
+                diff?.truncated ? h('span', { className: 'gg-file-original' }, t('diffTruncated')) : null),
+              diffLoading ? h('div', { className: 'gg-center' }, h('div', { className: 'gg-spinner' }), t('loadingDiff')) : h(DiffLines, { text: diff?.text ?? '', t })) : null,
+          )),
+      )
+    }
+
+    function operationLabel(marker, t) {
+      if (marker === 'MERGE_HEAD') return t('mergeOp')
+      if (marker === 'CHERRY_PICK_HEAD') return t('cherryPickOp')
+      if (marker === 'REVERT_HEAD') return t('revertOp')
+      if (marker === 'BISECT_LOG') return t('bisectOp')
+      if (marker === 'rebase-merge' || marker === 'rebase-apply') return t('rebaseOp')
+      if (marker === 'sequencer') return t('sequencerOp')
+      return marker
+    }
+
+    function describeError(error, t) {
+      if (error === null || error === undefined) return t('errorUnknown')
+      const code = String(error.code ?? '')
+      const message = String(error.message ?? '')
+      if (code === 'workspace-unknown') return t('errorWorkspace')
+      if (code === 'git-missing') return t('errorGitMissing')
+      if (code === 'not-a-repo') return t('errorNotRepo')
+      if (code === 'invalid-ref') return t('errorInvalidRef')
+      if (code === 'bad-action') return t('errorBadAction')
+      if (code === 'bad-path') return t('errorBadPath')
+      if (code === 'not-found') return t('errorNotFound')
+      if (code === 'detached') return t('errorDetached')
+      if (code === 'git-failed') return t('errorGitFailed', { message })
+      return message || t('errorUnknown')
+    }
+
+    function GraphApp({ cwd, sessionId, onClose }) {
+      const t = useLocale()
+      const [settings, setSettings] = useState(() => ({
+        showRemotes: true,
+        showTags: true,
+        compact: false,
+        relativeDates: true,
+        autoRefresh: true,
+        showGraph: true,
+        showRefs: true,
+        ...readSettings(),
+      }))
+      const [status, setStatus] = useState(null)
+      const [graphData, setGraphData] = useState(null)
+      const [loading, setLoading] = useState(true)
+      const [graphLoading, setGraphLoading] = useState(false)
+      const [error, setError] = useState(null)
+      const [selected, setSelected] = useState(null)
+      const [detail, setDetail] = useState(null)
+      const [detailLoading, setDetailLoading] = useState(false)
+      const [working, setWorking] = useState(null)
+      const [workingLoading, setWorkingLoading] = useState(false)
+      const [activeFile, setActiveFile] = useState(null)
+      const [diff, setDiff] = useState(null)
+      const [diffLoading, setDiffLoading] = useState(false)
+      const [compare, setCompare] = useState([])
+      const [compareData, setCompareData] = useState(null)
+      const [compareLoading, setCompareLoading] = useState(false)
+      const [compareError, setCompareError] = useState(null)
+      const [search, setSearch] = useState('')
+      const [refFilter, setRefFilter] = useState('all')
+      const [limit, setLimit] = useState(400)
+      const [menu, setMenu] = useState(null)
+      const [dialog, setDialog] = useState(null)
+      const [toasts, setToasts] = useState([])
+      const [busy, setBusy] = useState(false)
+      const [activeAction, setActiveAction] = useState(null)
+      const [settingsOpen, setSettingsOpen] = useState(false)
+      const [dataVersion, setDataVersion] = useState(0)
+      const loadSeq = useRef(0)
+      const fileSeq = useRef(0)
+      const busyRef = useRef(false)
+      const dataLoadedRef = useRef(false)
+      const quietErrorAtRef = useRef(0)
+      const lastFocus = useRef(0)
+      const searchRef = useRef(null)
+      const dialogRef = useRef(null)
+      const backdropRef = useRef(null)
+
+      const pushToast = useCallback((text, kind = 'success') => {
+        const id = `${Date.now()}-${Math.random()}`
+        setToasts((list) => [...list, { id, text, kind }])
+      }, [])
+
+      useEffect(() => {
+        writeSettings(settings)
+      }, [settings])
+
+      useEffect(() => {
+        dialogRef.current?.focus()
+      }, [])
+
+      const trapTab = useCallback((event) => {
+        if (event.key !== 'Tab') return
+        const root = backdropRef.current
+        if (root === null) return
+        const modal = root.querySelector('.gg-modal-backdrop .gg-modal')
+        const menu = root.querySelector('.gg-menu')
+        const scope = modal ?? menu ?? root
+        const nodes = Array.from(scope.querySelectorAll(
+          'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        )).filter((node) => node.getClientRects().length > 0 || node === document.activeElement)
+        if (nodes.length === 0) {
+          event.preventDefault()
+          dialogRef.current?.focus()
+          return
+        }
+        const first = nodes[0]
+        const last = nodes[nodes.length - 1]
+        if (document.activeElement === dialogRef.current) {
+          event.preventDefault()
+          const target = event.shiftKey ? last : first
+          target.focus()
+          return
+        }
+        if (!scope.contains(document.activeElement)) {
+          event.preventDefault()
+          first.focus()
+          return
+        }
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
+      }, [])
+
+      useEffect(() => {
+        if (toasts.length === 0) return undefined
+        const timer = window.setTimeout(() => {
+          setToasts((list) => list.slice(1))
+        }, 4000)
+        return () => window.clearTimeout(timer)
+      }, [toasts])
+
+      const setSetting = (key, value) => {
+        setSettings((current) => ({ ...current, [key]: value }))
+      }
+
+      const load = useCallback(async (quiet = false, overrides = {}) => {
+        const seq = ++loadSeq.current
+        const ref = overrides.ref ?? refFilter
+        const max = overrides.limit ?? limit
+        if (!quiet) {
+          setLoading(true)
+          setError(null)
+        }
+        setGraphLoading(true)
+        try {
+          const [overview, graph] = await Promise.all([
+            call('overview', { path: cwd }),
+            call('graph', { path: cwd, ref, limit: max }),
+          ])
+          if (seq !== loadSeq.current) return
+          setStatus(overview)
+          setGraphData(graph)
+          dataLoadedRef.current = true
+          setError(null)
+          setDataVersion((value) => value + 1)
+          setSelected((previous) => {
+            if (previous === 'WORKTREE') {
+              return overview.counts.total > 0 ? previous : (graph.commits[0]?.oid ?? null)
+            }
+            if (typeof previous === 'string' && graph.commits.some((commit) => commit.oid === previous)) return previous
+            return graph.commits[0]?.oid ?? (overview.counts.total > 0 ? 'WORKTREE' : null)
+          })
+        } catch (reason) {
+          if (seq !== loadSeq.current) return
+          if (quiet && dataLoadedRef.current) {
+            // A background refresh must not replace a usable graph with an
+            // error page; report it once a minute instead.
+            if (Date.now() - quietErrorAtRef.current > 60_000) {
+              quietErrorAtRef.current = Date.now()
+              pushToast(describeError(reason, t), 'error')
+            }
+          } else {
+            setError(reason)
+          }
+        } finally {
+          if (seq === loadSeq.current) {
+            setLoading(false)
+            setGraphLoading(false)
+          }
+        }
+      }, [cwd, refFilter, limit, pushToast, t])
+
+      useEffect(() => {
+        void load(false)
+      }, [load])
+
+      useEffect(() => {
+        if (!settings.autoRefresh) return undefined
+        const timer = window.setInterval(() => { void load(true) }, 30_000)
+        return () => window.clearInterval(timer)
+      }, [load, settings.autoRefresh])
+
+      useEffect(() => {
+        const onFocus = () => {
+          const now = Date.now()
+          if (now - lastFocus.current < 5_000) return
+          lastFocus.current = now
+          void load(true)
+        }
+        window.addEventListener('focus', onFocus)
+        return () => window.removeEventListener('focus', onFocus)
+      }, [load])
+
+      const compareKey = compare.join('|')
+      useEffect(() => {
+        let cancelled = false
+        fileSeq.current += 1
+        setDiff(null)
+        setActiveFile(null)
+        setCompareData(null)
+        setCompareLoading(false)
+        setCompareError(null)
+        setDetail(null)
+        setWorking(null)
+        setDetailLoading(false)
+        setWorkingLoading(false)
+
+        if (compare.length === 2) {
+          setCompareLoading(true)
+          call('compare', { path: cwd, from: compare[0], to: compare[1] })
+            .then((value) => { if (!cancelled) setCompareData(value) })
+            .catch((reason) => {
+              if (cancelled) return
+              const message = describeError(reason, t)
+              setCompareError(message)
+              pushToast(message, 'error')
+            })
+            .finally(() => { if (!cancelled) setCompareLoading(false) })
+          return () => { cancelled = true }
+        }
+
+        if (selected === null) {
+          return () => { cancelled = true }
+        }
+
+        if (selected === 'WORKTREE') {
+          setWorkingLoading(true)
+          call('working', { path: cwd })
+            .then((value) => { if (!cancelled) setWorking(value) })
+            .catch((reason) => { if (!cancelled) pushToast(describeError(reason, t), 'error') })
+            .finally(() => { if (!cancelled) setWorkingLoading(false) })
+          return () => { cancelled = true }
+        }
+
+        setDetailLoading(true)
+        call('commit', { path: cwd, oid: selected })
+          .then((value) => { if (!cancelled) setDetail(value) })
+          .catch((reason) => { if (!cancelled) pushToast(describeError(reason, t), 'error') })
+          .finally(() => { if (!cancelled) setDetailLoading(false) })
+        return () => { cancelled = true }
+      }, [selected, cwd, compareKey, dataVersion, pushToast, t])
+
+      const handleSelectFile = useCallback((file) => {
+        setActiveFile(file)
+        setDiffLoading(true)
+        const seq = ++fileSeq.current
+        const action = selected === 'WORKTREE' ? 'workingDiff' : 'diff'
+        call(action, { path: cwd, oid: selected === 'WORKTREE' ? undefined : selected, file })
+          .then((value) => { if (seq === fileSeq.current) setDiff(value) })
+          .catch((reason) => { if (seq === fileSeq.current) pushToast(describeError(reason, t), 'error') })
+          .finally(() => { if (seq === fileSeq.current) setDiffLoading(false) })
+      }, [cwd, selected, pushToast, t])
+
+      const copyText = useCallback(async (text) => {
+        try {
+          await navigator.clipboard.writeText(text)
+          pushToast(t('copied'), 'success')
+        } catch {
+          const area = document.createElement('textarea')
+          area.value = text
+          area.style.position = 'fixed'
+          area.style.opacity = '0'
+          document.body.append(area)
+          area.select()
+          try {
+            document.execCommand('copy')
+            pushToast(t('copied'), 'success')
+          } catch {
+            pushToast(t('errorUnknown'), 'error')
+          } finally {
+            area.remove()
+          }
+        }
+      }, [pushToast, t])
+
+      const runAction = useCallback(async (action, payload, successKey, successVars = {}, overrides = {}) => {
+        if (busyRef.current) return null
+        busyRef.current = true
+        setBusy(true)
+        setActiveAction(action)
+        try {
+          const value = await call('action', { path: cwd, op: action, ...payload })
+          setDialog(null)
+          setMenu(null)
+          setCompare([])
+          if (successKey !== null) pushToast(t(successKey, successVars), 'success')
+          const ref = overrides.ref
+          if (ref !== undefined) setRefFilter(ref)
+          await load(true, overrides.ref === undefined ? {} : { ref })
+          return value
+        } catch (reason) {
+          pushToast(describeError(reason, t), 'error')
+          return null
+        } finally {
+          busyRef.current = false
+          setBusy(false)
+          setActiveAction(null)
+        }
+      }, [cwd, load, pushToast, t])
+
+      const menuAt = (event, items) => {
+        event.preventDefault()
+        event.stopPropagation()
+        const rect = event.currentTarget?.getBoundingClientRect?.()
+        setMenu({
+          x: event.clientX || (rect ? rect.right - 240 : 240),
+          y: event.clientY || (rect ? rect.bottom + 4 : 120),
+          items,
+        })
+      }
+
+      const confirmDialog = (title, body, onConfirm, options = {}) => {
+        setDialog({
+          kind: 'confirm',
+          title,
+          body,
+          confirmLabel: options.confirmLabel ?? t('confirm'),
+          danger: options.danger === true,
+          requireCheck: options.requireCheck === true,
+          checkLabel: options.checkLabel,
+          onConfirm,
+        })
+      }
+
+      const askCreateBranch = (startPoint, initial = '') => {
+        setDialog({
+          kind: 'branch',
+          title: t('createBranchHere'),
+          label: t('branchName'),
+          placeholder: t('branchNamePlaceholder'),
+          initial,
+          startPoint,
+        })
+      }
+
+      const askCreateTag = (startPoint) => {
+        setDialog({ kind: 'tag', startPoint })
+      }
+
+      const checkoutCommit = (commit) => {
+        confirmDialog(t('confirmCheckoutTitle'), t('confirmCheckoutBody', { short: commit.short }), () => {
+          void runAction('checkoutCommit', { oid: commit.oid }, 'switched', { name: commit.short }, { ref: 'all' })
+        })
+      }
+
+      const checkoutRef = (ref) => {
+        const run = () => {
+          void runAction('checkoutRef', { ref: ref.full }, 'switched', { name: ref.name }, { ref: 'all' })
+        }
+        if (ref.type === 'local') run()
+        else confirmDialog(t('confirmCheckoutTitle'), t('confirmCheckoutBody', { short: ref.name }), run)
+      }
+
+      const mergeRef = (ref) => {
+        confirmDialog(t('confirmMergeTitle'), t('confirmMergeBody', { name: ref.name }), () => {
+          void runAction('merge', { ref: ref.full }, 'merged', { name: ref.name })
+        })
+      }
+
+      const rebaseRef = (ref) => {
+        confirmDialog(t('confirmRebaseTitle'), t('confirmRebaseBody', { name: ref.name }), () => {
+          void runAction('rebase', { ref: ref.full }, 'rebased', { name: ref.name })
+        })
+      }
+
+      const deleteRef = (ref, force = false) => {
+        if (ref.type === 'tag') {
+          confirmDialog(t('deleteTag'), t('deleteTagBody', { name: ref.name }), () => {
+            void runAction('deleteTag', { name: ref.shortName }, 'tagDeleted', { name: ref.name }, { ref: 'all' })
+          }, { danger: true, confirmLabel: t('deleteTag') })
+          return
+        }
+        confirmDialog(t('deleteBranch'), t('deleteBranchBody', { name: ref.name }), () => {
+          void runAction('deleteBranch', { name: ref.shortName, force }, 'branchDeleted', { name: ref.name }, { ref: 'all' })
+        }, { danger: true, confirmLabel: force ? t('forceDelete') : t('deleteBranch') })
+      }
+
+      const renameRef = (ref) => {
+        setDialog({
+          kind: 'branch',
+          title: t('renameBranch'),
+          label: t('branchName'),
+          placeholder: ref.name,
+          initial: ref.name,
+          renameFrom: ref.shortName,
+        })
+      }
+
+      const openCommitMenu = (event, commit) => {
+        menuAt(event, [
+          { kind: 'head', label: commit.short },
+          { label: t('checkoutCommit'), icon: 'branch', onClick: () => checkoutCommit(commit) },
+          { label: t('createBranchHere'), icon: 'branchPlus', onClick: () => askCreateBranch(commit.oid) },
+          { label: t('tagHere'), icon: 'tag', onClick: () => askCreateTag(commit.oid) },
+          { kind: 'sep' },
+          { label: t('merge'), icon: 'git', onClick: () => {
+            confirmDialog(t('confirmMergeTitle'), t('confirmMergeBody', { name: commit.short }), () => {
+              void runAction('merge', { ref: commit.oid }, 'merged', { name: commit.short })
+            })
+          } },
+          { label: t('rebase'), icon: 'git', onClick: () => {
+            confirmDialog(t('confirmRebaseTitle'), t('confirmRebaseBody', { name: commit.short }), () => {
+              void runAction('rebase', { ref: commit.oid }, 'rebased', { name: commit.short })
+            })
+          } },
+          { label: t('cherryPick'), icon: 'copy', onClick: () => {
+            confirmDialog(t('confirmCherryPickTitle'), t('confirmCherryPickBody', { short: commit.short }), () => {
+              void runAction('cherryPick', { oid: commit.oid }, 'cherryPicked', { short: commit.short })
+            })
+          } },
+          { label: t('revert'), icon: 'refresh', onClick: () => {
+            confirmDialog(t('confirmRevertTitle'), t('confirmRevertBody', { short: commit.short }), () => {
+              void runAction('revert', { oid: commit.oid }, 'reverted', { short: commit.short })
+            })
+          } },
+          { kind: 'head', label: t('reset') },
+          { label: t('resetSoft'), onClick: () => confirmReset('soft', commit) },
+          { label: t('resetMixed'), onClick: () => confirmReset('mixed', commit) },
+          { label: t('resetHard'), danger: true, onClick: () => confirmReset('hard', commit) },
+          { kind: 'sep' },
+          { label: t('selectForCompare'), icon: 'diff', onClick: () => setCompare([commit.oid]) },
+          { label: t('copyHash'), icon: 'copy', onClick: () => { void copyText(commit.oid) } },
+        ])
+      }
+
+      const confirmReset = (mode, commit) => {
+        const body = `${t('resetBody', { short: commit.short })}${mode === 'hard' ? `\n\n${t('resetHardWarning')}` : ''}`
+        confirmDialog(t('resetTitle'), body, () => {
+          void runAction('reset', { oid: commit.oid, mode }, 'resetDone', { short: commit.short })
+        }, {
+          danger: mode === 'hard',
+          requireCheck: mode === 'hard',
+          checkLabel: t('resetHardCheck'),
+          confirmLabel: mode === 'hard' ? t('resetHard') : t('reset'),
+        })
+      }
+
+      const openRefMenu = (event, ref) => {
+        const items = [
+          { kind: 'head', label: ref.name },
+          { label: t('checkout'), icon: 'branch', onClick: () => checkoutRef(ref) },
+          { label: t('merge'), icon: 'git', onClick: () => mergeRef(ref) },
+          { label: t('rebase'), icon: 'git', onClick: () => rebaseRef(ref) },
+          { label: t('copyRef'), icon: 'copy', onClick: () => { void copyText(ref.full) } },
+        ]
+        if (ref.type === 'local') {
+          items.push({ kind: 'sep' })
+          items.push({ label: t('renameBranch'), onClick: () => renameRef(ref) })
+          items.push({ label: t('deleteBranch'), danger: true, onClick: () => deleteRef(ref, false) })
+          items.push({ label: t('forceDelete'), danger: true, onClick: () => deleteRef(ref, true) })
+        } else if (ref.type === 'tag') {
+          items.push({ kind: 'sep' })
+          items.push({ label: t('deleteTag'), danger: true, onClick: () => deleteRef(ref, false) })
+        }
+        menuAt(event, items)
+      }
+
+      const handleRowClick = (event, commit) => {
+        if (event.ctrlKey || event.metaKey) {
+          setCompare((current) => {
+            if (current.includes(commit.oid)) return current.filter((oid) => oid !== commit.oid)
+            if (current.length >= 2) return [current[1], commit.oid]
+            return [...current, commit.oid]
+          })
+          return
+        }
+        if (compare.length > 0) setCompare([])
+        setSelected(commit.oid)
+      }
+
+      const handleTagConfirm = (name, message) => {
+        const startPoint = dialog?.startPoint ?? 'HEAD'
+        setDialog(null)
+        void runAction('createTag', { name, message, oid: startPoint }, 'tagCreated', { name })
+      }
+
+      const handleBranchConfirm = (name) => {
+        const current = dialog
+        setDialog(null)
+        if (current?.renameFrom !== undefined) {
+          void runAction('renameBranch', { oldName: current.renameFrom, newName: name }, 'branchRenamed', {}, { ref: 'all' })
+        } else {
+          void runAction('createBranch', { name, startPoint: current?.startPoint ?? 'HEAD' }, 'branchCreated', { name }, { ref: 'all' })
+        }
+      }
+
+      useEffect(() => {
+        const onKey = (event) => {
+          const target = event.target
+          const inField = target instanceof HTMLElement
+            && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+          if (event.key === 'Escape') {
+            if (menu !== null) {
+              event.preventDefault()
+              setMenu(null)
+            } else if (dialog !== null) {
+              event.preventDefault()
+              if (!busy) setDialog(null)
+            } else if (settingsOpen) {
+              event.preventDefault()
+              setSettingsOpen(false)
+            } else if (!inField && !busy) {
+              event.preventDefault()
+              onClose()
+            }
+            return
+          }
+          if (event.key === 'Tab') {
+            trapTab(event)
+            return
+          }
+          if (event.key === 'F5') {
+            event.preventDefault()
+            void load(false)
+            return
+          }
+          if (event.key === '/' && !inField && !event.ctrlKey && !event.metaKey && !event.altKey) {
+            event.preventDefault()
+            searchRef.current?.focus()
+          }
+        }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [busy, dialog, load, menu, onClose, settingsOpen, trapTab])
+
+      const rowsInfo = useMemo(() => computeLanes(graphData?.commits ?? []), [graphData])
+      const visibleRows = useMemo(() => {
+        const query = search.trim().toLowerCase()
+        if (query === '') return rowsInfo.rows
+        return rowsInfo.rows.filter(({ commit }) =>
+          commit.subject.toLowerCase().includes(query)
+          || commit.authorName.toLowerCase().includes(query)
+          || commit.oid.toLowerCase().includes(query)
+          || commit.short.toLowerCase().includes(query)
+          || commit.refs.some((ref) => ref.name.toLowerCase().includes(query)))
+      }, [rowsInfo, search])
+
+      const refs = status?.refs ?? []
+      const localRefs = refs.filter((ref) => ref.type === 'local')
+      const remoteRefs = refs.filter((ref) => ref.type === 'remote')
+      const tagRefs = refs.filter((ref) => ref.type === 'tag')
+      const currentRef = status?.branch ? `refs/heads/${status.branch}` : 'HEAD'
+      const refLabel = refFilter === 'all'
+        ? t('allBranches')
+        : refFilter === 'HEAD'
+          ? t('detached')
+          : (refs.find((ref) => ref.full === refFilter)?.name ?? refFilter)
+      const laneWidth = rowsInfo.laneCount * 14 + 10
+      const totalChanges = status?.counts?.total ?? 0
+      const operation = status?.operation?.[0]
+
+      const renderRefGroup = (title, list) => {
+        if (list.length === 0) return null
+        return h('div', { className: 'gg-ref-group' },
+          h('div', { className: 'gg-ref-group-title' },
+            h(Icon, { name: title === t('tags') ? 'tag' : title === t('remoteBranches') ? 'remote' : 'branch', size: 11 }),
+            h('span', null, title),
+            h('span', { className: 'gg-count-badge' }, String(list.length))),
+          list.map((ref) => h('button', {
+            key: ref.full,
+            type: 'button',
+            className: 'gg-ref-row',
+            'data-current': ref.current ? 'true' : undefined,
+            'data-active': refFilter === ref.full ? 'true' : undefined,
+            title: ref.full,
+            onClick: () => setRefFilter(ref.full),
+            onContextMenu: (event) => openRefMenu(event, ref),
+          },
+          h('span', {
+            className: 'gg-ref-dot',
+            style: { background: ref.type === 'tag' ? 'var(--dsw-alias-state-warn-primary)' : ref.type === 'remote' ? 'var(--dsw-alias-label-secondary)' : 'var(--dsw-alias-brand-primary)' },
+          }),
+          h('span', { className: 'gg-ref-name' }, ref.name),
+          ref.upstream ? h(Icon, { name: 'remote', size: 11 }) : null,
+          h('span', {
+            className: 'gg-ref-more',
+            role: 'button',
+            tabIndex: 0,
+            title: t('actionMenu'),
+            onClick: (event) => { event.stopPropagation(); openRefMenu(event, ref) },
+            onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); openRefMenu(event, ref) } },
+          }, h(Icon, { name: 'more', size: 12 })))),
+        )
+      }
+
+      const commitRows = visibleRows.map((row) => {
+        const { commit } = row
+        const commitRefs = resolveDecorations(commit.refs, refs)
+        return h('button', {
+          key: commit.oid,
+          type: 'button',
+          className: 'gg-row',
+          'data-selected': selected === commit.oid && compare.length !== 2 ? 'true' : undefined,
+          'data-compare': compare.includes(commit.oid) ? 'true' : undefined,
+          'data-compact': settings.compact ? 'true' : undefined,
+          onClick: (event) => handleRowClick(event, commit),
+          onContextMenu: (event) => openCommitMenu(event, commit),
+          title: `${commit.short} ${commit.subject}`,
+        },
+        h('span', { className: 'gg-lane-cell' }, h(GraphLanes, {
+          row,
+          height: settings.compact ? 32 : 42,
+          laneCount: rowsInfo.laneCount,
+          show: settings.showGraph,
+        })),
+        h('span', { className: 'gg-row-main' },
+          h('span', { className: 'gg-subject' }, commit.subject || `(${commit.short})`),
+          h('span', { className: 'gg-row-meta' },
+            commitRefs.length > 0 ? h(RefChips, {
+              refs: commitRefs,
+              max: settings.compact ? 2 : 3,
+              onRefClick: (ref) => {
+                if (typeof ref.full === 'string' && ref.full !== '') setRefFilter(ref.full)
+              },
+            }) : null,
+            h('span', { className: 'gg-meta-author' }, commit.authorName),
+            h('span', { className: 'gg-meta-sep' }, '·'),
+            h('span', null, formatDate(commit.authorTime, settings.relativeDates)))),
+        h('span', { className: 'gg-row-side' },
+          h('span', { className: 'gg-hash' }, commit.short),
+          h('span', {
+            className: 'gg-row-more',
+            role: 'button',
+            tabIndex: 0,
+            title: t('actionMenu'),
+            onClick: (event) => { event.stopPropagation(); openCommitMenu(event, commit) },
+            onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); openCommitMenu(event, commit) } },
+          }, h(Icon, { name: 'more', size: 13 }))))
+      })
+
+      const workingRow = status !== null && totalChanges > 0
+        ? h('button', {
+          type: 'button',
+          className: 'gg-row gg-working-row',
+          'data-selected': selected === 'WORKTREE' ? 'true' : undefined,
+          'data-compact': settings.compact ? 'true' : undefined,
+          onClick: () => { setCompare([]); setSelected('WORKTREE') },
+          title: t('workingCount', { count: totalChanges }),
+        },
+        h('span', { className: 'gg-lane-cell' }, h('span', { className: 'gg-lane-placeholder' })),
+        h('span', { className: 'gg-row-main' },
+          h('span', { className: 'gg-subject' }, t('working')),
+          h('span', { className: 'gg-row-meta' },
+            h('span', null, t('workingCount', { count: totalChanges })))),
+        h('span', { className: 'gg-row-side' },
+          h('span', { className: 'gg-hash' }, String(totalChanges))))
+        : null
+
+      const errorView = error === null ? null : h('div', { className: 'gg-center' },
+        h('div', { className: 'gg-empty-icon' }, h(Icon, { name: 'alert', size: 21 })),
+        h('strong', null, error.code === 'not-a-repo' ? t('notRepo') : t('errorTitle')),
+        h('span', null, error.code === 'not-a-repo' ? t('notRepoHint') : describeError(error, t)),
+        h('button', {
+          type: 'button',
+          className: 'gg-btn primary',
+          onClick: () => { void load(false) },
+          style: { marginTop: '4px' },
+        }, t('retry')))
+
+      const body = errorView !== null
+        ? errorView
+        : loading && status === null
+          ? h('div', { className: 'gg-center' }, h('div', { className: 'gg-spinner' }), t('loading'))
+          : h(Fragment, null,
+            settings.showRefs ? h('aside', { className: 'gg-refs' },
+              h('div', { className: 'gg-refs-head' },
+                h('div', { className: 'gg-refs-title' }, t('showRefs')),
+                h('button', {
+                  type: 'button',
+                  className: 'gg-icon-button',
+                  title: t('newBranch'),
+                  onClick: () => askCreateBranch('HEAD'),
+                }, h(Icon, { name: 'plus', size: 15 }))),
+              h('div', { className: 'gg-refs-list' },
+                h('button', {
+                  type: 'button',
+                  className: 'gg-ref-row',
+                  'data-active': refFilter === 'all' ? 'true' : undefined,
+                  onClick: () => setRefFilter('all'),
+                },
+                h(Icon, { name: 'git', size: 13 }),
+                h('span', { className: 'gg-ref-name' }, t('allBranches'))),
+                h('button', {
+                  type: 'button',
+                  className: 'gg-ref-row',
+                  'data-active': refFilter === currentRef || refFilter === 'HEAD' ? 'true' : undefined,
+                  'data-current': 'true',
+                  title: currentRef,
+                  onClick: () => setRefFilter(currentRef),
+                },
+                h(Icon, { name: 'branch', size: 13 }),
+                h('span', { className: 'gg-ref-name' }, status?.detached ? t('detached') : (status?.branch || t('currentBranch')))),
+                renderRefGroup(t('localBranches'), localRefs),
+                settings.showRemotes ? renderRefGroup(t('remoteBranches'), remoteRefs) : null,
+                settings.showTags ? renderRefGroup(t('tags'), tagRefs) : null,
+                localRefs.length + remoteRefs.length + tagRefs.length === 0
+                  ? h('div', { className: 'gg-empty-detail' }, t('noRefs'))
+                  : null,
+              )) : null,
+            h('div', { className: 'gg-main' },
+              refFilter !== 'all' || compare.length > 0 || operation !== undefined
+                ? h('div', { className: 'gg-banner' },
+                  h(Icon, { name: 'branch', size: 13 }),
+                  h('span', null,
+                    refFilter !== 'all' ? t('filteredBy', { name: refLabel }) : '',
+                    refFilter !== 'all' && compare.length > 0 ? ' · ' : '',
+                    compare.length === 1 ? t('compareHint') : compare.length === 2 ? t('compareTitle', {
+                      from: compare[0].slice(0, 7),
+                      to: compare[1].slice(0, 7),
+                    }) : '',
+                    operation !== undefined ? ` · ${t('operation', { name: operationLabel(operation, t) })}` : ''),
+                  refFilter !== 'all' ? h('button', {
+                    type: 'button',
+                    className: 'gg-tool',
+                    onClick: () => setRefFilter('all'),
+                  }, t('allBranches')) : null,
+                  compare.length > 0 ? h('button', {
+                    type: 'button',
+                    className: 'gg-tool',
+                    onClick: () => setCompare([]),
+                  }, t('clearCompare')) : null,
+                  operation !== undefined ? h('button', {
+                    type: 'button',
+                    className: 'gg-tool danger',
+                    disabled: busy,
+                    onClick: () => confirmDialog(t('abort'), t('abortBody'), () => {
+                      void runAction('abort', {}, 'aborted')
+                    }, { danger: true, confirmLabel: t('abort') }),
+                  }, t('abort')) : null) : null,
+              h('div', { className: 'gg-list', style: { '--gg-lane-width': `${laneWidth}px` } },
+                h('div', { className: 'gg-list-head' },
+                  h('span', null, t('commits', { count: visibleRows.length })),
+                  search.trim() === '' ? null : h('span', { className: 'gg-ref-chip', 'data-type': 'other' }, t('searchShort')),
+                  graphLoading ? h('span', { className: 'gg-spinner', style: { width: '12px', height: '12px', borderWidth: '1.5px' } }) : null,
+                  h('span', { style: { marginLeft: 'auto' } }, settings.relativeDates ? t('relativeDates') : '')),
+                workingRow,
+                commitRows,
+                graphData === null || graphData.commits.length === 0
+                  ? (loading ? null : h('div', { className: 'gg-center' },
+                    h('div', { className: 'gg-empty-icon' }, h(Icon, { name: 'git', size: 21 })),
+                    h('strong', null, t('emptyRepo')),
+                    h('span', null, t('emptyRepoHint'))))
+                  : null,
+                commitRows.length === 0 && search.trim() !== ''
+                  ? h('div', { className: 'gg-center' }, h('strong', null, t('searchEmpty')))
+                  : null,
+                graphData?.hasMore && limit < 1500 ? h('div', { className: 'gg-load-more' },
+                  h('button', {
+                    type: 'button',
+                    className: 'gg-tool',
+                    disabled: graphLoading,
+                    onClick: () => setLimit((value) => Math.min(1500, value + 400)),
+                  }, t('loadMore'))) : null)),
+            h(DetailPane, {
+              status,
+              selected,
+              detail: detail === null ? null : { ...detail, refs: resolveDecorations(detail.refs, refs) },
+              detailLoading,
+              working,
+              workingLoading,
+              diff,
+              diffLoading,
+              activeFile,
+              compare,
+              compareData,
+              compareLoading,
+              compareError,
+              busy,
+              onSelectFile: handleSelectFile,
+              onCopy: copyText,
+              onSelectCommit: (oid) => { setCompare([]); setSelected(oid) },
+              onCheckoutCommit: checkoutCommit,
+              onCreateBranch: (commit) => askCreateBranch(commit.oid),
+              onTag: (commit) => askCreateTag(commit.oid),
+              onMerge: (commit) => {
+                confirmDialog(t('confirmMergeTitle'), t('confirmMergeBody', { name: commit.short }), () => {
+                  void runAction('merge', { ref: commit.oid }, 'merged', { name: commit.short })
+                })
+              },
+              onRebase: (commit) => {
+                confirmDialog(t('confirmRebaseTitle'), t('confirmRebaseBody', { name: commit.short }), () => {
+                  void runAction('rebase', { ref: commit.oid }, 'rebased', { name: commit.short })
+                })
+              },
+              onCherryPick: (commit) => {
+                confirmDialog(t('confirmCherryPickTitle'), t('confirmCherryPickBody', { short: commit.short }), () => {
+                  void runAction('cherryPick', { oid: commit.oid }, 'cherryPicked', { short: commit.short })
+                })
+              },
+              onRevert: (commit) => {
+                confirmDialog(t('confirmRevertTitle'), t('confirmRevertBody', { short: commit.short }), () => {
+                  void runAction('revert', { oid: commit.oid }, 'reverted', { short: commit.short })
+                })
+              },
+              onReset: (commit, event) => {
+                const rect = event?.currentTarget?.getBoundingClientRect?.()
+                setMenu({
+                  x: event?.clientX || (rect ? rect.left : 200),
+                  y: event?.clientY || (rect ? rect.bottom + 4 : 200),
+                  items: [
+                    { kind: 'head', label: t('resetTitle') },
+                    { label: t('resetSoft'), onClick: () => confirmReset('soft', commit) },
+                    { label: t('resetMixed'), onClick: () => confirmReset('mixed', commit) },
+                    { label: t('resetHard'), danger: true, onClick: () => confirmReset('hard', commit) },
+                  ],
+                })
+              },
+              onCompare: (commit) => {
+                setCompare((current) => {
+                  if (current.length === 0) return [commit.oid]
+                  if (current.length === 1 && current[0] !== commit.oid) return [current[0], commit.oid]
+                  return [commit.oid]
+                })
+              },
+              onCloseCompare: () => setCompare([]),
+            }),
+          )
+
+      return h('div', { className: 'gg-root' },
+        h('div', {
+          ref: backdropRef,
+          className: 'gg-backdrop',
+          onMouseDown: (event) => {
+            if (event.target === event.currentTarget && !busy) onClose()
+          },
+        }, h('div', {
+          ref: dialogRef,
+          className: 'gg-dialog',
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-label': t('title'),
+          tabIndex: -1,
+          onMouseDown: (event) => event.stopPropagation(),
+        },
+        h('div', { className: 'gg-header' },
+          h('div', { className: 'gg-title-icon' }, h(Icon, { name: 'git', size: 17 })),
+          h('div', { className: 'gg-title-block' },
+            h('span', { className: 'gg-title' }, t('title')),
+            h('span', { className: 'gg-repo-name' }, status?.name ?? '')),
+          h('div', { className: 'gg-header-spacer' }),
+          status?.isRepo ? h('span', { className: 'gg-ref-chip', 'data-type': 'local' },
+            h(Icon, { name: 'branch', size: 11 }),
+            status.detached ? t('detached') : status.branch || t('currentBranch'),
+            status.ahead > 0 ? ` ↑${status.ahead}` : '',
+            status.behind > 0 ? ` ↓${status.behind}` : '') : null,
+          status?.isRepo && status.counts.total > 0 ? h('span', {
+            className: 'gg-ref-chip',
+            'data-type': 'tag',
+            title: t('dirty', { count: status.counts.total }),
+          }, t('dirty', { count: status.counts.total })) : null,
+          h('button', {
+            type: 'button',
+            className: 'gg-icon-button',
+            title: t('close'),
+            'aria-label': t('close'),
+            disabled: busy,
+            onClick: onClose,
+          }, h(Icon, { name: 'close', size: 16 }))),
+        h('div', { className: 'gg-toolbar' },
+          h('label', { className: 'gg-search' },
+            h(Icon, { name: 'search', size: 14 }),
+            h('input', {
+              ref: searchRef,
+              value: search,
+              placeholder: t('search'),
+              'aria-label': t('search'),
+              onChange: (event) => setSearch(event.target.value),
+              onKeyDown: (event) => {
+                if (event.key === 'Escape') {
+                  event.stopPropagation()
+                  setSearch('')
+                }
+              },
+            })),
+          h('span', { className: 'gg-divider' }),
+          h(ToolButton, {
+            icon: 'refresh',
+            label: graphLoading ? t('refreshing') : t('refresh'),
+            disabled: graphLoading || busy,
+            onClick: () => { void load(false) },
+          }),
+          h(ToolButton, {
+            icon: 'fetch',
+            label: activeAction === 'fetch' ? t('fetching') : t('fetch'),
+            disabled: busy || status === null,
+            onClick: () => { void runAction('fetch', {}, 'fetched') },
+          }, h('span', { className: 'gg-tool-label' }, activeAction === 'fetch' ? t('fetching') : t('fetchShort'))),
+          h(ToolButton, {
+            icon: 'pull',
+            label: activeAction === 'pull' ? t('pulling') : t('pull'),
+            disabled: busy || status === null,
+            onClick: () => { void runAction('pull', {}, 'pulled') },
+          }, h('span', { className: 'gg-tool-label' }, activeAction === 'pull' ? t('pulling') : t('pullShort'))),
+          h(ToolButton, {
+            icon: 'push',
+            label: activeAction === 'push' ? t('pushing') : t('push'),
+            disabled: busy || status === null || status.detached,
+            onClick: () => { void runAction('push', { branch: status?.branch ?? '' }, 'pushed') },
+          }, h('span', { className: 'gg-tool-label' }, activeAction === 'push' ? t('pushing') : t('pushShort'))),
+          h('span', { className: 'gg-divider' }),
+          h(ToolButton, {
+            icon: 'branchPlus',
+            label: t('newBranch'),
+            disabled: busy || status === null,
+            onClick: () => askCreateBranch('HEAD'),
+          }),
+          h(ToolButton, {
+            icon: 'tagPlus',
+            label: t('newTag'),
+            disabled: busy || status === null,
+            onClick: () => askCreateTag('HEAD'),
+          }),
+          h('span', { className: 'gg-header-spacer' }),
+          h(ToolButton, {
+            icon: 'branch',
+            label: t('showRefs'),
+            active: settings.showRefs,
+            onClick: () => setSetting('showRefs', !settings.showRefs),
+          }),
+          h(ToolButton, {
+            icon: 'settings',
+            label: t('settings'),
+            active: settingsOpen,
+            onClick: () => setSettingsOpen((value) => !value),
+          })),
+        settingsOpen ? h('div', { className: 'gg-settings-panel' },
+          h('label', { className: 'gg-setting-row' },
+            h('input', { type: 'checkbox', checked: settings.showRemotes, onChange: (event) => setSetting('showRemotes', event.target.checked) }),
+            h('span', null, t('showRemotes'))),
+          h('label', { className: 'gg-setting-row' },
+            h('input', { type: 'checkbox', checked: settings.showTags, onChange: (event) => setSetting('showTags', event.target.checked) }),
+            h('span', null, t('showTags'))),
+          h('label', { className: 'gg-setting-row' },
+            h('input', { type: 'checkbox', checked: settings.compact, onChange: (event) => setSetting('compact', event.target.checked) }),
+            h('span', null, t('compact'))),
+          h('label', { className: 'gg-setting-row' },
+            h('input', { type: 'checkbox', checked: settings.relativeDates, onChange: (event) => setSetting('relativeDates', event.target.checked) }),
+            h('span', null, t('relativeDates'))),
+          h('label', { className: 'gg-setting-row' },
+            h('input', { type: 'checkbox', checked: settings.autoRefresh, onChange: (event) => setSetting('autoRefresh', event.target.checked) }),
+            h('span', null, t('autoRefresh'))),
+          h('label', { className: 'gg-setting-row' },
+            h('input', { type: 'checkbox', checked: settings.showGraph, onChange: (event) => setSetting('showGraph', event.target.checked) }),
+            h('span', null, t('showGraph'))) ) : null,
+        body,
+        h('div', { className: 'gg-footer' },
+          h(Icon, { name: 'git', size: 11 }),
+          h('span', { className: 'gg-truncate', style: { maxWidth: '55%' }, title: status?.root ?? cwd },
+            status?.root ?? cwd),
+          h('span', { className: 'gg-grow' }),
+          h('span', null, t('keyboardHint')))),
+        menu === null ? null : h(Menu, {
+          x: menu.x,
+          y: menu.y,
+          items: menu.items,
+          onClose: () => setMenu(null),
+        }),
+        dialog === null ? null : dialog.kind === 'branch'
+          ? h(PromptDialog, {
+            title: dialog.title,
+            label: dialog.label,
+            placeholder: dialog.placeholder,
+            initial: dialog.initial,
+            confirmLabel: dialog.renameFrom === undefined ? t('create') : t('rename'),
+            busy,
+              onCancel: () => { if (!busy) setDialog(null) },
+              onConfirm: handleBranchConfirm,
+              key: `branch:${dialog.initial}:${dialog.startPoint}:${dialog.renameFrom ?? ''}`,
+          })
+          : dialog.kind === 'tag'
+            ? h(TagDialog, {
+              initialName: '',
+              initialMessage: '',
+              busy,
+              onCancel: () => { if (!busy) setDialog(null) },
+              onConfirm: handleTagConfirm,
+              key: `tag:${dialog.startPoint}`,
+            })
+            : h(ConfirmDialog, {
+              title: dialog.title,
+              body: dialog.body,
+              confirmLabel: dialog.confirmLabel,
+              danger: dialog.danger,
+              requireCheck: dialog.requireCheck,
+              checkLabel: dialog.checkLabel,
+              busy,
+              onCancel: () => { if (!busy) setDialog(null) },
+              onConfirm: dialog.onConfirm,
+              key: `confirm:${dialog.title}:${dialog.body}`,
+            }),
+        h(ToastStack, { toasts }),
+      ))
+    }
+
+    function Launcher(props) {
+      const t = useLocale()
+      const [open, setOpen] = useState(false)
+      const sessionId = props.sessionId
+      const cwd = props.useSessions((state) => (sessionId === undefined ? undefined : state.byId?.[sessionId]?.cwd))
+      const Portal = typeof props.useDocumentPortal === 'function' ? props.useDocumentPortal() : null
+      const close = useCallback(() => setOpen(false), [])
+      const buttonRef = useRef(null)
+      const wasOpen = useRef(false)
+
+      useEffect(() => {
+        setOpen(false)
+      }, [sessionId])
+
+      useEffect(() => {
+        if (open) {
+          wasOpen.current = true
+        } else if (wasOpen.current) {
+          wasOpen.current = false
+          buttonRef.current?.focus()
+        }
+      }, [open])
+
+      const panel = open && typeof cwd === 'string' && cwd !== ''
+        ? (typeof Portal === 'function'
+          ? h(Portal, null, h(GraphApp, { cwd, sessionId, onClose: close }))
+          : h(GraphApp, { cwd, sessionId, onClose: close }))
+        : null
+
+      return h(Fragment, null,
+        h('style', null, CSS),
+        h('button', {
+          ref: buttonRef,
+          type: 'button',
+          className: 'gg-icon-button',
+          'data-git-graph-entry': 'true',
+          'data-active': open ? 'true' : undefined,
+          'aria-expanded': open,
+          'aria-haspopup': 'dialog',
+          title: typeof cwd === 'string' && cwd !== '' ? t('openHint') : t('noWorkspace'),
+          'aria-label': t('openHint'),
+          disabled: typeof cwd !== 'string' || cwd === '',
+          onClick: () => setOpen((value) => !value),
+        }, h(Icon, { name: 'git', size: 17 })),
+        panel,
+      )
+    }
+
+    /**
+     * Blank sessions hide the header utilities by shell design, so the same
+     * launcher also sits in the composer dock only while the session is blank.
+     * Once the first message starts the session, the dock copy disappears and
+     * the top-right header icon is the single entry.
+     */
+    function DockLauncher(props) {
+      const sessionId = props.sessionId
+      const blank = props.useSessions((state) => (sessionId === undefined ? false : state.byId?.[sessionId]?.blank === true))
+      if (!blank) return null
+      return h(Launcher, props)
+    }
+
+    return {
+      inject: ['slots', 'locale'],
+      apply(ctx) {
+        localeService = ctx.locale
+        ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
+          name: 'conversation.session.header.utilities',
+          id: 'dsh-git-graph',
+          order: 20,
+        }, Launcher))
+
+        ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
+          name: 'conversation.composer.dock',
+          id: 'dsh-git-graph-blank',
+          order: 100,
+        }, DockLauncher))
+      },
+    }
+  },
+})

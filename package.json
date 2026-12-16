@@ -1,0 +1,38 @@
+{
+  "name": "@local/dsh-git-graph",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A full Git Graph panel for the DSH Web GUI: commit lanes, refs, commit details, diffs, and Git actions in the top-right session header.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md"
+  ],
+  "icon": "icon.svg",
+  "dsh": {
+    "engines": {
+      "dsh": ">=0.3.0-rc.2"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  }
+}

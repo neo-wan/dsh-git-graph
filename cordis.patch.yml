@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-git-graph
+      name: '@local/dsh-git-graph'

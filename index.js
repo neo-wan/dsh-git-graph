@@ -1,0 +1,765 @@
+/**
+ * Host half of the Git Graph bundle.
+ *
+ * The browser half calls one same-origin JSON endpoint. Every operation is
+ * repository-scoped and every requested path is canonicalized and checked
+ * against the Host workspace registry before any Git process starts.
+ */
+import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { readFile, realpath } from 'node:fs/promises'
+import { basename, isAbsolute, relative, resolve, sep } from 'node:path'
+
+export const inject = ['webServer', 'workspaceRegistry']
+
+const ROUTE = '/dsh-git-graph/api'
+const MAX_BODY = 128 * 1024
+const MAX_DIFF = 1_500_000
+const DEFAULT_LIMIT = 400
+const MAX_LIMIT = 1500
+const GIT_BIN = process.platform === 'win32' ? 'git.exe' : 'git'
+
+function json(res, status, body) {
+  const text = JSON.stringify(body)
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    'referrer-policy': 'no-referrer',
+    'x-content-type-options': 'nosniff',
+  })
+  res.end(text)
+}
+
+function fail(res, code, message) {
+  json(res, 200, { ok: false, error: { code, message } })
+}
+
+function readBody(req) {
+  return new Promise((resolvePromise, reject) => {
+    const chunks = []
+    let size = 0
+    req.on('data', (chunk) => {
+      size += chunk.length
+      if (size > MAX_BODY) {
+        reject(new Error('request body too large'))
+        req.destroy()
+        return
+      }
+      chunks.push(chunk)
+    })
+    req.on('end', () => {
+      try {
+        const text = Buffer.concat(chunks).toString('utf8')
+        resolvePromise(text === '' ? {} : JSON.parse(text))
+      } catch {
+        reject(new Error('invalid JSON body'))
+      }
+    })
+    req.on('error', reject)
+  })
+}
+
+function runGit(cwd, args, timeout = 30_000) {
+  const env = {
+    ...process.env,
+    GIT_TERMINAL_PROMPT: '0',
+    GIT_PAGER: 'cat',
+    GIT_OPTIONAL_LOCKS: '0',
+    LC_ALL: 'C',
+    LANG: 'C',
+  }
+  delete env.GIT_DIR
+  delete env.GIT_WORK_TREE
+  return new Promise((resolvePromise) => {
+    execFile(
+      GIT_BIN,
+      ['-C', cwd, '-c', 'core.quotePath=false', ...args],
+      {
+        cwd,
+        timeout,
+        windowsHide: true,
+        maxBuffer: 32 * 1024 * 1024,
+        env,
+      },
+      (error, stdout, stderr) => {
+        const code = error === null ? 0 : (typeof error.code === 'number' ? error.code : 1)
+        resolvePromise({
+          code,
+          stdout: stdout ?? '',
+          stderr: stderr ?? (error === null ? '' : String(error.message ?? error)),
+          missing: error?.code === 'ENOENT',
+        })
+      },
+    )
+  })
+}
+
+async function mustGit(cwd, args, timeout) {
+  const result = await runGit(cwd, args, timeout)
+  if (result.missing) throw new GitError('git-missing', 'Git is not installed or is not on PATH.')
+  if (result.code !== 0) {
+    const message = (result.stderr || result.stdout || `git ${args[0]} failed`).trim()
+    throw new GitError('git-failed', message)
+  }
+  return result
+}
+
+class GitError extends Error {
+  constructor(code, message) {
+    super(message)
+    this.code = code
+  }
+}
+
+function normalizeForCompare(value) {
+  const normalized = resolve(value).replace(/[\\/]+$/, '')
+  return process.platform === 'win32' ? normalized.toLowerCase() : normalized
+}
+
+function isInside(parent, candidate) {
+  const rel = relative(parent, candidate)
+  return rel === '' || (!rel.startsWith(`..${sep}`) && rel !== '..' && !isAbsolute(rel))
+}
+
+async function canonical(value) {
+  try {
+    return await realpath(value)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Canonicalize a requested path and prove it belongs to a registered
+ * workspace. The repository root is checked too, so a workspace that is only a
+ * subdirectory of a larger checkout cannot be used to reach the rest of it.
+ */
+async function resolveWorkspace(ctx, requested) {
+  if (typeof requested !== 'string' || requested.trim() === '') {
+    throw new GitError('workspace-unknown', 'A workspace path is required.')
+  }
+  const target = await canonical(requested)
+  if (target === null) throw new GitError('workspace-unknown', 'The workspace path does not resolve on disk.')
+
+  const workspaces = ctx.workspaceRegistry.list()
+  const allowed = []
+  for (const workspace of workspaces) {
+    const root = await canonical(workspace.path)
+    if (root !== null) allowed.push(root)
+  }
+  if (!allowed.some((root) => isInside(normalizeForCompare(root), normalizeForCompare(target)))) {
+    throw new GitError('workspace-unknown', 'The path is not inside a registered DSH workspace.')
+  }
+
+  const top = await runGit(target, ['rev-parse', '--show-toplevel'])
+  if (top.missing) throw new GitError('git-missing', 'Git is not installed or is not on PATH.')
+  if (top.code !== 0 || top.stdout.trim() === '') {
+    return { path: target, root: null }
+  }
+  const root = await canonical(top.stdout.trim())
+  const rootInsideWorkspace = root !== null
+    && allowed.some((allowedRoot) => isInside(normalizeForCompare(allowedRoot), normalizeForCompare(root)))
+  const workspaceInsideRoot = root !== null
+    && isInside(normalizeForCompare(root), normalizeForCompare(target))
+  if (root === null || (!rootInsideWorkspace && !workspaceInsideRoot)) {
+    throw new GitError('workspace-unknown', 'The repository root is outside the registered DSH workspace.')
+  }
+  return { path: target, root }
+}
+
+function refType(full) {
+  if (full.startsWith('refs/heads/')) return 'local'
+  if (full.startsWith('refs/remotes/')) return 'remote'
+  if (full.startsWith('refs/tags/')) return 'tag'
+  return 'other'
+}
+
+function shortRef(full) {
+  return full.replace(/^refs\/heads\//, '').replace(/^refs\/remotes\//, '').replace(/^refs\/tags\//, '')
+}
+
+function parseRefs(stdout) {
+  const rows = []
+  for (const raw of stdout.split('\x1e')) {
+    const line = raw.replace(/^\n/, '')
+    if (line.trim() === '') continue
+    const [full, short, oid, subject, date, upstream, head, objectType] = line.split('\x1f')
+    if (!full) continue
+    const type = refType(full)
+    if (type === 'remote' && short.endsWith('/HEAD')) continue
+    rows.push({
+      full,
+      name: short || shortRef(full),
+      shortName: shortRef(full),
+      oid: oid ?? '',
+      subject: subject ?? '',
+      date: date ?? '',
+      upstream: upstream ?? '',
+      current: head === '*',
+      type,
+      annotated: objectType === 'tag',
+    })
+  }
+  return rows
+}
+
+function parseDecorations(decoration) {
+  const refs = []
+  for (const part of decoration.split(',').map((item) => item.trim()).filter(Boolean)) {
+    let name = part
+    let type = 'other'
+    if (name === 'HEAD') {
+      refs.push({ name: 'HEAD', type: 'head' })
+      continue
+    }
+    if (name.startsWith('HEAD -> ')) {
+      name = name.slice('HEAD -> '.length)
+      type = 'head'
+    } else if (name.startsWith('tag: ')) {
+      name = name.slice('tag: '.length)
+      type = 'tag'
+    } else {
+      type = 'ref'
+    }
+    refs.push({ name, type })
+  }
+  return refs
+}
+
+function parseCommits(stdout) {
+  const commits = []
+  for (const raw of stdout.split('\x1e')) {
+    const record = raw.replace(/^\n/, '')
+    if (record.trim() === '') continue
+    const fields = record.split('\x00')
+    const [oid, short, parents, authorName, authorEmail, authorTime, committerName, committerEmail, committerTime, decoration, subject, body] = fields
+    if (!oid) continue
+    commits.push({
+      oid,
+      short: short ?? oid.slice(0, 7),
+      parents: parents ? parents.split(' ').filter(Boolean) : [],
+      authorName: authorName ?? '',
+      authorEmail: authorEmail ?? '',
+      authorTime: Number(authorTime ?? 0),
+      committerName: committerName ?? '',
+      committerEmail: committerEmail ?? '',
+      committerTime: Number(committerTime ?? 0),
+      refs: parseDecorations(decoration ?? ''),
+      subject: subject ?? '',
+      body: body ?? '',
+    })
+  }
+  return commits
+}
+
+const COMMIT_FORMAT = '%H%x00%h%x00%P%x00%an%x00%ae%x00%at%x00%cn%x00%ce%x00%ct%x00%D%x00%s%x1e'
+
+function parseStatus(stdout) {
+  const entries = []
+  const parts = stdout.split('\x00')
+  for (let i = 0; i < parts.length; i += 1) {
+    const part = parts[i]
+    if (!part) continue
+    const xy = part.slice(0, 2)
+    if (xy.trim() === '') continue
+    const file = part.slice(3)
+    let original = ''
+    if (xy.includes('R') || xy.includes('C')) {
+      original = parts[i + 1] ?? ''
+      i += 1
+    }
+    const staged = xy[0] !== ' ' && xy[0] !== '?'
+    const unstaged = xy[1] !== ' ' && xy[1] !== '?'
+    const untracked = xy === '??'
+    const conflicted = ['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU'].includes(xy)
+    entries.push({ path: file, originalPath: original, xy, staged, unstaged, untracked, conflicted })
+  }
+  return entries
+}
+
+function countStatus(entries) {
+  let dirty = 0
+  let untracked = 0
+  let conflicts = 0
+  let staged = 0
+  for (const entry of entries) {
+    if (entry.conflicted) conflicts += 1
+    else if (entry.untracked) untracked += 1
+    else dirty += 1
+    if (entry.staged) staged += 1
+  }
+  return { dirty, untracked, conflicts, staged, total: entries.length }
+}
+
+async function operationState(root) {
+  const markers = ['MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'BISECT_LOG', 'rebase-merge', 'rebase-apply', 'sequencer']
+  const active = []
+  const combined = await runGit(root, ['rev-parse', ...markers.flatMap((marker) => ['--git-path', marker])])
+  if (combined.code === 0) {
+    const paths = combined.stdout.split('\n').map((line) => line.trim())
+    for (let i = 0; i < markers.length; i += 1) {
+      if (paths[i] && existsSync(resolve(root, paths[i]))) active.push(markers[i])
+    }
+    return active
+  }
+  // A single failed probe must not hide an in-progress operation: fall back to
+  // the per-marker form when the combined call is unavailable.
+  for (const marker of markers) {
+    const result = await runGit(root, ['rev-parse', '--git-path', marker])
+    if (result.code === 0) {
+      const path = resolve(root, result.stdout.trim())
+      if (existsSync(path)) active.push(marker)
+    }
+  }
+  return active
+}
+
+async function overview(workspace) {
+  const { path, root } = workspace
+  if (root === null) {
+    return {
+      isRepo: false,
+      path,
+      root: null,
+      name: basename(path),
+      message: 'This workspace is not a Git repository.',
+    }
+  }
+
+  const [branchResult, headResult, statusResult, remoteResult, refsResult, markers] = await Promise.all([
+    runGit(root, ['rev-parse', '--abbrev-ref', 'HEAD']),
+    runGit(root, ['rev-parse', '--short', 'HEAD']),
+    runGit(root, ['status', '--porcelain=v1', '-z']),
+    runGit(root, ['remote', '-v']),
+    runGit(root, [
+      'for-each-ref',
+      'refs/heads',
+      'refs/remotes',
+      'refs/tags',
+      '--format=%(refname)%1f%(refname:short)%1f%(objectname:short)%1f%(subject)%1f%(authordate:iso-strict)%1f%(upstream:short)%1f%(HEAD)%1f%(objecttype)%1e',
+    ]),
+    operationState(root),
+  ])
+
+  const branchRaw = branchResult.stdout.trim()
+  const detached = branchRaw === 'HEAD' || branchRaw === ''
+  const statusEntries = parseStatus(statusResult.stdout)
+  const counts = countStatus(statusEntries)
+  const refs = parseRefs(refsResult.stdout)
+
+  const remotes = []
+  const seenRemotes = new Set()
+  for (const line of remoteResult.stdout.split('\n')) {
+    const match = /^(\S+)\s+(\S+)\s+\((fetch|push)\)$/.exec(line.trim())
+    if (match === null || match[3] !== 'fetch') continue
+    if (seenRemotes.has(match[1])) continue
+    seenRemotes.add(match[1])
+    remotes.push({ name: match[1], url: match[2] })
+  }
+
+  let upstream = ''
+  let ahead = 0
+  let behind = 0
+  if (!detached && branchRaw !== '') {
+    const upstreamResult = await runGit(root, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'])
+    if (upstreamResult.code === 0) {
+      upstream = upstreamResult.stdout.trim()
+      const countsResult = await runGit(root, ['rev-list', '--left-right', '--count', `HEAD...${upstream}`])
+      if (countsResult.code === 0) {
+        const [left, right] = countsResult.stdout.trim().split(/\s+/)
+        ahead = Number(left ?? 0) || 0
+        behind = Number(right ?? 0) || 0
+      }
+    }
+  }
+
+  return {
+    isRepo: true,
+    path,
+    root,
+    name: basename(root),
+    branch: detached ? '' : branchRaw,
+    detached,
+    head: headResult.stdout.trim(),
+    shortHead: headResult.stdout.trim().slice(0, 7),
+    upstream,
+    ahead,
+    behind,
+    remotes,
+    counts,
+    refs,
+    operation: markers,
+  }
+}
+
+async function graphView(root, ref, limit) {
+  const max = Math.max(1, Math.min(Number.isFinite(limit) ? Math.trunc(limit) : DEFAULT_LIMIT, MAX_LIMIT))
+  const args = ['log', '--topo-order', '--date-order', '--no-color', `--format=${COMMIT_FORMAT}`, '--max-count', String(max + 1)]
+  if (typeof ref === 'string' && ref.trim() !== '' && ref !== 'all') {
+    const cleaned = ref.trim()
+    if (cleaned.startsWith('-')) throw new GitError('invalid-ref', 'Invalid ref for git log.')
+    args.push(cleaned)
+  }
+  else args.push('--branches', '--tags', '--remotes', 'HEAD')
+
+  const result = await runGit(root, args, 60_000)
+  if (result.code !== 0) {
+    if (/does not have any commits yet/i.test(result.stderr)) {
+      return { commits: [], hasMore: false, ref: ref ?? 'all' }
+    }
+    throw new GitError('git-failed', (result.stderr || 'git log failed').trim())
+  }
+  const commits = parseCommits(result.stdout)
+  const hasMore = commits.length > max
+  return { commits: hasMore ? commits.slice(0, max) : commits, hasMore, ref: ref ?? 'all' }
+}
+
+async function commitDetail(root, oid) {
+  const show = await runGit(root, [
+    'show',
+    '-s',
+    '--format=%H%x00%h%x00%P%x00%an%x00%ae%x00%at%x00%cn%x00%ce%x00%ct%x00%D%x00%s%x00%B',
+    oid,
+  ])
+  if (show.code !== 0) throw new GitError('git-failed', (show.stderr || 'commit not found').trim())
+  const fields = show.stdout.split('\x00')
+  const [full, short, parents, authorName, authorEmail, authorTime, committerName, committerEmail, committerTime, decoration, subject, body] = fields
+  if (!full) throw new GitError('git-failed', 'Commit not found.')
+
+  const parentList = parents ? parents.split(' ').filter(Boolean) : []
+  const diffBase = parentList.length > 0 ? [parentList[0], full] : [full]
+  const fileArgs = parentList.length > 0
+    ? ['diff', '--name-status', '--find-renames', '--find-copies', '--no-color', ...diffBase]
+    : ['show', '--format=', '--name-status', '--find-renames', '--find-copies', '--no-color', full]
+  const [filesResult, statResult] = await Promise.all([
+    runGit(root, fileArgs),
+    runGit(root, parentList.length > 0
+      ? ['diff', '--shortstat', '--no-color', ...diffBase]
+      : ['show', '--format=', '--shortstat', '--no-color', full]),
+  ])
+
+  const files = []
+  for (const line of filesResult.stdout.split('\n')) {
+    if (line.trim() === '') continue
+    const [status, ...paths] = line.split('\t')
+    if (!status || paths.length === 0) continue
+    files.push({
+      status,
+      path: paths[paths.length - 1],
+      originalPath: paths.length > 1 ? paths[0] : '',
+    })
+  }
+
+  return {
+    oid: full,
+    short: short ?? full.slice(0, 7),
+    parents: parentList,
+    authorName: authorName ?? '',
+    authorEmail: authorEmail ?? '',
+    authorTime: Number(authorTime ?? 0),
+    committerName: committerName ?? '',
+    committerEmail: committerEmail ?? '',
+    committerTime: Number(committerTime ?? 0),
+    refs: parseDecorations(decoration ?? ''),
+    subject: subject ?? '',
+    body: body ?? '',
+    files,
+    stat: statResult.stdout.trim(),
+  }
+}
+
+function safeRepoPath(root, file) {
+  if (typeof file !== 'string' || file.trim() === '') throw new GitError('bad-path', 'A file path is required.')
+  const absolute = resolve(root, file)
+  if (!isInside(normalizeForCompare(root), normalizeForCompare(absolute))) {
+    throw new GitError('bad-path', 'The file path is outside the repository.')
+  }
+  return file
+}
+
+function clipDiff(text) {
+  if (text.length <= MAX_DIFF) return { text, truncated: false }
+  return { text: text.slice(0, MAX_DIFF), truncated: true }
+}
+
+async function commitDiff(root, oid, file) {
+  const detail = await commitDetail(root, oid)
+  const args = detail.parents.length > 0
+    ? ['diff', '--no-color', '--no-ext-diff', '--unified=3', detail.parents[0], detail.oid]
+    : ['show', '--format=', '--no-color', '--no-ext-diff', '--unified=3', detail.oid]
+  if (file) args.push('--', safeRepoPath(root, file))
+  const result = await runGit(root, args)
+  if (result.code !== 0) throw new GitError('git-failed', (result.stderr || 'git diff failed').trim())
+  return { ...clipDiff(result.stdout), oid: detail.oid, file: file ?? null }
+}
+
+async function compareDiff(root, from, to) {
+  const [nameResult, patchResult] = await Promise.all([
+    runGit(root, ['diff', '--name-status', '--find-renames', '--no-color', from, to]),
+    runGit(root, ['diff', '--no-color', '--no-ext-diff', '--unified=3', from, to]),
+  ])
+  if (patchResult.code !== 0) throw new GitError('git-failed', (patchResult.stderr || 'git diff failed').trim())
+  const files = []
+  for (const line of nameResult.stdout.split('\n')) {
+    if (line.trim() === '') continue
+    const [status, ...paths] = line.split('\t')
+    if (!status || paths.length === 0) continue
+    files.push({ status, path: paths[paths.length - 1], originalPath: paths.length > 1 ? paths[0] : '' })
+  }
+  return { ...clipDiff(patchResult.stdout), files, from, to }
+}
+
+async function workingDetail(root) {
+  const status = await runGit(root, ['status', '--porcelain=v1', '-z'])
+  const entries = parseStatus(status.stdout)
+  return { files: entries, counts: countStatus(entries) }
+}
+
+async function workingDiff(root, file) {
+  const status = await runGit(root, ['status', '--porcelain=v1', '-z'])
+  const entry = parseStatus(status.stdout).find((item) => item.path === file)
+  if (entry === undefined) throw new GitError('not-found', 'The working-tree file no longer exists.')
+
+  if (entry.untracked) {
+    const absolute = resolve(root, safeRepoPath(root, file))
+    let text = ''
+    try {
+      text = await readFile(absolute, 'utf8')
+    } catch {
+      throw new GitError('not-found', 'The untracked file could not be read.')
+    }
+    const lines = text.split('\n')
+    const patch = [
+      `diff --git a/${file} b/${file}`,
+      'new file mode 100644',
+      '--- /dev/null',
+      `+++ b/${file}`,
+      `@@ -0,0 +1,${lines.length} @@`,
+      ...lines.map((line) => `+${line}`),
+    ].join('\n')
+    return { ...clipDiff(patch), file, untracked: true }
+  }
+
+  const head = await runGit(root, ['rev-parse', '--verify', 'HEAD'])
+  if (head.code !== 0) {
+    const [cached, unstaged] = await Promise.all([
+      runGit(root, ['diff', '--cached', '--no-color', '--no-ext-diff', '--unified=3', '--', file]),
+      runGit(root, ['diff', '--no-color', '--no-ext-diff', '--unified=3', '--', file]),
+    ])
+    if (cached.code !== 0 || unstaged.code !== 0) {
+      throw new GitError('git-failed', (cached.stderr || unstaged.stderr || 'git diff failed').trim())
+    }
+    return { ...clipDiff([cached.stdout, unstaged.stdout].filter(Boolean).join('\n')), file, untracked: false }
+  }
+  const result = await runGit(root, ['diff', 'HEAD', '--no-color', '--no-ext-diff', '--unified=3', '--', file])
+  if (result.code !== 0) throw new GitError('git-failed', (result.stderr || 'git diff failed').trim())
+  return { ...clipDiff(result.stdout), file, untracked: false }
+}
+
+function checkRefName(name) {
+  if (typeof name !== 'string' || name.trim() === '' || name.startsWith('-')) {
+    throw new GitError('invalid-ref', 'Enter a valid branch or tag name.')
+  }
+  return name.trim()
+}
+
+async function ensureRefFormat(root, name, kind) {
+  const ref = kind === 'tag' ? `refs/tags/${name}` : name
+  const args = kind === 'tag' ? ['check-ref-format', ref] : ['check-ref-format', '--branch', name]
+  const result = await runGit(root, args)
+  if (result.code !== 0) throw new GitError('invalid-ref', `"${name}" is not a valid ${kind} name.`)
+}
+
+async function action(ctx, workspace, payload) {
+  const { root } = workspace
+  const type = payload.op
+  if (root === null) throw new GitError('not-a-repo', 'This workspace is not a Git repository.')
+
+  const run = async (args, timeout) => {
+    const result = await runGit(root, args, timeout)
+    if (result.missing) throw new GitError('git-missing', 'Git is not installed or is not on PATH.')
+    if (result.code !== 0) {
+      throw new GitError('git-failed', (result.stderr || result.stdout || `git ${args[0]} failed`).trim())
+    }
+    return { output: (result.stdout + result.stderr).trim() }
+  }
+
+  switch (type) {
+    case 'fetch':
+      return run(['fetch', '--all', '--prune'], 120_000)
+    case 'pull':
+      return run(['pull', '--ff-only', '--no-edit'], 120_000)
+    case 'push': {
+      const branch = typeof payload.branch === 'string' && payload.branch !== ''
+        ? payload.branch
+        : (await mustGit(root, ['rev-parse', '--abbrev-ref', 'HEAD'])).stdout.trim()
+      if (branch === 'HEAD') throw new GitError('detached', 'Cannot push a detached HEAD.')
+      checkRefName(branch)
+      const upstream = await runGit(root, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'])
+      if (upstream.code === 0) return run(['push'], 120_000)
+      const remotes = (await mustGit(root, ['remote'])).stdout.split('\n').map((line) => line.trim()).filter(Boolean)
+      const remote = remotes.includes('origin') ? 'origin' : remotes[0]
+      if (remote === undefined) throw new GitError('git-failed', 'No remote is configured.')
+      checkRefName(remote)
+      return run(['push', '-u', remote, branch], 120_000)
+    }
+    case 'abort': {
+      const active = await operationState(root)
+      if (active.includes('MERGE_HEAD')) return run(['merge', '--abort'], 60_000)
+      if (active.includes('rebase-merge') || active.includes('rebase-apply')) return run(['rebase', '--abort'], 60_000)
+      if (active.includes('CHERRY_PICK_HEAD') || active.includes('sequencer')) return run(['cherry-pick', '--abort'], 60_000)
+      if (active.includes('REVERT_HEAD')) return run(['revert', '--abort'], 60_000)
+      throw new GitError('git-failed', 'There is no merge, rebase, cherry-pick or revert to abort.')
+    }
+    case 'switch': {
+      const branch = checkRefName(payload.branch)
+      await ensureRefFormat(root, branch, 'branch')
+      return run(['switch', '--no-guess', '--', branch])
+    }
+    case 'checkoutRef': {
+      const ref = checkRefName(payload.ref)
+      if (ref.startsWith('refs/heads/')) {
+        const branch = ref.slice('refs/heads/'.length)
+        return run(['switch', '--no-guess', '--', branch])
+      }
+      if (ref.startsWith('refs/remotes/')) {
+        const remoteName = ref.slice('refs/remotes/'.length)
+        const slash = remoteName.indexOf('/')
+        const local = slash >= 0 ? remoteName.slice(slash + 1) : remoteName
+        const localExists = await runGit(root, ['show-ref', '--verify', '--quiet', `refs/heads/${local}`])
+        if (localExists.code === 0) return run(['switch', '--no-guess', '--', local])
+        return run(['switch', '--track', '--no-guess', remoteName])
+      }
+      if (ref.startsWith('refs/tags/')) {
+        return run(['switch', '--detach', '--no-guess', ref.slice('refs/tags/'.length)])
+      }
+      return run(['switch', '--detach', '--no-guess', ref])
+    }
+    case 'checkoutCommit': {
+      const oid = checkRefName(payload.oid)
+      await mustGit(root, ['rev-parse', '--verify', `${oid}^{commit}`])
+      return run(['switch', '--detach', '--no-guess', oid])
+    }
+    case 'createBranch': {
+      const name = checkRefName(payload.name)
+      await ensureRefFormat(root, name, 'branch')
+      const start = typeof payload.startPoint === 'string' && payload.startPoint !== '' ? checkRefName(payload.startPoint) : null
+      return run(start === null
+        ? ['switch', '--no-guess', '-c', name]
+        : ['switch', '--no-guess', '-c', name, start])
+    }
+    case 'renameBranch': {
+      const oldName = checkRefName(payload.oldName)
+      const newName = checkRefName(payload.newName)
+      await ensureRefFormat(root, newName, 'branch')
+      return run(['branch', '-m', oldName, newName])
+    }
+    case 'deleteBranch': {
+      const name = checkRefName(payload.name)
+      return run(['branch', payload.force === true ? '-D' : '-d', name])
+    }
+    case 'merge': {
+      const ref = checkRefName(payload.ref)
+      return run(['merge', '--no-edit', ref], 60_000)
+    }
+    case 'rebase': {
+      const ref = checkRefName(payload.ref)
+      return run(['rebase', ref], 60_000)
+    }
+    case 'cherryPick': {
+      const oid = checkRefName(payload.oid)
+      return run(['cherry-pick', oid], 60_000)
+    }
+    case 'revert': {
+      const oid = checkRefName(payload.oid)
+      return run(['revert', '--no-edit', oid], 60_000)
+    }
+    case 'reset': {
+      const oid = checkRefName(payload.oid)
+      const mode = payload.mode === 'soft' || payload.mode === 'mixed' || payload.mode === 'hard' ? payload.mode : 'mixed'
+      return run(['reset', `--${mode}`, oid], 60_000)
+    }
+    case 'createTag': {
+      const name = checkRefName(payload.name)
+      await ensureRefFormat(root, name, 'tag')
+      const oid = typeof payload.oid === 'string' && payload.oid !== '' ? checkRefName(payload.oid) : 'HEAD'
+      const message = typeof payload.message === 'string' ? payload.message.trim() : ''
+      return run(message === ''
+        ? ['tag', name, oid]
+        : ['tag', '-a', name, '-m', message, oid])
+    }
+    case 'deleteTag': {
+      const name = checkRefName(payload.name)
+      return run(['tag', '-d', name])
+    }
+    default:
+      throw new GitError('bad-action', 'Unknown Git action.')
+  }
+}
+
+/**
+ * Mount the endpoint. The route is exact, same-origin JSON, and carries no
+ * unauthenticated capability beyond the registered-workspace Git surface.
+ */
+export function apply(ctx) {
+  const handler = async (req, res) => {
+    try {
+      if (req.method !== 'POST') {
+        res.writeHead(405, { allow: 'POST' })
+        res.end()
+        return
+      }
+      const contentType = String(req.headers['content-type'] ?? '').toLowerCase()
+      if (!contentType.startsWith('application/json')) {
+        res.writeHead(415)
+        res.end()
+        return
+      }
+      const payload = await readBody(req)
+      const workspace = await resolveWorkspace(ctx, payload.path)
+      if (workspace.root === null) {
+        fail(res, 'not-a-repo', 'This workspace is not a Git repository.')
+        return
+      }
+
+      switch (payload.action) {
+        case 'overview':
+          json(res, 200, { ok: true, value: await overview(workspace) })
+          return
+        case 'graph':
+          json(res, 200, { ok: true, value: await graphView(workspace.root, payload.ref, payload.limit) })
+          return
+        case 'commit':
+          json(res, 200, { ok: true, value: await commitDetail(workspace.root, checkRefName(payload.oid)) })
+          return
+        case 'diff':
+          json(res, 200, { ok: true, value: await commitDiff(workspace.root, checkRefName(payload.oid), payload.file) })
+          return
+        case 'compare':
+          json(res, 200, {
+            ok: true,
+            value: await compareDiff(workspace.root, checkRefName(payload.from), checkRefName(payload.to)),
+          })
+          return
+        case 'working':
+          json(res, 200, { ok: true, value: await workingDetail(workspace.root) })
+          return
+        case 'workingDiff':
+          json(res, 200, { ok: true, value: await workingDiff(workspace.root, safeRepoPath(workspace.root, payload.file)) })
+          return
+        case 'action':
+          json(res, 200, { ok: true, value: await action(ctx, workspace, payload) })
+          return
+        default:
+          fail(res, 'bad-action', 'Unknown Git Graph request.')
+      }
+    } catch (error) {
+      const code = error instanceof GitError ? error.code : 'internal'
+      const message = error instanceof Error ? error.message : String(error)
+      ctx.logger?.warn?.(`dsh-git-graph: ${message}`)
+      fail(res, code, message)
+    }
+  }
+
+  ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ROUTE, handler }), 'dsh-git-graph: API route')
+}
