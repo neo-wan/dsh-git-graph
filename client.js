@@ -53,6 +53,12 @@ window.__ModuleLoader__.load({
       'loadMore': '加载更多',
       'commits': '{count} 个提交',
       'commit': '提交',
+      'commitDetails': '提交详情',
+      'colGraph': '图谱',
+      'colDescription': '描述',
+      'colDate': '日期',
+      'colAuthor': '作者',
+      'colCommit': '提交',
       'working': '工作区更改',
       'workingCount': '{count} 个文件有未提交更改',
       'workingClean': '工作区干净',
@@ -252,6 +258,12 @@ window.__ModuleLoader__.load({
       'loadMore': 'Load more',
       'commits': '{count} commits',
       'commit': 'Commit',
+      'commitDetails': 'Commit details',
+      'colGraph': 'Graph',
+      'colDescription': 'Description',
+      'colDate': 'Date',
+      'colAuthor': 'Author',
+      'colCommit': 'Commit',
       'working': 'Working tree changes',
       'workingCount': '{count} files with uncommitted changes',
       'workingClean': 'Working tree clean',
@@ -442,45 +454,154 @@ window.__ModuleLoader__.load({
       return translate
     }
 
-    const ICON_PATHS = {
-      git: 'M11.75 2.25a1.75 1.75 0 0 0-1.75 1.75v8.5A1.75 1.75 0 0 0 11.75 14.25h.5A1.75 1.75 0 0 0 14 12.5v-1.19a2.75 2.75 0 0 0 2-2.65V5.5a1.75 1.75 0 0 0-1.75-1.75h-1.5A1.75 1.75 0 0 0 11 5.5v3.16a2.75 2.75 0 0 0 2 2.65',
-      branch: 'M6 3.75a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5Zm0 9.5a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5Zm8-1a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5ZM6 7.25v5.5M7.75 5.5h3.5a2 2 0 0 1 2 2v2.25',
-      tag: 'M3.75 3.75h6.5l6 6-6.5 6.5-6-6v-6.5Zm3.25 3.25a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z',
-      remote: 'M4 12a8 8 0 0 1 16 0M4 12v4h4v-4H4Zm12 0v4h4v-4h-4ZM12 4v12',
-      refresh: 'M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h8V3l-3.35 3.35Z',
-      fetch: 'M12 3v12m0 0 4-4m-4 4-4-4M4 21h16',
-      pull: 'M12 4v12m0 0 4-4m-4 4-4-4M5 20h14',
-      push: 'M12 20V8m0 0 4 4m-4-4-4 4M5 4h14',
-      close: 'M6 6l12 12M18 6 6 18',
-      search: 'M10.5 4a6.5 6.5 0 1 0 3.98 11.64L19 20.16 20.16 19l-4.52-4.52A6.5 6.5 0 0 0 10.5 4Zm0 2a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Z',
-      chevron: 'M8 10l4 4 4-4',
-      more: 'M12 6.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm0 7a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm0 7a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z',
-      plus: 'M12 5v14M5 12h14',
-      check: 'M5 12.5 9.5 17 19 7.5',
-      copy: 'M8 8h10v12H8V8Zm-2 8H4V4h10v2',
-      external: 'M14 4h6v6M20 4l-9 9M10 4H4v16h16v-6',
-      tagPlus: 'M3.75 3.75h6.5l6 6-6.5 6.5-6-6v-6.5Zm3.25 3.25a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5ZM18 13v8m-4-4h8',
-      alert: 'M12 3 2.5 20h19L12 3Zm0 5.5v5m0 3v.1',
-      settings: 'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.2 3.5-.9-.5.4-1.4-1.6-1.6-1.4.4-.5-.9-2.2-.3-.3 1.3h-1l-.3-1.3-2.2.3-.5.9-1.4-.4-1.6 1.6.4 1.4-.9.5v2.2l.9.5-.4 1.4 1.6 1.6 1.4-.4.5.9 2.2.3.3-1.3h1l.3 1.3 2.2-.3.5-.9 1.4.4 1.6-1.6-.4-1.4.9-.5v-2.2Z',
-      branchPlus: 'M6 3.75a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5Zm0 9.5a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5ZM6 7.25v5.5M7.75 5.5h3.5a2 2 0 0 1 2 2v2.25M18 14v8m-4-4h8',
-      dot: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z',
-      diff: 'M5 3h9l5 5v13H5V3Zm9 0v5h5M8 12h8M8 16h5',
+    /**
+     * Lucide icon geometry (v1.93.0, ISC). Each entry is a list of SVG tag and
+     * attribute tuples copied from the official icon package, so the UI uses
+     * the maintained icon set rather than hand-drawn paths.
+     */
+    const ICON_SHAPES = {
+      git: [
+        ['circle', { cx: 5, cy: 6, r: 3 }],
+        ['path', { d: 'M5 9v6' }],
+        ['circle', { cx: 5, cy: 18, r: 3 }],
+        ['path', { d: 'M12 3v18' }],
+        ['circle', { cx: 19, cy: 6, r: 3 }],
+        ['path', { d: 'M16 15.7A9 9 0 0 0 19 9' }],
+      ],
+      branch: [
+        ['path', { d: 'M15 6a9 9 0 0 0-9 9V3' }],
+        ['circle', { cx: 18, cy: 6, r: 3 }],
+        ['circle', { cx: 6, cy: 18, r: 3 }],
+      ],
+      branchPlus: [
+        ['path', { d: 'M6 3v12' }],
+        ['path', { d: 'M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6' }],
+        ['path', { d: 'M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6' }],
+        ['path', { d: 'M15 6a9 9 0 0 0-9 9' }],
+        ['path', { d: 'M18 15v6' }],
+        ['path', { d: 'M21 18h-6' }],
+      ],
+      tag: [
+        ['path', { d: 'M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z' }],
+        ['circle', { cx: 7.5, cy: 7.5, r: 0.5, fill: 'currentColor' }],
+      ],
+      tagPlus: [
+        ['path', { d: 'M16 13h6' }],
+        ['path', { d: 'm16.5 6.5-3.914-3.914A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l1.79-1.79' }],
+        ['path', { d: 'M19 10v6' }],
+        ['circle', { cx: 7.5, cy: 7.5, r: 0.5, fill: 'currentColor' }],
+      ],
+      remote: [
+        ['path', { d: 'M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9' }],
+      ],
+      refresh: [
+        ['path', { d: 'M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8' }],
+        ['path', { d: 'M21 3v5h-5' }],
+        ['path', { d: 'M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16' }],
+        ['path', { d: 'M8 16H3v5' }],
+      ],
+      fetch: [
+        ['path', { d: 'M12 21v-8' }],
+        ['path', { d: 'M5 16.748A7 7 0 1 1 15.71 9h1.79a4.5 4.5 0 0 1 1.5 8.742' }],
+        ['path', { d: 'm9 18 3 3 3-3' }],
+      ],
+      pull: [
+        ['path', { d: 'M12 17V3' }],
+        ['path', { d: 'm6 11 6 6 6-6' }],
+        ['path', { d: 'M19 21H5' }],
+      ],
+      push: [
+        ['path', { d: 'm18 9-6-6-6 6' }],
+        ['path', { d: 'M12 3v14' }],
+        ['path', { d: 'M5 21h14' }],
+      ],
+      close: [
+        ['path', { d: 'M18 6 6 18' }],
+        ['path', { d: 'm6 6 12 12' }],
+      ],
+      search: [
+        ['path', { d: 'm21 21-4.34-4.34' }],
+        ['circle', { cx: 11, cy: 11, r: 8 }],
+      ],
+      chevron: [
+        ['path', { d: 'm6 9 6 6 6-6' }],
+      ],
+      more: [
+        ['circle', { cx: 12, cy: 12, r: 1 }],
+        ['circle', { cx: 12, cy: 5, r: 1 }],
+        ['circle', { cx: 12, cy: 19, r: 1 }],
+      ],
+      plus: [
+        ['path', { d: 'M5 12h14' }],
+        ['path', { d: 'M12 5v14' }],
+      ],
+      check: [
+        ['path', { d: 'M20 6 9 17l-5-5' }],
+      ],
+      copy: [
+        ['rect', { width: 14, height: 14, x: 8, y: 8, rx: 2, ry: 2 }],
+        ['path', { d: 'M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2' }],
+      ],
+      external: [
+        ['path', { d: 'M15 3h6v6' }],
+        ['path', { d: 'M10 14 21 3' }],
+        ['path', { d: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6' }],
+      ],
+      alert: [
+        ['path', { d: 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3' }],
+        ['path', { d: 'M12 9v4' }],
+        ['path', { d: 'M12 17h.01' }],
+      ],
+      settings: [
+        ['path', { d: 'M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915' }],
+        ['circle', { cx: 12, cy: 12, r: 3 }],
+      ],
+      dot: [
+        ['circle', { cx: 12, cy: 12, r: 10 }],
+      ],
+      diff: [
+        ['circle', { cx: 18, cy: 18, r: 3 }],
+        ['circle', { cx: 6, cy: 6, r: 3 }],
+        ['path', { d: 'M13 6h3a2 2 0 0 1 2 2v7' }],
+        ['path', { d: 'M11 18H8a2 2 0 0 1-2-2V9' }],
+      ],
+      merge: [
+        ['circle', { cx: 18, cy: 18, r: 3 }],
+        ['circle', { cx: 6, cy: 6, r: 3 }],
+        ['path', { d: 'M6 21V9a9 9 0 0 0 9 9' }],
+      ],
+      rebase: [
+        ['circle', { cx: 5, cy: 6, r: 3 }],
+        ['path', { d: 'M5 9v12' }],
+        ['circle', { cx: 19, cy: 18, r: 3 }],
+        ['path', { d: 'm15 9-3-3 3-3' }],
+        ['path', { d: 'M12 6h5a2 2 0 0 1 2 2v7' }],
+      ],
+      cherryPick: [
+        ['circle', { cx: 12, cy: 12, r: 3 }],
+        ['line', { x1: 3, x2: 9, y1: 12, y2: 12 }],
+        ['line', { x1: 15, x2: 21, y1: 12, y2: 12 }],
+      ],
+      revert: [
+        ['path', { d: 'M9 14 4 9l5-5' }],
+        ['path', { d: 'M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11' }],
+      ],
     }
 
     function Icon({ name, size = 16, className }) {
-      const path = ICON_PATHS[name] ?? ICON_PATHS.dot
+      const shapes = ICON_SHAPES[name] ?? ICON_SHAPES.dot
       return h('svg', {
         width: size,
         height: size,
         viewBox: '0 0 24 24',
         fill: 'none',
         stroke: 'currentColor',
-        strokeWidth: 1.7,
+        strokeWidth: 2,
         strokeLinecap: 'round',
         strokeLinejoin: 'round',
         className,
         'aria-hidden': true,
-      }, h('path', { d: path }))
+      }, shapes.map(([tag, attrs], index) => h(tag, { key: index, ...attrs })))
     }
 
     const LANE_COLORS = ['#4c8dff', '#f2a33a', '#46c28e', '#b07cff', '#e86aa6', '#34b8c9', '#d7b43c', '#ef7d57']
@@ -643,15 +764,15 @@ window.__ModuleLoader__.load({
       if (!show) {
         return h('span', { className: 'gg-lane-placeholder' })
       }
-      const width = Math.max(1, laneCount) * 14 + 8
-      const nodeX = 7 + row.nodeLane * 14
+      const width = Math.max(1, laneCount) * 16 + 10
+      const nodeX = 8 + row.nodeLane * 16
       const mid = height / 2
       const shape = []
 
       for (let i = 0; i < row.before.length; i += 1) {
         const oid = row.before[i]
         if (oid === null) continue
-        const x = 7 + i * 14
+        const x = 8 + i * 16
         if (oid === row.commit.oid) {
           if (i !== row.nodeLane) {
             shape.push(h('path', {
@@ -668,7 +789,7 @@ window.__ModuleLoader__.load({
       }
 
       for (const lane of row.parentLanes) {
-        const x = 7 + lane * 14
+        const x = 8 + lane * 16
         shape.push(h('path', {
           key: `parent-${lane}`,
           d: lane === row.nodeLane
@@ -683,8 +804,8 @@ window.__ModuleLoader__.load({
           key: 'tip',
           cx: nodeX,
           cy: mid,
-          r: 4.2,
-          fill: 'var(--dsw-alias-bg-layer-1)',
+          r: 4.6,
+          fill: 'var(--dsw-alias-bg-base)',
           stroke: laneColor(row.nodeLane),
           strokeWidth: 2,
         }))
@@ -693,9 +814,9 @@ window.__ModuleLoader__.load({
           key: 'node',
           cx: nodeX,
           cy: mid,
-          r: 4.6,
+          r: 5.2,
           fill: laneColor(row.nodeLane),
-          stroke: 'var(--dsw-alias-bg-layer-1)',
+          stroke: 'var(--dsw-alias-bg-base)',
           strokeWidth: 1.5,
         }))
       }
@@ -727,40 +848,44 @@ window.__ModuleLoader__.load({
       }
       .gg-backdrop {
         position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
-        padding: 24px; background: rgba(8, 10, 14, 0.42); backdrop-filter: blur(2px);
+        padding: 28px; background: rgba(10, 14, 22, 0.38); backdrop-filter: blur(3px);
         overscroll-behavior: contain;
       }
       .gg-dialog {
         position: relative;
-        width: min(1480px, 96vw); height: min(920px, 92vh); min-height: 420px;
+        width: min(1540px, 96vw); height: min(960px, 94vh); min-height: 440px;
         display: flex; flex-direction: column; overflow: hidden;
-        border: 1px solid var(--dsw-alias-border-l1); border-radius: 14px;
+        border: 1px solid var(--dsw-alias-border-l1); border-radius: 16px;
         background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
-        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.38); outline: none; overscroll-behavior: contain;
+        box-shadow: 0 32px 96px rgba(0, 0, 0, 0.42); outline: none; overscroll-behavior: contain;
       }
       .gg-header {
-        display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 16px;
+        display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 18px;
         border-bottom: 1px solid var(--dsw-alias-border-l1); flex: none;
       }
       .gg-title-icon {
-        width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+        width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center;
         color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);
         flex: none;
       }
-      .gg-title-block { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-      .gg-title { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; white-space: nowrap; }
-      .gg-repo-name { font-size: 12px; color: var(--dsw-alias-label-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .gg-title-block { display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .gg-title { font-size: 16px; font-weight: 650; letter-spacing: -0.015em; white-space: nowrap; }
+      .gg-repo-name {
+        max-width: 280px; padding: 2px 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px;
+        background: var(--dsw-alias-bg-base); font-size: 11px; color: var(--dsw-alias-label-secondary);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
       .gg-header-spacer { flex: 1; }
       .gg-toolbar {
-        display: flex; align-items: center; gap: 6px; padding: 8px 12px; flex: none;
+        display: flex; align-items: center; gap: 5px; padding: 9px 14px; flex: none;
         border-bottom: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1);
         flex-wrap: wrap;
       }
       .gg-search {
-        display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 9px;
-        border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px;
+        display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px;
+        border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px;
         background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-secondary);
-        min-width: 190px; flex: 0 1 260px;
+        min-width: 200px; flex: 0 1 280px;
       }
       .gg-search:focus-within { border-color: var(--dsw-alias-brand-primary); outline: 1px solid var(--dsw-alias-brand-primary); }
       .gg-search input {
@@ -769,7 +894,7 @@ window.__ModuleLoader__.load({
       }
       .gg-search input::placeholder { color: var(--dsw-alias-label-secondary); }
       .gg-tool {
-        height: 30px; min-width: 30px; padding: 0 8px; border: 1px solid transparent; border-radius: 8px;
+        height: 30px; min-width: 30px; padding: 0 8px; border: 1px solid transparent; border-radius: 9px;
         display: inline-flex; align-items: center; justify-content: center; gap: 5px;
         background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; font: inherit; font-size: 12px;
       }
@@ -782,31 +907,34 @@ window.__ModuleLoader__.load({
       .gg-tool.danger { color: var(--dsw-alias-state-error-primary); }
       .gg-tool.danger:hover { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }
       .gg-divider { width: 1px; height: 18px; background: var(--dsw-alias-border-l1); margin: 0 3px; }
-      .gg-body { display: flex; min-height: 0; flex: 1; }
+      .gg-body { display: flex; min-height: 0; flex: 1; background: var(--dsw-alias-bg-base); position: relative; }
       .gg-refs {
-        width: 238px; flex: none; border-right: 1px solid var(--dsw-alias-border-l1);
-        display: flex; flex-direction: column; min-height: 0; background: var(--dsw-alias-bg-base);
+        width: 244px; flex: none; border-right: 1px solid var(--dsw-alias-border-l1);
+        display: flex; flex-direction: column; min-height: 0; background: var(--dsw-alias-bg-layer-1);
       }
-      .gg-refs-head { display: flex; align-items: center; gap: 6px; padding: 10px 12px 6px; }
-      .gg-refs-title { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dsw-alias-label-secondary); flex: 1; }
-      .gg-refs-list { overflow: auto; padding: 2px 6px 12px; }
-      .gg-ref-group { margin-top: 10px; }
-      .gg-ref-group-title { display: flex; align-items: center; gap: 5px; padding: 4px 7px; font-size: 10.5px; font-weight: 650; color: var(--dsw-alias-label-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+      .gg-refs-head { display: flex; align-items: center; gap: 6px; padding: 14px 14px 8px; }
+      .gg-refs-title { font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.07em; color: var(--dsw-alias-label-secondary); flex: 1; }
+      .gg-refs-list { overflow: auto; padding: 2px 8px 14px; }
+      .gg-ref-group { margin-top: 12px; }
+      .gg-ref-group-title { display: flex; align-items: center; gap: 5px; padding: 5px 8px; font-size: 11px; font-weight: 650; color: var(--dsw-alias-label-secondary); letter-spacing: 0.02em; }
       .gg-ref-row {
-        display: flex; align-items: center; gap: 6px; width: 100%; min-height: 28px; padding: 3px 7px;
-        border: 0; border-radius: 7px; background: transparent; color: var(--dsw-alias-label-primary);
-        cursor: pointer; text-align: left; font: inherit; font-size: 12px; position: relative;
+        display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 4px 9px;
+        border: 0; border-radius: 8px; background: transparent; color: var(--dsw-alias-label-primary);
+        cursor: pointer; text-align: left; font: inherit; font-size: 12.5px; position: relative;
       }
       .gg-ref-row:hover { background: var(--dsw-alias-bg-layer-2); }
       .gg-ref-row:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }
       .gg-ref-row[data-current="true"] { color: var(--dsw-alias-brand-primary); font-weight: 600; }
-      .gg-ref-row[data-active="true"] { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent); }
+      .gg-ref-row[data-active="true"] {
+        color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, transparent);
+        box-shadow: inset 2px 0 0 var(--dsw-alias-brand-primary);
+      }
       .gg-ref-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .gg-ref-more { opacity: 0; width: 20px; height: 20px; border: 0; border-radius: 5px; background: transparent; color: var(--dsw-alias-label-secondary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
       .gg-ref-row:hover .gg-ref-more, .gg-ref-more:focus-visible { opacity: 1; }
       .gg-ref-more:hover { background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); }
-      .gg-ref-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
-      .gg-main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+      .gg-ref-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+      .gg-main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; background: var(--dsw-alias-bg-base); }
       .gg-banner {
         display: flex; align-items: center; gap: 8px; padding: 7px 12px; flex: none;
         background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
@@ -816,20 +944,26 @@ window.__ModuleLoader__.load({
       .gg-banner .gg-tool { margin-left: auto; }
       .gg-list { flex: 1; overflow: auto; min-height: 0; scrollbar-gutter: stable; }
       .gg-list-head {
-        display: flex; align-items: center; gap: 8px; padding: 8px 12px; position: sticky; top: 0; z-index: 3;
-        background: var(--dsw-alias-bg-layer-1); border-bottom: 1px solid var(--dsw-alias-border-l1);
-        font-size: 11px; color: var(--dsw-alias-label-secondary);
+        display: grid; grid-template-columns: var(--gg-lane-width) minmax(0, 1fr) 108px 140px 84px;
+        align-items: center; gap: 10px; min-height: 38px; padding: 0 14px 0 12px; position: sticky; top: 0; z-index: 3;
+        background: var(--dsw-alias-bg-base); border-bottom: 1px solid var(--dsw-alias-border-l1);
+        font-size: 11.5px; color: var(--dsw-alias-label-secondary);
       }
+      .gg-col-graph { text-align: center; }
+      .gg-col-commit { text-align: right; }
       .gg-row {
-        display: grid; grid-template-columns: var(--gg-lane-width) minmax(0, 1fr) auto;
-        gap: 8px; align-items: center; min-height: 46px; padding: 4px 12px 4px 10px;
-        border: 0; border-bottom: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1) 55%, transparent);
+        display: grid; grid-template-columns: var(--gg-lane-width) minmax(0, 1fr) 108px 140px 84px;
+        gap: 10px; align-items: center; min-height: 44px; padding: 4px 14px 4px 12px;
+        border: 0; border-bottom: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1) 48%, transparent);
         background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; width: 100%;
         position: relative; appearance: none;
       }
       .gg-row:hover { background: var(--dsw-alias-bg-layer-2); }
       .gg-row:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }
-      .gg-row[data-selected="true"] { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent); }
+      .gg-row[data-selected="true"] {
+        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent);
+        box-shadow: inset 3px 0 0 var(--dsw-alias-brand-primary);
+      }
       .gg-row[data-compare="true"] { box-shadow: inset 3px 0 0 var(--dsw-alias-brand-primary); }
       .gg-row[data-compact="true"] { min-height: 34px; }
       .gg-lane-cell { display: flex; align-items: center; justify-content: flex-start; height: 100%; min-width: 0; }
@@ -837,13 +971,21 @@ window.__ModuleLoader__.load({
       .gg-lane-svg path { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
       .gg-lane-placeholder { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--dsw-alias-border-l2); flex: none; }
       .gg-row-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-      .gg-subject { font-size: 12.5px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .gg-row-meta { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 10.5px; overflow: hidden; white-space: nowrap; }
+      .gg-row-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
+      .gg-row-title .gg-ref-chips { flex: 0 1 auto; max-width: 60%; min-width: 0; }
+      .gg-row-title .gg-subject { flex: 0 1 auto; min-width: 0; }
+      .gg-row-date, .gg-row-author {
+        min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        color: var(--dsw-alias-label-secondary); font-size: 11.5px;
+      }
+      .gg-subject { font-size: 13px; font-weight: 500; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .gg-row[data-selected="true"] .gg-subject { font-weight: 650; }
+      .gg-row-meta { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 11px; overflow: hidden; white-space: nowrap; }
       .gg-row-meta .gg-ref-chips { flex: 0 1 auto; overflow: hidden; }
-      .gg-meta-author { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
+      .gg-meta-author { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
       .gg-meta-sep { opacity: 0.6; }
-      .gg-row-side { display: flex; align-items: center; gap: 8px; color: var(--dsw-alias-label-secondary); font-size: 10.5px; }
-      .gg-hash { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; }
+      .gg-row-side { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 11px; }
+      .gg-hash { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
       .gg-row-more { opacity: 0; width: 22px; height: 22px; border: 0; border-radius: 5px; background: transparent; color: var(--dsw-alias-label-secondary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
       .gg-row:hover .gg-row-more, .gg-row-more:focus-visible { opacity: 1; }
       .gg-row-more:hover { background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); }
@@ -861,32 +1003,33 @@ window.__ModuleLoader__.load({
       .gg-working-row .gg-lane-placeholder { border-style: dashed; border-color: var(--dsw-alias-state-warn-primary); }
       .gg-working-row .gg-subject { color: var(--dsw-alias-state-warn-primary); }
       .gg-detail {
-        width: 410px; flex: none; min-width: 0; border-left: 1px solid var(--dsw-alias-border-l1);
+        width: 424px; flex: none; min-width: 0; border-left: 1px solid var(--dsw-alias-border-l1);
         display: flex; flex-direction: column; min-height: 0; background: var(--dsw-alias-bg-layer-1);
       }
-      .gg-detail-head { padding: 12px 14px 10px; border-bottom: 1px solid var(--dsw-alias-border-l1); flex: none; }
+      .gg-detail-head { padding: 16px 18px 14px; border-bottom: 1px solid var(--dsw-alias-border-l1); flex: none; }
+      .gg-detail-kicker { margin-bottom: 5px; font-size: 10.5px; font-weight: 650; letter-spacing: 0.07em; text-transform: uppercase; color: var(--dsw-alias-label-secondary); }
       .gg-detail-title-row { display: flex; align-items: flex-start; gap: 8px; }
-      .gg-detail-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 650; line-height: 1.35; word-break: break-word; }
-      .gg-detail-sub { display: flex; align-items: center; gap: 7px; margin-top: 5px; color: var(--dsw-alias-label-secondary); font-size: 11px; flex-wrap: wrap; }
-      .gg-detail-body { overflow: auto; min-height: 0; flex: 1; padding: 12px 14px 24px; }
-      .gg-meta-grid { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 6px 8px; font-size: 11.5px; }
+      .gg-detail-title { flex: 1; min-width: 0; font-size: 15px; font-weight: 650; line-height: 1.4; letter-spacing: -0.01em; word-break: break-word; }
+      .gg-detail-sub { display: flex; align-items: center; gap: 7px; margin-top: 7px; color: var(--dsw-alias-label-secondary); font-size: 11.5px; flex-wrap: wrap; }
+      .gg-detail-body { overflow: auto; min-height: 0; flex: 1; padding: 14px 18px 26px; }
+      .gg-meta-grid { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 7px 10px; font-size: 12px; }
       .gg-meta-label { color: var(--dsw-alias-label-secondary); }
       .gg-meta-value { min-width: 0; overflow-wrap: anywhere; }
       .gg-meta-value.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; }
       .gg-body-text {
-        white-space: pre-wrap; overflow-wrap: anywhere; margin: 10px 0 0; padding: 9px 10px;
-        border-radius: 8px; background: var(--dsw-alias-bg-base); border: 1px solid var(--dsw-alias-border-l1);
-        font: inherit; font-size: 11.5px; line-height: 1.5; color: var(--dsw-alias-label-primary); max-height: 180px; overflow: auto;
+        white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0 0; padding: 10px 12px;
+        border-radius: 9px; background: var(--dsw-alias-bg-base); border: 1px solid var(--dsw-alias-border-l1);
+        font: inherit; font-size: 12px; line-height: 1.55; color: var(--dsw-alias-label-primary); max-height: 180px; overflow: auto;
       }
-      .gg-section { margin-top: 14px; }
+      .gg-section { margin-top: 16px; }
       .gg-section-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
-      .gg-section-title { font-size: 10.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dsw-alias-label-secondary); flex: 1; }
+      .gg-section-title { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dsw-alias-label-secondary); flex: 1; }
       .gg-count-badge { font-size: 10px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2); border-radius: 9px; padding: 0 6px; line-height: 16px; }
       .gg-action-grid { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
       .gg-action {
-        display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 7px;
-        border: 1px solid var(--dsw-alias-border-l1); border-radius: 7px; background: var(--dsw-alias-bg-layer-1);
-        color: var(--dsw-alias-label-primary); cursor: pointer; font: inherit; font-size: 11px; appearance: none;
+        display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px;
+        border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-1);
+        color: var(--dsw-alias-label-primary); cursor: pointer; font: inherit; font-size: 11.5px; appearance: none;
       }
       .gg-action:hover { background: var(--dsw-alias-bg-layer-2); border-color: var(--dsw-alias-border-l2); }
       .gg-action.danger { color: var(--dsw-alias-state-error-primary); }
@@ -1013,18 +1156,22 @@ window.__ModuleLoader__.load({
       .gg-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .gg-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
       @media (max-width: 1180px) {
-        .gg-refs { width: 206px; }
-        .gg-detail { width: 350px; }
+        .gg-refs { width: 210px; }
+        .gg-detail { width: 360px; }
         .gg-meta-author { max-width: 110px; }
+        .gg-row-author, .gg-col-author { display: none; }
+        .gg-list-head, .gg-row { grid-template-columns: var(--gg-lane-width) minmax(0, 1fr) 100px 80px; }
       }
       @media (max-width: 920px) {
         .gg-backdrop { padding: 0; }
         .gg-dialog { width: 100vw; height: 100vh; max-width: none; max-height: none; border-radius: 0; border: 0; }
-        .gg-refs { width: 190px; }
-        .gg-detail { width: 340px; }
+        .gg-refs { width: 195px; }
+        .gg-detail { width: 345px; }
+        .gg-row-date, .gg-col-date { display: none; }
+        .gg-list-head, .gg-row { grid-template-columns: var(--gg-lane-width) minmax(0, 1fr) 80px; }
       }
       @media (max-width: 760px) {
-        .gg-detail { width: 300px; }
+        .gg-detail { width: 305px; }
         .gg-toolbar { gap: 4px; }
         .gg-search { flex-basis: 160px; }
         .gg-tool-label { display: none; }
@@ -1529,6 +1676,7 @@ window.__ModuleLoader__.load({
       const files = detail.files ?? []
       return h('aside', { className: 'gg-detail' },
         h('div', { className: 'gg-detail-head' },
+          h('div', { className: 'gg-detail-kicker' }, t('commitDetails')),
           h('div', { className: 'gg-detail-title-row' },
             h('div', { className: 'gg-detail-title' }, detail.subject || detail.short),
             h('button', {
@@ -1569,13 +1717,13 @@ window.__ModuleLoader__.load({
             h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onTag(detail) },
               h(Icon, { name: 'tag', size: 13 }), t('tag')),
             h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onMerge(detail) },
-              h(Icon, { name: 'git', size: 13 }), t('merge')),
+              h(Icon, { name: 'merge', size: 13 }), t('merge')),
             h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onRebase(detail) },
-              h(Icon, { name: 'git', size: 13 }), t('rebase')),
+              h(Icon, { name: 'rebase', size: 13 }), t('rebase')),
             h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onCherryPick(detail) },
-              h(Icon, { name: 'copy', size: 13 }), t('cherryPick')),
+              h(Icon, { name: 'cherryPick', size: 13 }), t('cherryPick')),
             h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onRevert(detail) },
-              h(Icon, { name: 'refresh', size: 13 }), t('revert')),
+              h(Icon, { name: 'revert', size: 13 }), t('revert')),
             h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: (event) => onReset(detail, event) },
               h(Icon, { name: 'alert', size: 13 }), t('reset')),
             h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onCompare(detail) },
@@ -2004,22 +2152,22 @@ window.__ModuleLoader__.load({
           { label: t('createBranchHere'), icon: 'branchPlus', onClick: () => askCreateBranch(commit.oid) },
           { label: t('tagHere'), icon: 'tag', onClick: () => askCreateTag(commit.oid) },
           { kind: 'sep' },
-          { label: t('merge'), icon: 'git', onClick: () => {
+          { label: t('merge'), icon: 'merge', onClick: () => {
             confirmDialog(t('confirmMergeTitle'), t('confirmMergeBody', { name: commit.short }), () => {
               void runAction('merge', { ref: commit.oid }, 'merged', { name: commit.short })
             })
           } },
-          { label: t('rebase'), icon: 'git', onClick: () => {
+          { label: t('rebase'), icon: 'rebase', onClick: () => {
             confirmDialog(t('confirmRebaseTitle'), t('confirmRebaseBody', { name: commit.short }), () => {
               void runAction('rebase', { ref: commit.oid }, 'rebased', { name: commit.short })
             })
           } },
-          { label: t('cherryPick'), icon: 'copy', onClick: () => {
+          { label: t('cherryPick'), icon: 'cherryPick', onClick: () => {
             confirmDialog(t('confirmCherryPickTitle'), t('confirmCherryPickBody', { short: commit.short }), () => {
               void runAction('cherryPick', { oid: commit.oid }, 'cherryPicked', { short: commit.short })
             })
           } },
-          { label: t('revert'), icon: 'refresh', onClick: () => {
+          { label: t('revert'), icon: 'revert', onClick: () => {
             confirmDialog(t('confirmRevertTitle'), t('confirmRevertBody', { short: commit.short }), () => {
               void runAction('revert', { oid: commit.oid }, 'reverted', { short: commit.short })
             })
@@ -2050,8 +2198,8 @@ window.__ModuleLoader__.load({
         const items = [
           { kind: 'head', label: ref.name },
           { label: t('checkout'), icon: 'branch', onClick: () => checkoutRef(ref) },
-          { label: t('merge'), icon: 'git', onClick: () => mergeRef(ref) },
-          { label: t('rebase'), icon: 'git', onClick: () => rebaseRef(ref) },
+          { label: t('merge'), icon: 'merge', onClick: () => mergeRef(ref) },
+          { label: t('rebase'), icon: 'rebase', onClick: () => rebaseRef(ref) },
           { label: t('copyRef'), icon: 'copy', onClick: () => { void copyText(ref.full) } },
         ]
         if (ref.type === 'local') {
@@ -2156,7 +2304,7 @@ window.__ModuleLoader__.load({
         : refFilter === 'HEAD'
           ? t('detached')
           : (refs.find((ref) => ref.full === refFilter)?.name ?? refFilter)
-      const laneWidth = rowsInfo.laneCount * 14 + 10
+      const laneWidth = rowsInfo.laneCount * 16 + 12
       const totalChanges = status?.counts?.total ?? 0
       const operation = status?.operation?.[0]
 
@@ -2215,8 +2363,7 @@ window.__ModuleLoader__.load({
           show: settings.showGraph,
         })),
         h('span', { className: 'gg-row-main' },
-          h('span', { className: 'gg-subject' }, commit.subject || `(${commit.short})`),
-          h('span', { className: 'gg-row-meta' },
+          h('span', { className: 'gg-row-title' },
             commitRefs.length > 0 ? h(RefChips, {
               refs: commitRefs,
               max: settings.compact ? 2 : 3,
@@ -2224,9 +2371,12 @@ window.__ModuleLoader__.load({
                 if (typeof ref.full === 'string' && ref.full !== '') setRefFilter(ref.full)
               },
             }) : null,
-            h('span', { className: 'gg-meta-author' }, commit.authorName),
-            h('span', { className: 'gg-meta-sep' }, '·'),
-            h('span', null, formatDate(commit.authorTime, settings.relativeDates)))),
+            h('span', { className: 'gg-subject' }, commit.subject || `(${commit.short})`))),
+        h('span', {
+          className: 'gg-row-date',
+          title: formatDate(commit.committerTime || commit.authorTime, false),
+        }, formatDate(commit.committerTime || commit.authorTime, settings.relativeDates)),
+        h('span', { className: 'gg-row-author', title: commit.authorName }, commit.authorName),
         h('span', { className: 'gg-row-side' },
           h('span', { className: 'gg-hash' }, commit.short),
           h('span', {
@@ -2250,11 +2400,12 @@ window.__ModuleLoader__.load({
         },
         h('span', { className: 'gg-lane-cell' }, h('span', { className: 'gg-lane-placeholder' })),
         h('span', { className: 'gg-row-main' },
-          h('span', { className: 'gg-subject' }, t('working')),
-          h('span', { className: 'gg-row-meta' },
-            h('span', null, t('workingCount', { count: totalChanges })))),
-        h('span', { className: 'gg-row-side' },
-          h('span', { className: 'gg-hash' }, String(totalChanges))))
+          h('span', { className: 'gg-row-title' },
+            h('span', { className: 'gg-subject' }, t('working')),
+            h('span', { className: 'gg-count-badge' }, String(totalChanges)))),
+        h('span', { className: 'gg-row-date' }, ''),
+        h('span', { className: 'gg-row-author' }, ''),
+        h('span', { className: 'gg-row-side' }, ''))
         : null
 
       const errorView = error === null ? null : h('div', { className: 'gg-center' },
@@ -2340,10 +2491,11 @@ window.__ModuleLoader__.load({
                   }, t('abort')) : null) : null,
               h('div', { className: 'gg-list', style: { '--gg-lane-width': `${laneWidth}px` } },
                 h('div', { className: 'gg-list-head' },
-                  h('span', null, t('commits', { count: visibleRows.length })),
-                  search.trim() === '' ? null : h('span', { className: 'gg-ref-chip', 'data-type': 'other' }, t('searchShort')),
-                  graphLoading ? h('span', { className: 'gg-spinner', style: { width: '12px', height: '12px', borderWidth: '1.5px' } }) : null,
-                  h('span', { style: { marginLeft: 'auto' } }, settings.relativeDates ? t('relativeDates') : '')),
+                  h('span', { className: 'gg-col-graph' }, t('colGraph')),
+                  h('span', { className: 'gg-col-description' }, t('colDescription')),
+                  h('span', { className: 'gg-col-date' }, t('colDate')),
+                  h('span', { className: 'gg-col-author' }, t('colAuthor')),
+                  h('span', { className: 'gg-col-commit' }, t('colCommit'))),
                 workingRow,
                 commitRows,
                 graphData === null || graphData.commits.length === 0
@@ -2553,11 +2705,12 @@ window.__ModuleLoader__.load({
           h('label', { className: 'gg-setting-row' },
             h('input', { type: 'checkbox', checked: settings.showGraph, onChange: (event) => setSetting('showGraph', event.target.checked) }),
             h('span', null, t('showGraph'))) ) : null,
-        body,
+        h('div', { className: 'gg-body' }, body),
         h('div', { className: 'gg-footer' },
           h(Icon, { name: 'git', size: 11 }),
           h('span', { className: 'gg-truncate', style: { maxWidth: '55%' }, title: status?.root ?? cwd },
             status?.root ?? cwd),
+          h('span', null, t('commits', { count: visibleRows.length })),
           h('span', { className: 'gg-grow' }),
           h('span', null, t('keyboardHint')))),
         menu === null ? null : h(Menu, {

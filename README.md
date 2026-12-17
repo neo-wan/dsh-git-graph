@@ -24,3 +24,10 @@ branches, tags, remotes, commit details, changed files and unified diffs.
 The Host half runs Git only inside registered workspaces. Paths are
 canonicalized and checked against the workspace registry; action arguments are
 passed to Git as an argument vector, never through a shell.
+
+## Icons
+
+The interface icons and the plugin card mark use geometry from
+[Lucide](https://lucide.dev) (`lucide-static` v1.93.0), not hand-drawn paths.
+Lucide is distributed under the ISC license; the required notice and the
+Feather-derived MIT notice are in [NOTICE.md](NOTICE.md).
