@@ -2,8 +2,9 @@
  * Browser half of the Git Graph bundle.
  *
  * Plain-JavaScript closure factory for the DSH client module loader. The
- * launcher mounts in `conversation.session.header.utilities` (the top-right
- * session-header utility list) and opens a document-level panel.
+ * launcher mounts in `conversation.composer.dock` (below the composer card,
+ * visible even in new sessions whose header utilities are hidden) and opens a
+ * document-level panel.
  */
 window.__ModuleLoader__.load({
   id: '@local/dsh-git-graph',
@@ -219,6 +220,21 @@ window.__ModuleLoader__.load({
       'abort': '中止操作',
       'abortBody': '中止当前进行中的 Git 操作？未完成的冲突处理会被丢弃。',
       'aborted': '已中止进行中的操作',
+      'scm': '源代码管理',
+      'commitMessage': '提交消息（Ctrl+Enter 提交）',
+      'commitMessagePlaceholder': '提交说明…',
+      'commitEmpty': '请输入提交消息',
+      'stageAll': '暂存全部更改',
+      'unstageAll': '取消全部暂存',
+      'stage': '暂存此文件',
+      'unstage': '取消暂存此文件',
+      'discard': '放弃此文件的更改',
+      'discardConfirmBody': '放弃 {file} 的未暂存更改？此操作不可撤销。',
+      'stagedChanges': '已暂存的更改',
+      'unstagedChanges': '更改',
+      'committed': '已提交',
+      'noStaged': '没有已暂存的更改',
+      'noUnstaged': '没有未暂存的更改',
     }
 
     const EN = {
@@ -424,6 +440,21 @@ window.__ModuleLoader__.load({
       'abort': 'Abort operation',
       'abortBody': 'Abort the Git operation in progress? Unfinished conflict resolution is discarded.',
       'aborted': 'Aborted the operation in progress',
+      'scm': 'Source Control',
+      'commitMessage': 'Message (Ctrl+Enter to commit)',
+      'commitMessagePlaceholder': 'Commit message…',
+      'commitEmpty': 'Enter a commit message',
+      'stageAll': 'Stage all changes',
+      'unstageAll': 'Unstage all changes',
+      'stage': 'Stage this file',
+      'unstage': 'Unstage this file',
+      'discard': 'Discard changes in this file',
+      'discardConfirmBody': 'Discard unstaged changes in {file}? This cannot be undone.',
+      'stagedChanges': 'Staged Changes',
+      'unstagedChanges': 'Changes',
+      'committed': 'Committed',
+      'noStaged': 'No staged changes',
+      'noUnstaged': 'No unstaged changes',
     }
 
     let localeService = null
@@ -623,14 +654,8 @@ window.__ModuleLoader__.load({
       if (!Number.isFinite(seconds) || seconds <= 0) return ''
       const date = new Date(seconds * 1000)
       if (!relative) {
-        try {
-          return new Intl.DateTimeFormat(activeLocale().startsWith('zh') ? 'zh-CN' : undefined, {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-          }).format(date)
-        } catch {
-          return date.toLocaleString()
-        }
+        const pad = (value) => String(value).padStart(2, '0')
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
       }
       const diff = Date.now() - date.getTime()
       const minutes = Math.floor(diff / 60_000)
@@ -726,6 +751,7 @@ window.__ModuleLoader__.load({
         for (let i = 0; i < before.length; i += 1) {
           if (before[i] === commit.oid && i !== nodeLane) joins.push(i)
         }
+        const joinSet = new Set(joins)
 
         for (let i = 0; i < lanes.length; i += 1) {
           if (lanes[i] === commit.oid) lanes[i] = null
@@ -734,21 +760,32 @@ window.__ModuleLoader__.load({
         const parentLanes = []
         for (let index = 0; index < commit.parents.length; index += 1) {
           const parent = commit.parents[index]
-          if (parentLanes.some((lane) => lanes[lane] === parent)) continue
-          let lane = lanes.indexOf(parent)
-          if (lane === -1) {
-            if (index === 0) {
-              lane = nodeLane
-              lanes[lane] = parent
-            } else {
-              const free = lanes.indexOf(null)
-              if (free >= 0) {
-                lanes[free] = parent
-                lane = free
-              } else {
-                lanes.push(parent)
-                lane = lanes.length - 1
+          let lane
+          if (index === 0) {
+            // The first parent continues the node's lane. Keeping every other
+            // child edge in its own lane until the parent row is what makes a
+            // branch point a real node intersection instead of an early join.
+            lane = nodeLane
+            lanes[lane] = parent
+          } else {
+            // Reuse a lane that already carries this parent (typically the
+            // branch lane created by an earlier child) so the edge runs
+            // vertically all the way into the parent node instead of adding
+            // a new lane per edge.
+            lane = lanes.indexOf(parent)
+            if (lane === -1) {
+              for (let i = 0; i < lanes.length; i += 1) {
+                if (lanes[i] === null && !joinSet.has(i)) {
+                  lane = i
+                  break
+                }
               }
+            }
+            if (lane === -1) {
+              lane = lanes.length
+              lanes.push(parent)
+            } else {
+              lanes[lane] = parent
             }
           }
           parentLanes.push(lane)
@@ -782,6 +819,15 @@ window.__ModuleLoader__.load({
       const mid = height / 2
       const shape = []
 
+      // Lane-crossing edges use a one-row cubic Bézier with vertical tangents
+      // at both ends (same technique as VS Code Git Graph / Theia SCM graph):
+      // straight vertical runs between rows, curved only when changing lanes.
+      const curve = (x0, x1, y0, y1) => {
+        const cy0 = y0 + (y1 - y0) * 0.5
+        const cy1 = y1 - (y1 - y0) * 0.5
+        return `M ${x0} ${y0} C ${x0} ${cy0}, ${x1} ${cy1}, ${x1} ${y1}`
+      }
+
       for (let i = 0; i < row.before.length; i += 1) {
         const oid = row.before[i]
         if (oid === null) continue
@@ -801,7 +847,7 @@ window.__ModuleLoader__.load({
             // vertical tangents at both ends, avoiding an abrupt elbow.
             shape.push(h('path', {
               key: `join-${i}`,
-              d: `M ${x} 0 C ${x} ${mid * 0.55} ${nodeX} ${mid * 0.45} ${nodeX} ${mid}`,
+              d: curve(x, nodeX, 0, mid),
               stroke: laneColor(i),
             }))
           }
@@ -814,12 +860,11 @@ window.__ModuleLoader__.load({
 
       for (const lane of row.parentLanes) {
         const x = 8 + lane * 16
-        const delta = height - mid
         shape.push(h('path', {
           key: `parent-${lane}`,
           d: lane === row.nodeLane
             ? `M ${nodeX} ${mid} L ${x} ${height}`
-            : `M ${nodeX} ${mid} C ${nodeX} ${mid + delta * 0.45} ${x} ${mid + delta * 0.55} ${x} ${height}`,
+            : curve(nodeX, x, mid, height),
           stroke: laneColor(lane),
         }))
       }
@@ -959,6 +1004,56 @@ window.__ModuleLoader__.load({
       .gg-ref-row:hover .gg-ref-more, .gg-ref-more:focus-visible { opacity: 1; }
       .gg-ref-more:hover { background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); }
       .gg-ref-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+      .gg-scm {
+        width: 300px; flex: none; border-right: 1px solid var(--dsw-alias-border-l1);
+        display: flex; flex-direction: column; min-height: 0; background: var(--dsw-alias-bg-layer-1);
+      }
+      .gg-scm-head {
+        display: flex; align-items: center; gap: 7px; padding: 14px 14px 10px; flex: none;
+        color: var(--dsw-alias-label-secondary);
+      }
+      .gg-scm-title { font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.07em; flex: 1; }
+      .gg-scm-commit { padding: 0 12px 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); flex: none; }
+      .gg-scm-input {
+        width: 100%; box-sizing: border-box; resize: vertical; min-height: 62px; max-height: 180px;
+        padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px;
+        background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
+        font: inherit; font-size: 12px; outline: 0;
+      }
+      .gg-scm-input:focus { border-color: var(--dsw-alias-brand-primary); outline: 1px solid var(--dsw-alias-brand-primary); }
+      .gg-scm-input::placeholder { color: var(--dsw-alias-label-secondary); }
+      .gg-scm-commit-button { width: 100%; margin-top: 8px; justify-content: center; }
+      .gg-scm-groups { flex: 1; overflow: auto; min-height: 0; padding: 6px 0 16px; }
+      .gg-scm-group-head { display: flex; align-items: center; gap: 6px; padding: 8px 12px; }
+      .gg-scm-group-title { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+      .gg-scm-files { padding: 0 6px; }
+      .gg-scm-file {
+        display: flex; align-items: center; gap: 2px; min-height: 28px; padding: 0 4px;
+        border-radius: 7px;
+      }
+      .gg-scm-file:hover, .gg-scm-file[data-active="true"] { background: var(--dsw-alias-bg-layer-2); }
+      .gg-scm-file-name {
+        display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0;
+        border: 0; background: transparent; color: var(--dsw-alias-label-primary);
+        cursor: pointer; font: inherit; font-size: 12px; text-align: left; padding: 4px 2px;
+      }
+      .gg-scm-status {
+        width: 16px; flex: none; text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px; font-weight: 700; color: var(--dsw-alias-brand-primary);
+      }
+      .gg-scm-file-actions { display: flex; gap: 1px; opacity: 0; }
+      .gg-scm-file:hover .gg-scm-file-actions, .gg-scm-file[data-active="true"] .gg-scm-file-actions { opacity: 1; }
+      .gg-scm-mini {
+        width: 22px; height: 22px; border: 0; border-radius: 5px; background: transparent;
+        color: var(--dsw-alias-label-secondary); display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer; padding: 0; flex: none;
+      }
+      .gg-scm-mini:hover { background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); }
+      .gg-scm-mini.danger:hover { color: var(--dsw-alias-state-error-primary); }
+      .gg-scm-mini:disabled { opacity: 0.4; cursor: default; }
+      .gg-scm-mini:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); }
+      .gg-scm-empty { padding: 6px 20px 10px; font-size: 11.5px; color: var(--dsw-alias-label-secondary); }
+      .gg-grow { flex: 1; }
       .gg-main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; background: var(--dsw-alias-bg-base); }
       .gg-banner {
         display: flex; align-items: center; gap: 8px; padding: 7px 12px; flex: none;
@@ -969,15 +1064,14 @@ window.__ModuleLoader__.load({
       .gg-banner .gg-tool { margin-left: auto; }
       .gg-list { flex: 1; overflow: auto; min-height: 0; scrollbar-gutter: stable; }
       .gg-list-head {
-        display: grid; grid-template-columns: var(--gg-lane-width) minmax(0, 1fr) 108px 140px 84px;
+        display: grid; grid-template-columns: var(--gg-lane-width) minmax(0, 1fr) 108px minmax(48px, auto) minmax(72px, 80px);
         align-items: center; gap: 10px; min-height: 38px; padding: 0 14px 0 12px; position: sticky; top: 0; z-index: 3;
         background: var(--dsw-alias-bg-base); border-bottom: 1px solid var(--dsw-alias-border-l1);
         font-size: 11.5px; color: var(--dsw-alias-label-secondary);
       }
-      .gg-col-graph { text-align: center; }
-      .gg-col-commit { text-align: right; }
+      .gg-col-graph, .gg-col-description, .gg-col-date, .gg-col-author, .gg-col-commit { text-align: left; }
       .gg-row {
-        display: grid; grid-template-columns: var(--gg-lane-width) minmax(0, 1fr) 108px 140px 84px;
+        display: grid; grid-template-columns: var(--gg-lane-width) minmax(0, 1fr) 108px minmax(48px, auto) minmax(72px, 80px);
         gap: 10px; align-items: center; min-height: 38px; height: 38px; box-sizing: border-box;
         padding: 0 14px 0 12px; border: 0;
         --gg-row-line: color-mix(in srgb, var(--dsw-alias-border-l1) 48%, transparent);
@@ -1011,7 +1105,7 @@ window.__ModuleLoader__.load({
       .gg-row-meta .gg-ref-chips { flex: 0 1 auto; overflow: hidden; }
       .gg-meta-author { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
       .gg-meta-sep { opacity: 0.6; }
-      .gg-row-side { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 11px; }
+      .gg-row-side { display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 11px; }
       .gg-hash { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
       .gg-row-more { opacity: 0; width: 22px; height: 22px; border: 0; border-radius: 5px; background: transparent; color: var(--dsw-alias-label-secondary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
       .gg-row:hover .gg-row-more, .gg-row-more:focus-visible { opacity: 1; }
@@ -1180,20 +1274,23 @@ window.__ModuleLoader__.load({
       .gg-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
       @media (max-width: 1180px) {
         .gg-refs { width: 210px; }
+        .gg-scm { width: 260px; }
         .gg-detail { width: 360px; }
         .gg-meta-author { max-width: 110px; }
         .gg-row-author, .gg-col-author { display: none; }
-        .gg-list-head, .gg-row { grid-template-columns: var(--gg-lane-width) minmax(0, 1fr) 100px 80px; }
+        .gg-list-head, .gg-row { grid-template-columns: var(--gg-lane-width) minmax(0, 1fr) 108px minmax(72px, 80px); }
       }
       @media (max-width: 920px) {
         .gg-backdrop { padding: 0; }
         .gg-dialog { width: 100vw; height: 100vh; max-width: none; max-height: none; border-radius: 0; border: 0; }
         .gg-refs { width: 195px; }
+        .gg-scm { width: 230px; }
         .gg-detail { width: 345px; }
         .gg-row-date, .gg-col-date { display: none; }
-        .gg-list-head, .gg-row { grid-template-columns: var(--gg-lane-width) minmax(0, 1fr) 80px; }
+        .gg-list-head, .gg-row { grid-template-columns: var(--gg-lane-width) minmax(0, 1fr) minmax(72px, 80px); }
       }
       @media (max-width: 760px) {
+        .gg-scm { width: 200px; }
         .gg-detail { width: 305px; }
         .gg-toolbar { gap: 4px; }
         .gg-search { flex-basis: 160px; }
@@ -1628,8 +1725,8 @@ window.__ModuleLoader__.load({
           h('div', { className: 'gg-detail-head' },
             h('div', { className: 'gg-detail-title-row' },
               h('div', { className: 'gg-detail-title' }, t('compareTitle', {
-                from: compare[0].slice(0, 7),
-                to: compare[1].slice(0, 7),
+                from: compare[0].slice(0, 8),
+                to: compare[1].slice(0, 8),
               })),
               h('button', { type: 'button', className: 'gg-icon-button', title: t('clearCompare'), onClick: onCloseCompare },
                 h(Icon, { name: 'close', size: 15 })))),
@@ -1649,7 +1746,7 @@ window.__ModuleLoader__.load({
               h('div', { className: 'gg-diff-wrap' },
                 h('div', { className: 'gg-diff-head' },
                   h(Icon, { name: 'git', size: 13 }),
-                  h('span', { className: 'gg-file-path' }, `${compare[0].slice(0, 7)} → ${compare[1].slice(0, 7)}`)),
+                  h('span', { className: 'gg-file-path' }, `${compare[0].slice(0, 8)} → ${compare[1].slice(0, 8)}`)),
                 h(DiffLines, { text: compareData.text, t })))),
         )
       }
@@ -1742,7 +1839,7 @@ window.__ModuleLoader__.load({
               className: 'gg-action',
               style: { height: '21px', padding: '0 5px', marginRight: '4px', fontSize: '10px' },
               onClick: () => onSelectCommit(parent),
-            }, parent.slice(0, 7)))),
+            }, parent.slice(0, 8)))),
             detail.refs.length > 0 ? h(DetailMeta, {
               label: t('refs'),
             }, h(RefChips, {
@@ -1812,6 +1909,95 @@ window.__ModuleLoader__.load({
       return message || t('errorUnknown')
     }
 
+    /** Left-hand Source Control column: commit box + staged / unstaged groups. */
+    function ScmColumn({ status, working, workingLoading, message, onMessage, onCommit,
+      onStage, onUnstage, onStageAll, onUnstageAll, onDiscard, onSelectFile,
+      selectedFile, busy, t }) {
+      const counts = status?.counts ?? { total: 0, staged: 0 }
+      const files = working?.files ?? status?.files ?? []
+      const staged = files.filter((file) => file.staged)
+      const unstaged = files.filter((file) => !file.staged)
+
+      const renderGroup = (title, entries, kind) => h('section', { className: 'gg-scm-group' },
+        h('div', { className: 'gg-scm-group-head' },
+          h(Icon, { name: 'chevron', size: 13 }),
+          h('span', { className: 'gg-scm-group-title' }, title),
+          h('span', { className: 'gg-count-badge' }, String(entries.length)),
+          h('span', { className: 'gg-grow' }),
+          kind === 'staged'
+            ? h('button', {
+              type: 'button', className: 'gg-scm-mini', title: t('unstageAll'),
+              disabled: busy || entries.length === 0, onClick: onUnstageAll,
+            }, h(Icon, { name: 'revert', size: 13 }))
+            : h('button', {
+              type: 'button', className: 'gg-scm-mini', title: t('stageAll'),
+              disabled: busy || entries.length === 0, onClick: onStageAll,
+            }, h(Icon, { name: 'plus', size: 13 }))),
+        entries.length === 0
+          ? h('div', { className: 'gg-scm-empty' }, kind === 'staged' ? t('noStaged') : t('noUnstaged'))
+          : h('div', { className: 'gg-scm-files' }, entries.map((file) => {
+            const code = file.xy ?? (file.untracked ? '??' : 'M ')
+            const badge = file.conflicted || code.includes('U') || code === 'AA' ? '!'
+              : file.untracked || code === '??' ? 'U'
+                : code.trim().charAt(0)
+            return h('div', {
+              key: file.path,
+              className: 'gg-scm-file',
+              'data-active': selectedFile === file.path ? 'true' : undefined,
+            },
+            h('button', {
+              type: 'button', className: 'gg-scm-file-name', title: file.path,
+              onClick: () => onSelectFile(file.path),
+            },
+            h('span', { className: 'gg-scm-status' }, badge),
+            h('span', { className: 'gg-truncate' }, file.display || file.path)),
+            h('span', { className: 'gg-scm-file-actions' },
+              kind === 'staged'
+                ? h('button', {
+                  type: 'button', className: 'gg-scm-mini', title: t('unstage'),
+                  disabled: busy, onClick: () => onUnstage([file.path]),
+                }, h(Icon, { name: 'revert', size: 12 }))
+                : h(Fragment, null,
+                  h('button', {
+                    type: 'button', className: 'gg-scm-mini', title: t('stage'),
+                    disabled: busy, onClick: () => onStage([file.path]),
+                  }, h(Icon, { name: 'plus', size: 12 })),
+                  h('button', {
+                    type: 'button', className: 'gg-scm-mini danger', title: t('discard'),
+                    disabled: busy, onClick: () => onDiscard([file.path], file.path),
+                  }, h(Icon, { name: 'close', size: 12 })))))
+          })))
+
+      return h('aside', { className: 'gg-scm' },
+        h('div', { className: 'gg-scm-head' },
+          h(Icon, { name: 'git', size: 14 }),
+          h('span', { className: 'gg-scm-title' }, t('scm')),
+          h('span', { className: 'gg-count-badge' }, String(counts.total))),
+        h('div', { className: 'gg-scm-commit' },
+          h('textarea', {
+            className: 'gg-scm-input', rows: 3, value: message,
+            placeholder: t('commitMessagePlaceholder'),
+            'aria-label': t('commitMessage'),
+            onChange: (event) => onMessage(event.target.value),
+            onKeyDown: (event) => {
+              if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+                event.preventDefault()
+                onCommit()
+              }
+            },
+          }),
+          h('button', {
+            type: 'button', className: 'gg-btn primary gg-scm-commit-button',
+            disabled: busy || counts.staged === 0, onClick: onCommit,
+            title: counts.staged === 0 ? t('noStaged') : t('commitMessage'),
+          }, h(Icon, { name: 'check', size: 14 }), h('span', null, t('commit')))),
+        workingLoading && files.length === 0
+          ? h('div', { className: 'gg-center' }, h('div', { className: 'gg-spinner' }), t('loading'))
+          : h('div', { className: 'gg-scm-groups' },
+            renderGroup(t('stagedChanges'), staged, 'staged'),
+            renderGroup(t('unstagedChanges'), unstaged, 'unstaged')))
+    }
+
     function GraphApp({ cwd, sessionId, onClose }) {
       const t = useLocale()
       const [settings, setSettings] = useState(() => ({
@@ -1851,6 +2037,8 @@ window.__ModuleLoader__.load({
       const [activeAction, setActiveAction] = useState(null)
       const [settingsOpen, setSettingsOpen] = useState(false)
       const [dataVersion, setDataVersion] = useState(0)
+      const [commitMessage, setCommitMessage] = useState('')
+      const [scmActiveFile, setScmActiveFile] = useState(null)
       const loadSeq = useRef(0)
       const fileSeq = useRef(0)
       const busyRef = useRef(false)
@@ -1933,13 +2121,15 @@ window.__ModuleLoader__.load({
         }
         setGraphLoading(true)
         try {
-          const [overview, graph] = await Promise.all([
+          const [overview, graph, workingInfo] = await Promise.all([
             call('overview', { path: cwd }),
             call('graph', { path: cwd, ref, limit: max }),
+            call('working', { path: cwd }).catch(() => null),
           ])
           if (seq !== loadSeq.current) return
           setStatus(overview)
           setGraphData(graph)
+          if (workingInfo !== null) setWorking(workingInfo)
           dataLoadedRef.current = true
           setError(null)
           setDataVersion((value) => value + 1)
@@ -2097,6 +2287,36 @@ window.__ModuleLoader__.load({
           setActiveAction(null)
         }
       }, [cwd, load, pushToast, t])
+
+      const scmAction = async (op, payload, successKey) => {
+        if (!status || status.counts.total === 0) {
+          if (successKey === null) pushToast(t('noChanges'), 'error')
+          return
+        }
+        await runAction(op, payload, successKey)
+        setCommitMessage('')
+      }
+
+      const scmCommit = () => {
+        const message = commitMessage.trim()
+        if (message === '') {
+          pushToast(t('commitEmpty'), 'error')
+          return
+        }
+        void scmAction('commit', { message }, 'committed')
+      }
+
+      const scmSelectFile = (file) => {
+        setScmActiveFile(file)
+        setSelected('WORKTREE')
+        handleSelectFile(file)
+      }
+
+      const scmDiscard = (paths, file) => {
+        confirmDialog(t('discard'), t('discardConfirmBody', { file }), () => {
+          void scmAction('discard', { paths }, 'actionDone')
+        }, { danger: true })
+      }
 
       const menuAt = (event, items) => {
         event.preventDefault()
@@ -2408,7 +2628,7 @@ window.__ModuleLoader__.load({
           h('span', { className: 'gg-row-title' },
             commitRefs.length > 0 ? h(RefChips, {
               refs: commitRefs,
-              max: settings.compact ? 2 : 3,
+              max: 3,
               onRefClick: (ref) => {
                 if (typeof ref.full === 'string' && ref.full !== '') setRefFilter(ref.full)
               },
@@ -2420,15 +2640,7 @@ window.__ModuleLoader__.load({
         }, formatDate(commit.committerTime || commit.authorTime, settings.relativeDates)),
         h('span', { className: 'gg-row-author', title: commit.authorName }, commit.authorName),
         h('span', { className: 'gg-row-side' },
-          h('span', { className: 'gg-hash' }, commit.short),
-          h('span', {
-            className: 'gg-row-more',
-            role: 'button',
-            tabIndex: 0,
-            title: t('actionMenu'),
-            onClick: (event) => { event.stopPropagation(); openCommitMenu(event, commit) },
-            onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); openCommitMenu(event, commit) } },
-          }, h(Icon, { name: 'more', size: 13 }))))
+          h('span', { className: 'gg-hash' }, commit.short)))
       })
 
       const workingRow = status !== null && totalChanges > 0
@@ -2502,6 +2714,29 @@ window.__ModuleLoader__.load({
                   ? h('div', { className: 'gg-empty-detail' }, t('noRefs'))
                   : null,
               )) : null,
+            h(ScmColumn, {
+              status,
+              working,
+              workingLoading,
+              message: commitMessage,
+              onMessage: setCommitMessage,
+              onCommit: scmCommit,
+              onStage: (paths) => { void scmAction('stage', { paths }, 'staged') },
+              onUnstage: (paths) => { void scmAction('unstage', { paths }, 'unstaged') },
+              onStageAll: () => {
+                const paths = (working?.files ?? []).filter((file) => !file.staged).map((file) => file.path)
+                if (paths.length > 0) { void scmAction('stage', { paths }, 'staged') }
+              },
+              onUnstageAll: () => {
+                const paths = (working?.files ?? []).filter((file) => file.staged).map((file) => file.path)
+                if (paths.length > 0) { void scmAction('unstage', { paths }, 'unstaged') }
+              },
+              onDiscard: scmDiscard,
+              onSelectFile: scmSelectFile,
+              selectedFile: scmActiveFile,
+              busy,
+              t,
+            }),
             h('div', { className: 'gg-main' },
               refFilter !== 'all' || compare.length > 0 || operation !== undefined
                 ? h('div', { className: 'gg-banner' },
@@ -2510,8 +2745,8 @@ window.__ModuleLoader__.load({
                     refFilter !== 'all' ? t('filteredBy', { name: refLabel }) : '',
                     refFilter !== 'all' && compare.length > 0 ? ' · ' : '',
                     compare.length === 1 ? t('compareHint') : compare.length === 2 ? t('compareTitle', {
-                      from: compare[0].slice(0, 7),
-                      to: compare[1].slice(0, 7),
+                      from: compare[0].slice(0, 8),
+                      to: compare[1].slice(0, 8),
                     }) : '',
                     operation !== undefined ? ` · ${t('operation', { name: operationLabel(operation, t) })}` : ''),
                   refFilter !== 'all' ? h('button', {
@@ -2847,6 +3082,7 @@ window.__ModuleLoader__.load({
           title: typeof cwd === 'string' && cwd !== '' ? t('openHint') : t('noWorkspace'),
           'aria-label': t('openHint'),
           disabled: typeof cwd !== 'string' || cwd === '',
+          style: { marginRight: 'auto' },
           onClick: () => setOpen((value) => !value),
         }, h(Icon, { name: 'git', size: 17 })),
         panel,
@@ -2854,15 +3090,11 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * Blank sessions hide the header utilities by shell design, so the same
-     * launcher also sits in the composer dock only while the session is blank.
-     * Once the first message starts the session, the dock copy disappears and
-     * the top-right header icon is the single entry.
+     * New/blank sessions hide the top-right header utilities, so the launcher
+     * lives below the composer card as the reliable entry in that state. It
+     * stays available there for every session, not just blank ones.
      */
     function DockLauncher(props) {
-      const sessionId = props.sessionId
-      const blank = props.useSessions((state) => (sessionId === undefined ? false : state.byId?.[sessionId]?.blank === true))
-      if (!blank) return null
       return h(Launcher, props)
     }
 
@@ -2870,16 +3102,10 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'locale'],
       apply(ctx) {
         localeService = ctx.locale
-        ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
-          name: 'conversation.session.header.utilities',
-          id: 'dsh-git-graph',
-          order: 20,
-        }, Launcher))
-
         ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
           name: 'conversation.composer.dock',
-          id: 'dsh-git-graph-blank',
-          order: 100,
+          id: 'dsh-git-graph',
+          order: -100,
         }, DockLauncher))
       },
     }

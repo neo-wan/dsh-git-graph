@@ -328,7 +328,7 @@ async function overview(workspace) {
 
   const [branchResult, headResult, statusResult, remoteResult, refsResult, markers] = await Promise.all([
     runGit(root, ['rev-parse', '--abbrev-ref', 'HEAD']),
-    runGit(root, ['rev-parse', '--short', 'HEAD']),
+    runGit(root, ['rev-parse', '--short=8', 'HEAD']),
     runGit(root, ['status', '--porcelain=v1', '-z']),
     runGit(root, ['remote', '-v']),
     runGit(root, [
@@ -381,7 +381,7 @@ async function overview(workspace) {
     branch: detached ? '' : branchRaw,
     detached,
     head: headResult.stdout.trim(),
-    shortHead: headResult.stdout.trim().slice(0, 7),
+    shortHead: headResult.stdout.trim().slice(0, 8),
     upstream,
     ahead,
     behind,
@@ -394,7 +394,7 @@ async function overview(workspace) {
 
 async function graphView(root, ref, limit) {
   const max = Math.max(1, Math.min(Number.isFinite(limit) ? Math.trunc(limit) : DEFAULT_LIMIT, MAX_LIMIT))
-  const args = ['log', '--topo-order', '--date-order', '--no-color', `--format=${COMMIT_FORMAT}`, '--max-count', String(max + 1)]
+  const args = ['log', '--topo-order', '--date-order', '--no-color', '--abbrev=8', `--format=${COMMIT_FORMAT}`, '--max-count', String(max + 1)]
   if (typeof ref === 'string' && ref.trim() !== '' && ref !== 'all') {
     const cleaned = ref.trim()
     if (cleaned.startsWith('-')) throw new GitError('invalid-ref', 'Invalid ref for git log.')
@@ -417,6 +417,7 @@ async function graphView(root, ref, limit) {
 async function commitDetail(root, oid) {
   const show = await runGit(root, [
     'show',
+    '--abbrev=8',
     '-s',
     '--format=%H%x00%h%x00%P%x00%an%x00%ae%x00%at%x00%cn%x00%ce%x00%ct%x00%D%x00%s%x00%B',
     oid,
@@ -691,6 +692,37 @@ async function action(ctx, workspace, payload) {
     case 'deleteTag': {
       const name = checkRefName(payload.name)
       return run(['tag', '-d', name])
+    }
+    case 'stage': {
+      const paths = payload.paths
+      if (!Array.isArray(paths) || paths.length === 0) throw new GitError('bad-path', 'No files were selected.')
+      const files = paths.map((file) => safeRepoPath(root, file))
+      return run(['add', '--', ...files])
+    }
+    case 'unstage': {
+      const paths = payload.paths
+      if (!Array.isArray(paths) || paths.length === 0) throw new GitError('bad-path', 'No files were selected.')
+      const files = paths.map((file) => safeRepoPath(root, file))
+      const head = await runGit(root, ['rev-parse', '--verify', 'HEAD'])
+      return head.code === 0
+        ? run(['restore', '--staged', '--', ...files])
+        : run(['rm', '--cached', '--', ...files])
+    }
+    case 'discard': {
+      const paths = payload.paths
+      if (!Array.isArray(paths) || paths.length === 0) throw new GitError('bad-path', 'No files were selected.')
+      const files = paths.map((file) => safeRepoPath(root, file))
+      return run(['restore', '--', ...files], 60_000)
+    }
+    case 'commit': {
+      const message = typeof payload.message === 'string' ? payload.message.trim() : ''
+      if (message === '') throw new GitError('bad-message', 'Enter a commit message.')
+      const args = ['commit', '-m', message]
+      if (Array.isArray(payload.paths) && payload.paths.length > 0) {
+        const files = payload.paths.map((file) => safeRepoPath(root, file))
+        args.push('--only', '--', ...files)
+      }
+      return run(args, 120_000)
     }
     default:
       throw new GitError('bad-action', 'Unknown Git action.')
