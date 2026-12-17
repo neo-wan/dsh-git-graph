@@ -604,7 +604,20 @@ window.__ModuleLoader__.load({
       }, shapes.map(([tag, attrs], index) => h(tag, { key: index, ...attrs })))
     }
 
-    const LANE_COLORS = ['#4c8dff', '#f2a33a', '#46c28e', '#b07cff', '#e86aa6', '#34b8c9', '#d7b43c', '#ef7d57']
+    const LANE_COLORS = ['#3b82f6', '#f59e0b', '#22c55e', '#a855f7', '#ec4899', '#06b6d4', '#eab308', '#ef4444']
+    const REF_COLORS = ['#2563eb', '#c026d3', '#15803d', '#b45309', '#7c3aed', '#0e7490', '#dc2626', '#be185d']
+
+    function refColor(ref) {
+      if (ref?.type === 'tag') return '#b45309'
+      if (ref?.type === 'remote') return '#64748b'
+      if (ref?.type === 'head') return '#15803d'
+      const name = String(ref?.name ?? '')
+      let hash = 0
+      for (let index = 0; index < name.length; index += 1) {
+        hash = (hash * 31 + name.charCodeAt(index)) >>> 0
+      }
+      return REF_COLORS[hash % REF_COLORS.length]
+    }
 
     function formatDate(seconds, relative) {
       if (!Number.isFinite(seconds) || seconds <= 0) return ''
@@ -774,10 +787,21 @@ window.__ModuleLoader__.load({
         if (oid === null) continue
         const x = 8 + i * 16
         if (oid === row.commit.oid) {
-          if (i !== row.nodeLane) {
+          if (i === row.nodeLane) {
+            // Incoming edge from the child row above: keep the vertical
+            // segment all the way down to the node so adjacent rows meet
+            // exactly at their boundary.
+            shape.push(h('path', {
+              key: `incoming-${i}`,
+              d: `M ${x} 0 L ${x} ${mid}`,
+              stroke: laneColor(i),
+            }))
+          } else {
+            // A second lane pointing at the same commit joins this node with
+            // vertical tangents at both ends, avoiding an abrupt elbow.
             shape.push(h('path', {
               key: `join-${i}`,
-              d: `M ${x} 0 Q ${x} ${mid * 0.7} ${nodeX} ${mid}`,
+              d: `M ${x} 0 C ${x} ${mid * 0.55} ${nodeX} ${mid * 0.45} ${nodeX} ${mid}`,
               stroke: laneColor(i),
             }))
           }
@@ -790,11 +814,12 @@ window.__ModuleLoader__.load({
 
       for (const lane of row.parentLanes) {
         const x = 8 + lane * 16
+        const delta = height - mid
         shape.push(h('path', {
           key: `parent-${lane}`,
           d: lane === row.nodeLane
             ? `M ${nodeX} ${mid} L ${x} ${height}`
-            : `M ${nodeX} ${mid} Q ${nodeX} ${mid + (height - mid) * 0.55} ${x} ${height}`,
+            : `M ${nodeX} ${mid} C ${nodeX} ${mid + delta * 0.45} ${x} ${mid + delta * 0.55} ${x} ${height}`,
           stroke: laneColor(lane),
         }))
       }
@@ -953,8 +978,10 @@ window.__ModuleLoader__.load({
       .gg-col-commit { text-align: right; }
       .gg-row {
         display: grid; grid-template-columns: var(--gg-lane-width) minmax(0, 1fr) 108px 140px 84px;
-        gap: 10px; align-items: center; min-height: 44px; padding: 4px 14px 4px 12px;
-        border: 0; border-bottom: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1) 48%, transparent);
+        gap: 10px; align-items: center; min-height: 38px; height: 38px; box-sizing: border-box;
+        padding: 0 14px 0 12px; border: 0;
+        --gg-row-line: color-mix(in srgb, var(--dsw-alias-border-l1) 48%, transparent);
+        box-shadow: inset 0 -1px 0 var(--gg-row-line);
         background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; width: 100%;
         position: relative; appearance: none;
       }
@@ -962,18 +989,18 @@ window.__ModuleLoader__.load({
       .gg-row:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }
       .gg-row[data-selected="true"] {
         background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent);
-        box-shadow: inset 3px 0 0 var(--dsw-alias-brand-primary);
+        box-shadow: inset 3px 0 0 var(--dsw-alias-brand-primary), inset 0 -1px 0 var(--gg-row-line);
       }
-      .gg-row[data-compare="true"] { box-shadow: inset 3px 0 0 var(--dsw-alias-brand-primary); }
-      .gg-row[data-compact="true"] { min-height: 34px; }
+      .gg-row[data-compare="true"] { box-shadow: inset 3px 0 0 var(--dsw-alias-brand-primary), inset 0 -1px 0 var(--gg-row-line); }
+      .gg-row[data-compact="true"] { min-height: 30px; height: 30px; }
       .gg-lane-cell { display: flex; align-items: center; justify-content: flex-start; height: 100%; min-width: 0; }
       .gg-lane-svg { display: block; overflow: visible; flex: none; }
-      .gg-lane-svg path { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .gg-lane-svg path { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
       .gg-lane-placeholder { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--dsw-alias-border-l2); flex: none; }
       .gg-row-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
       .gg-row-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
-      .gg-row-title .gg-ref-chips { flex: 0 1 auto; max-width: 60%; min-width: 0; }
-      .gg-row-title .gg-subject { flex: 0 1 auto; min-width: 0; }
+      .gg-row-title .gg-ref-chips { flex: 0 0 auto; max-width: 70%; min-width: 0; }
+      .gg-row-title .gg-subject { flex: 1 1 0; min-width: 0; }
       .gg-row-date, .gg-row-author {
         min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
         color: var(--dsw-alias-label-secondary); font-size: 11.5px;
@@ -991,15 +1018,11 @@ window.__ModuleLoader__.load({
       .gg-row-more:hover { background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); }
       .gg-ref-chips { display: flex; align-items: center; gap: 3px; flex-wrap: nowrap; overflow: hidden; }
       .gg-ref-chip {
-        display: inline-flex; align-items: center; gap: 3px; max-width: 150px;
-        padding: 1px 5px; border-radius: 4px; font-size: 9.5px; line-height: 15px; white-space: nowrap;
+        display: inline-flex; align-items: center; gap: 3px; max-width: 260px;
+        padding: 2px 7px; border-radius: 5px; font-size: 10px; line-height: 16px; white-space: nowrap;
+        font-weight: 600; color: #fff; background: var(--gg-ref-color, #64748b);
         border: 1px solid transparent; overflow: hidden; text-overflow: ellipsis;
       }
-      .gg-ref-chip[data-type="local"] { color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent); border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent); }
-      .gg-ref-chip[data-type="head"] { color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 22%, transparent); }
-      .gg-ref-chip[data-type="tag"] { color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent); border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 22%, transparent); }
-      .gg-ref-chip[data-type="remote"] { color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2); border-color: var(--dsw-alias-border-l1); }
-      .gg-ref-chip[data-type="other"], .gg-ref-chip[data-type="ref"] { color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2); }
       .gg-working-row .gg-lane-placeholder { border-style: dashed; border-color: var(--dsw-alias-state-warn-primary); }
       .gg-working-row .gg-subject { color: var(--dsw-alias-state-warn-primary); }
       .gg-detail {
@@ -1206,7 +1229,10 @@ window.__ModuleLoader__.load({
             event.stopPropagation()
             onRefClick(ref)
           },
-          style: onRefClick === undefined ? undefined : { cursor: 'pointer' },
+          style: {
+            '--gg-ref-color': refColor(ref),
+            ...(onRefClick === undefined ? {} : { cursor: 'pointer' }),
+          },
         }, ref.name)),
         refs.length > max ? h('span', {
           className: 'gg-ref-chip',
@@ -1591,7 +1617,7 @@ window.__ModuleLoader__.load({
 
     function DetailPane({
       status, selected, detail, detailLoading, working, workingLoading, diff, diffLoading, activeFile,
-      compare, compareData, compareLoading, compareError, busy, onSelectFile, onCopy, onSelectCommit,
+      compare, compareData, compareLoading, compareError, busy, onSelectFile, onCopy, onSelectCommit, onCloseDetail,
       onCheckoutCommit, onCreateBranch, onTag, onMerge, onRebase, onCherryPick, onRevert, onReset,
       onCompare, onCloseCompare,
     }) {
@@ -1632,11 +1658,19 @@ window.__ModuleLoader__.load({
         const files = working?.files ?? []
         return h('aside', { className: 'gg-detail' },
           h('div', { className: 'gg-detail-head' },
-            h('div', { className: 'gg-detail-title' }, t('working')),
+            h('div', { className: 'gg-detail-title-row' },
+              h('div', { className: 'gg-detail-title' }, t('working')),
+              h('button', {
+                type: 'button',
+                className: 'gg-icon-button',
+                title: t('close'),
+                'aria-label': t('close'),
+                onClick: onCloseDetail,
+              }, h(Icon, { name: 'close', size: 15 }))),
             h('div', { className: 'gg-detail-sub' },
               h('span', null, status === null ? '' : t('workingCount', { count: status.counts.total })),
               status !== null && status.operation.length > 0
-                ? h('span', { className: 'gg-ref-chip', 'data-type': 'tag' }, operationLabel(status.operation[0], t))
+                ? h('span', { className: 'gg-ref-chip', 'data-type': 'tag', style: { '--gg-ref-color': '#b45309' } }, operationLabel(status.operation[0], t))
                 : null)),
           h('div', { className: 'gg-detail-body' },
             h('div', { className: 'gg-modal-body', style: { marginBottom: '10px' } }, t('workingHint')),
@@ -1684,11 +1718,18 @@ window.__ModuleLoader__.load({
               className: 'gg-icon-button',
               title: t('copyHash'),
               onClick: () => onCopy(detail.oid),
-            }, h(Icon, { name: 'copy', size: 15 }))),
+            }, h(Icon, { name: 'copy', size: 15 })),
+            h('button', {
+              type: 'button',
+              className: 'gg-icon-button',
+              title: t('close'),
+              'aria-label': t('close'),
+              onClick: onCloseDetail,
+            }, h(Icon, { name: 'close', size: 15 }))),
           h('div', { className: 'gg-detail-sub' },
             h('span', { className: 'gg-hash' }, detail.short),
             detail.refs.length > 0 ? h(RefChips, { refs: detail.refs, max: 3 }) : null,
-            detail.parents.length > 1 ? h('span', { className: 'gg-ref-chip', 'data-type': 'tag' }, 'merge') : null)),
+            detail.parents.length > 1 ? h('span', { className: 'gg-ref-chip', 'data-type': 'tag', style: { '--gg-ref-color': '#b45309' } }, 'merge') : null)),
         h('div', { className: 'gg-detail-body' },
           h('div', { className: 'gg-meta-grid' },
             h(DetailMeta, { label: t('author') }, `${detail.authorName}${detail.authorEmail ? ` <${detail.authorEmail}>` : ''}`),
@@ -1904,10 +1945,10 @@ window.__ModuleLoader__.load({
           setDataVersion((value) => value + 1)
           setSelected((previous) => {
             if (previous === 'WORKTREE') {
-              return overview.counts.total > 0 ? previous : (graph.commits[0]?.oid ?? null)
+              return overview.counts.total > 0 ? previous : null
             }
             if (typeof previous === 'string' && graph.commits.some((commit) => commit.oid === previous)) return previous
-            return graph.commits[0]?.oid ?? (overview.counts.total > 0 ? 'WORKTREE' : null)
+            return null
           })
         } catch (reason) {
           if (seq !== loadSeq.current) return
@@ -2216,6 +2257,7 @@ window.__ModuleLoader__.load({
 
       const handleRowClick = (event, commit) => {
         if (event.ctrlKey || event.metaKey) {
+          if (compare.length === 0) setSelected(commit.oid)
           setCompare((current) => {
             if (current.includes(commit.oid)) return current.filter((oid) => oid !== commit.oid)
             if (current.length >= 2) return [current[1], commit.oid]
@@ -2327,7 +2369,7 @@ window.__ModuleLoader__.load({
           },
           h('span', {
             className: 'gg-ref-dot',
-            style: { background: ref.type === 'tag' ? 'var(--dsw-alias-state-warn-primary)' : ref.type === 'remote' ? 'var(--dsw-alias-label-secondary)' : 'var(--dsw-alias-brand-primary)' },
+            style: { background: refColor(ref) },
           }),
           h('span', { className: 'gg-ref-name' }, ref.name),
           ref.upstream ? h(Icon, { name: 'remote', size: 11 }) : null,
@@ -2358,7 +2400,7 @@ window.__ModuleLoader__.load({
         },
         h('span', { className: 'gg-lane-cell' }, h(GraphLanes, {
           row,
-          height: settings.compact ? 32 : 42,
+          height: settings.compact ? 30 : 38,
           laneCount: rowsInfo.laneCount,
           show: settings.showGraph,
         })),
@@ -2418,6 +2460,7 @@ window.__ModuleLoader__.load({
           onClick: () => { void load(false) },
           style: { marginTop: '4px' },
         }, t('retry')))
+      const showDetail = selected !== null || compare.length > 0
 
       const body = errorView !== null
         ? errorView
@@ -2514,7 +2557,7 @@ window.__ModuleLoader__.load({
                     disabled: graphLoading,
                     onClick: () => setLimit((value) => Math.min(1500, value + 400)),
                   }, t('loadMore'))) : null)),
-            h(DetailPane, {
+            showDetail ? h(DetailPane, {
               status,
               selected,
               detail: detail === null ? null : { ...detail, refs: resolveDecorations(detail.refs, refs) },
@@ -2576,7 +2619,8 @@ window.__ModuleLoader__.load({
                 })
               },
               onCloseCompare: () => setCompare([]),
-            }),
+              onCloseDetail: () => { setSelected(null); setCompare([]) },
+            }) : null,
           )
 
       return h('div', { className: 'gg-root' },
@@ -2601,7 +2645,11 @@ window.__ModuleLoader__.load({
             h('span', { className: 'gg-title' }, t('title')),
             h('span', { className: 'gg-repo-name' }, status?.name ?? '')),
           h('div', { className: 'gg-header-spacer' }),
-          status?.isRepo ? h('span', { className: 'gg-ref-chip', 'data-type': 'local' },
+          status?.isRepo ? h('span', {
+            className: 'gg-ref-chip',
+            'data-type': 'local',
+            style: { '--gg-ref-color': refColor({ type: 'local', name: status.branch || 'HEAD' }) },
+          },
             h(Icon, { name: 'branch', size: 11 }),
             status.detached ? t('detached') : status.branch || t('currentBranch'),
             status.ahead > 0 ? ` ↑${status.ahead}` : '',
@@ -2609,6 +2657,7 @@ window.__ModuleLoader__.load({
           status?.isRepo && status.counts.total > 0 ? h('span', {
             className: 'gg-ref-chip',
             'data-type': 'tag',
+            style: { '--gg-ref-color': '#b45309' },
             title: t('dirty', { count: status.counts.total }),
           }, t('dirty', { count: status.counts.total })) : null,
           h('button', {
