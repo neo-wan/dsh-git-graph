@@ -2,9 +2,10 @@
  * Browser half of the Git Graph bundle.
  *
  * Plain-JavaScript closure factory for the DSH client module loader. The
- * launcher mounts in `conversation.composer.dock` (below the composer card,
- * visible even in new sessions whose header utilities are hidden) and opens a
- * document-level panel.
+ * launcher mounts in `conversation.session.header.actions` (title-adjacent,
+ * after the agent preset) for open Sessions, and in
+ * `conversation.header.leading` (top-left of the conversation area, right of
+ * the sidebar) for new/blank conversations whose header chrome is hidden.
  */
 window.__ModuleLoader__.load({
   id: '@local/dsh-git-graph',
@@ -60,7 +61,7 @@ window.__ModuleLoader__.load({
       'colDate': '日期',
       'colAuthor': '作者',
       'colCommit': '提交',
-      'working': '工作区更改',
+      'working': '工作区未提交',
       'workingCount': '{count} 个文件有未提交更改',
       'workingClean': '工作区干净',
       'workingHint': '这些更改尚未提交，参考图中以虚线节点显示。',
@@ -128,6 +129,10 @@ window.__ModuleLoader__.load({
       'repo': '仓库',
       'branch': '分支',
       'detached': '分离 HEAD',
+      'worktree': '[worktree]',
+      'mainWorktree': '主工作区',
+      'copyPath': '复制路径',
+      'worktreePath': '工作树路径',
       'ahead': '领先 {count}',
       'behind': '落后 {count}',
       'dirty': '{count} 个未提交更改',
@@ -280,7 +285,7 @@ window.__ModuleLoader__.load({
       'colDate': 'Date',
       'colAuthor': 'Author',
       'colCommit': 'Commit',
-      'working': 'Working tree changes',
+      'working': 'Uncommitted workspace',
       'workingCount': '{count} files with uncommitted changes',
       'workingClean': 'Working tree clean',
       'workingHint': 'These changes are not committed yet; the dashed node marks them.',
@@ -348,6 +353,10 @@ window.__ModuleLoader__.load({
       'repo': 'Repository',
       'branch': 'Branch',
       'detached': 'Detached HEAD',
+      'worktree': '[worktree]',
+      'mainWorktree': 'main worktree',
+      'copyPath': 'Copy path',
+      'worktreePath': 'Worktree path',
       'ahead': '{count} ahead',
       'behind': '{count} behind',
       'dirty': '{count} uncommitted changes',
@@ -916,6 +925,47 @@ window.__ModuleLoader__.load({
         position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%;
         background: var(--dsw-alias-state-warn-primary); box-shadow: 0 0 0 1.5px var(--dsw-alias-bg-layer-1);
       }
+      .gg-entry { display: inline-flex; align-items: center; gap: 3px; min-width: 0; width: auto; padding: 0 6px; }
+      .gg-entry.gg-icon-button { width: auto; }
+      .gg-entry-info { display: inline-flex; align-items: center; gap: 3px; min-width: 0; font-size: 11.5px; }
+      .gg-entry-worktree {
+        position: relative; display: inline-flex; align-items: center;
+        padding: 1px 7px; border-radius: 5px; white-space: nowrap; overflow: visible;
+        color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2);
+        border: 1px solid var(--dsw-alias-border-l1); font-size: 10.5px; font-weight: 600;
+        cursor: default;
+      }
+      .gg-entry-branch {
+        display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        color: var(--dsw-alias-label-secondary);
+      }
+      .gg-worktree-popover {
+        display: none;
+        position: absolute; top: calc(100% + 6px); left: 0; z-index: 1100;
+        width: max-content; max-width: min(460px, 80vw); padding: 8px 9px;
+        border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px;
+        background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28); font-size: 11.5px; font-weight: 400;
+      }
+      .gg-worktree-popover-label {
+        font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em;
+        color: var(--dsw-alias-label-secondary); margin-bottom: 4px;
+      }
+      .gg-worktree-popover-row { display: flex; align-items: center; gap: 6px; }
+      .gg-worktree-path {
+        flex: 1; min-width: 0; max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px;
+        user-select: all;
+      }
+      .gg-worktree-copy {
+        height: 22px; padding: 0 6px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 5px;
+        background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-secondary);
+        font: inherit; font-size: 10.5px; cursor: pointer; flex: none;
+      }
+      .gg-worktree-copy:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); }
+      .gg-worktree-copy:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); }
+      .gg-entry-worktree:hover .gg-worktree-popover,
+      .gg-entry-worktree:focus-within .gg-worktree-popover { display: block; }
       .gg-backdrop {
         position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
         padding: 28px; background: rgba(10, 14, 22, 0.38); backdrop-filter: blur(3px);
@@ -1998,7 +2048,7 @@ window.__ModuleLoader__.load({
             renderGroup(t('unstagedChanges'), unstaged, 'unstaged')))
     }
 
-    function GraphApp({ cwd, sessionId, onClose }) {
+    function GraphApp({ cwd, sessionId, onClose, onChanged }) {
       const t = useLocale()
       const [settings, setSettings] = useState(() => ({
         showRemotes: true,
@@ -2277,6 +2327,7 @@ window.__ModuleLoader__.load({
           const ref = overrides.ref
           if (ref !== undefined) setRefFilter(ref)
           await load(true, overrides.ref === undefined ? {} : { ref })
+          if (typeof onChanged === 'function') onChanged()
           return value
         } catch (reason) {
           pushToast(describeError(reason, t), 'error')
@@ -2286,7 +2337,7 @@ window.__ModuleLoader__.load({
           setBusy(false)
           setActiveAction(null)
         }
-      }, [cwd, load, pushToast, t])
+      }, [cwd, load, pushToast, t, onChanged])
 
       const scmAction = async (op, payload, successKey) => {
         if (!status || status.counts.total === 0) {
@@ -2655,8 +2706,7 @@ window.__ModuleLoader__.load({
         h('span', { className: 'gg-lane-cell' }, h('span', { className: 'gg-lane-placeholder' })),
         h('span', { className: 'gg-row-main' },
           h('span', { className: 'gg-row-title' },
-            h('span', { className: 'gg-subject' }, t('working')),
-            h('span', { className: 'gg-count-badge' }, String(totalChanges)))),
+            h('span', { className: 'gg-subject' }, `${t('working')} ${totalChanges}`))),
         h('span', { className: 'gg-row-date' }, ''),
         h('span', { className: 'gg-row-author' }, ''),
         h('span', { className: 'gg-row-side' }, ''))
@@ -3040,11 +3090,118 @@ window.__ModuleLoader__.load({
       ))
     }
 
+    const CHANGED_EVENT = 'dsh-git-graph:changed'
+
+    /** Title-adjacent branch / worktree label, shown after the agent preset. */
+    function BranchInfo(props) {
+      const t = useLocale()
+      const [contextInfo, setContextInfo] = useState(null)
+      const [copied, setCopied] = useState(false)
+      const cwd = props.useSessions((state) => (state?.byId?.[props.sessionId]?.cwd))
+      // The header path above is the immutable original project directory.
+      // Follow the durable workingDirectory projection for host moves, such
+      // as entering a linked worktree, so the label refreshes without waiting
+      // for an unrelated focus or session change.
+      const liveCwd = props.useSessions((state) => {
+        const value = state?.byId?.[props.sessionId]?.projectionValues?.workingDirectory
+        return typeof value === 'string' && value !== '' ? value : null
+      })
+      const sessionId = props.sessionId
+      const refresh = useCallback(() => {
+        const path = liveCwd ?? cwd
+        if (typeof path !== 'string' || path === '') { setContextInfo(null); return }
+        // Ask the backend for the session's live directory first; fall back to
+        // the projection/header path and finally to the legacy overview action.
+        call('sessionContext', { sessionId, path })
+          .then((value) => setContextInfo(value))
+          .catch(() => {
+            call('context', { path })
+              .then((value) => setContextInfo(value))
+              .catch(() => {
+                call('overview', { path })
+                  .then((value) => setContextInfo({
+                    branch: typeof value?.branch === 'string' && value.branch !== '' ? value.branch : null,
+                    detached: value?.detached === true,
+                    isWorktree: false, worktreeName: null, cwd: path,
+                  }))
+                  .catch(() => setContextInfo(null))
+              })
+          })
+      }, [cwd, liveCwd, sessionId])
+      useEffect(() => { refresh() }, [refresh])
+      useEffect(() => {
+        window.addEventListener(CHANGED_EVENT, refresh)
+        window.addEventListener('focus', refresh)
+        return () => {
+          window.removeEventListener(CHANGED_EVENT, refresh)
+          window.removeEventListener('focus', refresh)
+        }
+      }, [refresh])
+
+      const branchLabel = contextInfo?.detached
+        ? t('detached')
+        : contextInfo?.branch ?? null
+      const isWorktree = contextInfo?.isWorktree === true
+      const worktreePath = isWorktree
+        ? (contextInfo?.cwd ?? cwd ?? '')
+        : ''
+      const copyPath = useCallback(async (event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        if (worktreePath === '') return
+        try {
+          await navigator.clipboard.writeText(worktreePath)
+          setCopied(true)
+          window.setTimeout(() => setCopied(false), 1500)
+        } catch {
+          // Clipboard access can be denied; the path remains selectable in the popover.
+        }
+      }, [worktreePath])
+
+      if (branchLabel === null && !isWorktree) return null
+      return h('span', { className: 'gg-entry-info' },
+        isWorktree ? h('span', { className: 'gg-entry-worktree', title: t('worktree') },
+          t('worktree'),
+          h('span', { className: 'gg-worktree-popover' },
+            h('div', { className: 'gg-worktree-popover-label' }, t('worktreePath')),
+            h('div', { className: 'gg-worktree-popover-row' },
+              h('span', { className: 'gg-worktree-path', title: worktreePath }, worktreePath),
+              h('span', {
+                role: 'button', tabIndex: 0, className: 'gg-worktree-copy', onClick: copyPath,
+                onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') copyPath(event) },
+                'aria-label': t('copyPath'), title: t('copyPath'),
+              }, copied ? t('copied') : t('copyPath'))))) : null,
+        branchLabel !== null ? h('span', { className: 'gg-entry-branch', title: branchLabel }, branchLabel) : null)
+    }
+
+    /**
+     * New/blank conversations have no Session header chrome (the actions seat
+     * is hidden by hideChrome), so the entry lives at the conversation header's
+     * leading edge — right of the left sidebar — until a real Session is open.
+     */
+    function LeadingEntry(props) {
+      const main = props.useSessions((state) => {
+        const rows = Object.values(state?.byId ?? {})
+        const retained = rows.filter((row) => (row.retainedBy?.mainView ?? 0) > 0)
+        if (retained.some((row) => row.blank !== true)) return 'session'
+        return retained.length > 0 ? 'blank' : 'none'
+      })
+      const mainId = props.useSessions((state) => {
+        const rows = Object.values(state?.byId ?? {})
+        const retained = rows.filter((row) => (row.retainedBy?.mainView ?? 0) > 0)
+        return (retained.find((row) => row.blank !== true) ?? retained[0])?.id
+      })
+      // An open, non-blank Session shows the entry next to the agent preset.
+      if (main === 'session') return null
+      return h(Launcher, { ...props, slot: 'leading', sessionId: mainId })
+    }
+
     function Launcher(props) {
       const t = useLocale()
       const [open, setOpen] = useState(false)
       const sessionId = props.sessionId
-      const cwd = props.useSessions((state) => (sessionId === undefined ? undefined : state.byId?.[sessionId]?.cwd))
+      const cwd = props.useSessions((state) => (state?.byId?.[sessionId]?.cwd))
+      const hasCwd = typeof cwd === 'string' && cwd !== ''
       const Portal = typeof props.useDocumentPortal === 'function' ? props.useDocumentPortal() : null
       const close = useCallback(() => setOpen(false), [])
       const buttonRef = useRef(null)
@@ -3063,50 +3220,58 @@ window.__ModuleLoader__.load({
         }
       }, [open])
 
+      const onChanged = useCallback(() => {
+        window.dispatchEvent(new Event(CHANGED_EVENT))
+      }, [])
+
       const panel = open && typeof cwd === 'string' && cwd !== ''
         ? (typeof Portal === 'function'
-          ? h(Portal, null, h(GraphApp, { cwd, sessionId, onClose: close }))
-          : h(GraphApp, { cwd, sessionId, onClose: close }))
+          ? h(Portal, null, h(GraphApp, { cwd, sessionId, onClose: close, onChanged }))
+          : h(GraphApp, { cwd, sessionId, onClose: close, onChanged }))
         : null
+
+      // The session header chrome is hidden for blank conversations; the
+      // leading entry covers that state instead.
+      if (props.slot === 'header' && !hasCwd) return null
 
       return h(Fragment, null,
         h('style', null, CSS),
         h('button', {
           ref: buttonRef,
           type: 'button',
-          className: 'gg-icon-button',
+          className: 'gg-entry gg-icon-button',
           'data-git-graph-entry': 'true',
           'data-active': open ? 'true' : undefined,
           'aria-expanded': open,
           'aria-haspopup': 'dialog',
-          title: typeof cwd === 'string' && cwd !== '' ? t('openHint') : t('noWorkspace'),
+          title: hasCwd ? t('openHint') : t('noWorkspace'),
           'aria-label': t('openHint'),
-          disabled: typeof cwd !== 'string' || cwd === '',
-          style: { marginRight: 'auto' },
+          disabled: !hasCwd,
           onClick: () => setOpen((value) => !value),
-        }, h(Icon, { name: 'git', size: 17 })),
+        },
+        h(Icon, { name: 'git', size: 17 }),
+        h(BranchInfo, props)),
         panel,
       )
-    }
-
-    /**
-     * New/blank sessions hide the top-right header utilities, so the launcher
-     * lives below the composer card as the reliable entry in that state. It
-     * stays available there for every session, not just blank ones.
-     */
-    function DockLauncher(props) {
-      return h(Launcher, props)
     }
 
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
         localeService = ctx.locale
-        ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
-          name: 'conversation.composer.dock',
+        // Title-adjacent entry after the agent preset ("标准模式"): Git icon
+        // first, then the branch / worktree label.
+        ctx.slots.inject('conversation.session.header.actions', () => ctx.slots.register({
+          name: 'conversation.session.header.actions',
           id: 'dsh-git-graph',
-          order: -100,
-        }, DockLauncher))
+          order: -5,
+        }, (props) => h(Launcher, { ...props, slot: 'header' })))
+        // New/blank conversations hide the Session header chrome entirely
+        // (hideChrome), so the same entry is mounted at the conversation
+        // header's leading edge — top-left of the conversation area.
+        ctx.slots.inject('conversation.header.leading', () => ctx.slots.register({
+          name: 'conversation.header.leading',
+        }, LeadingEntry))
       },
     }
   },

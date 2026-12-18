@@ -10,7 +10,7 @@ import { existsSync } from 'node:fs'
 import { readFile, realpath } from 'node:fs/promises'
 import { basename, isAbsolute, relative, resolve, sep } from 'node:path'
 
-export const inject = ['webServer', 'workspaceRegistry']
+export const inject = ['webServer', 'workspaceRegistry', 'sessions', 'workingDirectory']
 
 const ROUTE = '/dsh-git-graph/api'
 const MAX_BODY = 128 * 1024
@@ -392,6 +392,59 @@ async function overview(workspace) {
   }
 }
 
+/**
+ * Lightweight checkout identity for the session header: current branch and,
+ * when the checkout is a linked worktree rather than the main working tree,
+ * its name. A linked worktree has a per-worktree `--git-dir` that differs from
+ * the shared `--git-common-dir`; its basename is the worktree directory name.
+ */
+async function context(root) {
+  const [branchResult, gitDirResult, commonDirResult, topResult] = await Promise.all([
+    runGit(root, ['rev-parse', '--abbrev-ref', 'HEAD']),
+    runGit(root, ['rev-parse', '--git-dir']),
+    runGit(root, ['rev-parse', '--git-common-dir']),
+    runGit(root, ['rev-parse', '--show-toplevel']),
+  ])
+  const branchRaw = branchResult.stdout.trim()
+  const gitDir = resolve(root, gitDirResult.stdout.trim())
+  const commonDir = resolve(root, commonDirResult.stdout.trim())
+  const isWorktree = normalizeForCompare(gitDir) !== normalizeForCompare(commonDir)
+  const worktreeName = isWorktree ? basename(gitDir) : null
+  return {
+    branch: branchRaw === 'HEAD' || branchRaw === '' ? null : branchRaw,
+    detached: branchRaw === 'HEAD' || branchRaw === '',
+    isWorktree,
+    worktreeName,
+    root: topResult.stdout.trim(),
+  }
+}
+
+/**
+ * Checkout identity for a session's *live* working directory.
+ *
+ * A session's header cwd is immutable: after the host moves the session into a
+ * linked worktree it still points at the original checkout, so the entry label
+ * would otherwise show the main repo's branch. Resolve the current directory
+ * from the session projection instead and derive branch / worktree data from
+ * it. The caller-supplied path remains a fallback for requests without a
+ * session id.
+ */
+async function sessionContext(ctx, sessionId, fallbackPath) {
+  let cwd = typeof fallbackPath === 'string' ? fallbackPath : ''
+  try {
+    const session = typeof sessionId === 'string' && sessionId !== ''
+      ? ctx.sessions?.get?.(sessionId)
+      : undefined
+    const live = session ? ctx.workingDirectory?.get?.(session) : undefined
+    if (typeof live === 'string' && live !== '') cwd = live
+  } catch {
+    // A session disposed mid-request keeps the fallback path.
+  }
+  const workspace = await resolveWorkspace(ctx, cwd)
+  const value = await context(workspace.root)
+  return { ...value, cwd: workspace.path }
+}
+
 async function graphView(root, ref, limit) {
   const max = Math.max(1, Math.min(Number.isFinite(limit) ? Math.trunc(limit) : DEFAULT_LIMIT, MAX_LIMIT))
   const args = ['log', '--topo-order', '--date-order', '--no-color', '--abbrev=8', `--format=${COMMIT_FORMAT}`, '--max-count', String(max + 1)]
@@ -757,6 +810,15 @@ export function apply(ctx) {
       switch (payload.action) {
         case 'overview':
           json(res, 200, { ok: true, value: await overview(workspace) })
+          return
+        case 'context':
+          json(res, 200, { ok: true, value: await context(workspace.root) })
+          return
+        case 'sessionContext':
+          json(res, 200, {
+            ok: true,
+            value: await sessionContext(ctx, payload.sessionId, payload.path),
+          })
           return
         case 'graph':
           json(res, 200, { ok: true, value: await graphView(workspace.root, payload.ref, payload.limit) })
