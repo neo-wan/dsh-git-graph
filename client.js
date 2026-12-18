@@ -129,7 +129,7 @@ window.__ModuleLoader__.load({
       'repo': '仓库',
       'branch': '分支',
       'detached': '分离 HEAD',
-      'worktree': '[worktree]',
+      'worktree': '工作树',
       'mainWorktree': '主工作区',
       'copyPath': '复制路径',
       'worktreePath': '工作树路径',
@@ -353,7 +353,7 @@ window.__ModuleLoader__.load({
       'repo': 'Repository',
       'branch': 'Branch',
       'detached': 'Detached HEAD',
-      'worktree': '[worktree]',
+      'worktree': 'Worktree',
       'mainWorktree': 'main worktree',
       'copyPath': 'Copy path',
       'worktreePath': 'Worktree path',
@@ -644,6 +644,20 @@ window.__ModuleLoader__.load({
       }, shapes.map(([tag, attrs], index) => h(tag, { key: index, ...attrs })))
     }
 
+    /** Filled worktree glyph shown on the entry button while the session is in a linked worktree. */
+    function WorktreeIcon({ size = 16, className }) {
+      return h('svg', {
+        width: size,
+        height: size,
+        viewBox: '0 0 1024 1024',
+        fill: 'currentColor',
+        className,
+        'aria-hidden': true,
+      },
+      h('path', { d: 'M256 128a128 128 0 0 1 42.688 248.768V512a212.352 212.352 0 0 1 79.616-37.12l36.096 80.384a128 128 0 0 0-111.232 93.696 128 128 0 1 1-89.856-1.664V376.768A128 128 0 0 1 256 128z m0 597.376a42.688 42.688 0 1 0 0 85.312 42.688 42.688 0 0 0 0-85.312z m0-512a42.688 42.688 0 1 0 0 85.312 42.688 42.688 0 0 0 0-85.312zM703.68 128a128 128 0 0 1 35.52 249.792 213.376 213.376 0 0 1-128.576 160.64L575.36 460.672a128 128 0 0 0 77.184-85.632 128 128 0 0 1 51.2-247.04z m-4.032 85.312a42.688 42.688 0 1 0 0 85.376 42.688 42.688 0 0 0 0-85.376z' }),
+      h('path', { d: 'M613.888 667.712h118.912l-61.568-61.568 60.352-60.352L896 710.272l-164.48 164.416-60.288-60.352 61.248-61.312H586.368a42.688 42.688 0 0 1-38.912-25.088l-99.2-219.712 77.76-35.136 87.872 194.624z' }))
+    }
+
     const LANE_COLORS = ['#3b82f6', '#f59e0b', '#22c55e', '#a855f7', '#ec4899', '#06b6d4', '#eab308', '#ef4444']
     const REF_COLORS = ['#2563eb', '#c026d3', '#15803d', '#b45309', '#7c3aed', '#0e7490', '#dc2626', '#be185d']
 
@@ -921,6 +935,9 @@ window.__ModuleLoader__.load({
       .gg-icon-button:disabled { opacity: 0.45; cursor: default; background: transparent; }
       .gg-icon-button:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
       .gg-icon-button[data-active="true"] { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+      .gg-icon-button.gg-entry[data-worktree="true"],
+      .gg-icon-button.gg-entry[data-worktree="true"]:hover,
+      .gg-icon-button.gg-entry[data-worktree="true"][data-active="true"] { color: #3b82f6; }
       .gg-icon-button .gg-dirty-dot {
         position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%;
         background: var(--dsw-alias-state-warn-primary); box-shadow: 0 0 0 1.5px var(--dsw-alias-bg-layer-1);
@@ -928,12 +945,8 @@ window.__ModuleLoader__.load({
       .gg-entry { display: inline-flex; align-items: center; gap: 3px; min-width: 0; width: auto; padding: 0 6px; }
       .gg-entry.gg-icon-button { width: auto; }
       .gg-entry-info { display: inline-flex; align-items: center; gap: 3px; min-width: 0; font-size: 11.5px; }
-      .gg-entry-worktree {
-        position: relative; display: inline-flex; align-items: center;
-        padding: 1px 7px; border-radius: 5px; white-space: nowrap; overflow: visible;
-        color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2);
-        border: 1px solid var(--dsw-alias-border-l1); font-size: 10.5px; font-weight: 600;
-        cursor: default;
+      .gg-entry-icon {
+        position: relative; display: inline-flex; align-items: center; justify-content: center;
       }
       .gg-entry-branch {
         display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -964,8 +977,8 @@ window.__ModuleLoader__.load({
       }
       .gg-worktree-copy:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); }
       .gg-worktree-copy:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); }
-      .gg-entry-worktree:hover .gg-worktree-popover,
-      .gg-entry-worktree:focus-within .gg-worktree-popover { display: block; }
+      .gg-entry-icon:hover .gg-worktree-popover,
+      .gg-entry-icon:focus-within .gg-worktree-popover { display: block; }
       .gg-backdrop {
         position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
         padding: 28px; background: rgba(10, 14, 22, 0.38); backdrop-filter: blur(3px);
@@ -3092,16 +3105,17 @@ window.__ModuleLoader__.load({
 
     const CHANGED_EVENT = 'dsh-git-graph:changed'
 
-    /** Title-adjacent branch / worktree label, shown after the agent preset. */
-    function BranchInfo(props) {
-      const t = useLocale()
+    /**
+     * Checkout identity for the session's live working directory, used by the
+     * entry icon (worktree state) and the branch label.
+     */
+    function useCheckoutContext(props) {
       const [contextInfo, setContextInfo] = useState(null)
-      const [copied, setCopied] = useState(false)
       const cwd = props.useSessions((state) => (state?.byId?.[props.sessionId]?.cwd))
       // The header path above is the immutable original project directory.
       // Follow the durable workingDirectory projection for host moves, such
-      // as entering a linked worktree, so the label refreshes without waiting
-      // for an unrelated focus or session change.
+      // as entering a linked worktree, so the icon and label refresh without
+      // waiting for an unrelated focus or session change.
       const liveCwd = props.useSessions((state) => {
         const value = state?.byId?.[props.sessionId]?.projectionValues?.workingDirectory
         return typeof value === 'string' && value !== '' ? value : null
@@ -3137,40 +3151,18 @@ window.__ModuleLoader__.load({
           window.removeEventListener('focus', refresh)
         }
       }, [refresh])
+      return { contextInfo, cwd }
+    }
 
+    /** Title-adjacent branch label, shown after the agent preset. */
+    function BranchInfo(props) {
+      const t = useLocale()
+      const contextInfo = props.contextInfo
       const branchLabel = contextInfo?.detached
         ? t('detached')
         : contextInfo?.branch ?? null
-      const isWorktree = contextInfo?.isWorktree === true
-      const worktreePath = isWorktree
-        ? (contextInfo?.cwd ?? cwd ?? '')
-        : ''
-      const copyPath = useCallback(async (event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        if (worktreePath === '') return
-        try {
-          await navigator.clipboard.writeText(worktreePath)
-          setCopied(true)
-          window.setTimeout(() => setCopied(false), 1500)
-        } catch {
-          // Clipboard access can be denied; the path remains selectable in the popover.
-        }
-      }, [worktreePath])
-
-      if (branchLabel === null && !isWorktree) return null
+      if (branchLabel === null) return null
       return h('span', { className: 'gg-entry-info' },
-        isWorktree ? h('span', { className: 'gg-entry-worktree', title: t('worktree') },
-          t('worktree'),
-          h('span', { className: 'gg-worktree-popover' },
-            h('div', { className: 'gg-worktree-popover-label' }, t('worktreePath')),
-            h('div', { className: 'gg-worktree-popover-row' },
-              h('span', { className: 'gg-worktree-path', title: worktreePath }, worktreePath),
-              h('span', {
-                role: 'button', tabIndex: 0, className: 'gg-worktree-copy', onClick: copyPath,
-                onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') copyPath(event) },
-                'aria-label': t('copyPath'), title: t('copyPath'),
-              }, copied ? t('copied') : t('copyPath'))))) : null,
         branchLabel !== null ? h('span', { className: 'gg-entry-branch', title: branchLabel }, branchLabel) : null)
     }
 
@@ -3199,13 +3191,29 @@ window.__ModuleLoader__.load({
     function Launcher(props) {
       const t = useLocale()
       const [open, setOpen] = useState(false)
+      const [copied, setCopied] = useState(false)
       const sessionId = props.sessionId
-      const cwd = props.useSessions((state) => (state?.byId?.[sessionId]?.cwd))
+      const { contextInfo, cwd } = useCheckoutContext(props)
       const hasCwd = typeof cwd === 'string' && cwd !== ''
+      const isWorktree = contextInfo?.isWorktree === true
+      const worktreePath = isWorktree ? (contextInfo?.cwd ?? cwd ?? '') : ''
       const Portal = typeof props.useDocumentPortal === 'function' ? props.useDocumentPortal() : null
       const close = useCallback(() => setOpen(false), [])
       const buttonRef = useRef(null)
       const wasOpen = useRef(false)
+
+      const copyPath = useCallback(async (event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        if (worktreePath === '') return
+        try {
+          await navigator.clipboard.writeText(worktreePath)
+          setCopied(true)
+          window.setTimeout(() => setCopied(false), 1500)
+        } catch {
+          // Clipboard access can be denied; the path remains selectable in the popover.
+        }
+      }, [worktreePath])
 
       useEffect(() => {
         setOpen(false)
@@ -3241,6 +3249,7 @@ window.__ModuleLoader__.load({
           type: 'button',
           className: 'gg-entry gg-icon-button',
           'data-git-graph-entry': 'true',
+          'data-worktree': isWorktree ? 'true' : undefined,
           'data-active': open ? 'true' : undefined,
           'aria-expanded': open,
           'aria-haspopup': 'dialog',
@@ -3249,8 +3258,18 @@ window.__ModuleLoader__.load({
           disabled: !hasCwd,
           onClick: () => setOpen((value) => !value),
         },
-        h(Icon, { name: 'git', size: 17 }),
-        h(BranchInfo, props)),
+        h('span', { className: 'gg-entry-icon', title: isWorktree ? t('worktree') : undefined },
+          isWorktree ? h(WorktreeIcon, { size: 17 }) : h(Icon, { name: 'git', size: 17 }),
+          isWorktree ? h('span', { className: 'gg-worktree-popover' },
+            h('div', { className: 'gg-worktree-popover-label' }, t('worktreePath')),
+            h('div', { className: 'gg-worktree-popover-row' },
+              h('span', { className: 'gg-worktree-path', title: worktreePath }, worktreePath),
+              h('span', {
+                role: 'button', tabIndex: 0, className: 'gg-worktree-copy', onClick: copyPath,
+                onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') copyPath(event) },
+                'aria-label': t('copyPath'), title: t('copyPath'),
+              }, copied ? t('copied') : t('copyPath')))) : null),
+        h(BranchInfo, { contextInfo })),
         panel,
       )
     }
