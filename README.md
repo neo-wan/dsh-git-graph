@@ -20,10 +20,17 @@ branches, tags, remotes, commit details, changed files and unified diffs.
   diverged (or local-less) remote keeps Git’s `origin/master` spelling.
 - The Source Control column beside the graph has collapsible staged / changes
   sections and can itself collapse to a slim vertical rail and expand again.
-- Clicking a commit (or the working-tree row) expands its details inline
+- **Worktrees** lists the repository's checkouts and locates their `HEAD` in
+  the graph. A checkout with pending changes has a dashed row above its commit.
+  Expand that row to see its staged, unstaged, and untracked files and diffs.
+  Checkouts outside registered DSH workspaces show their location and branch.
+- Clicking a commit expands its details inline
   beneath that row: hash, parents, author, committer, date, refs, message,
   changed files with per-file added / deleted line counts and unified diff.
   Clicking it again collapses it.
+- Diffs render side by side (old on the left, new on the right). When a file
+  is opened from a commit, the diff takes over the expanded area with the
+  changed-file list kept on the left and a close button at the top right.
 - Commit actions live in the row’s right-click menu: checkout (detached),
   create branch, merge, rebase, cherry-pick, revert, reset (soft / mixed /
   hard), tag, copy hash and compare two commits with Ctrl/Cmd-click.

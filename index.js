@@ -7,8 +7,8 @@
  */
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { readFile, realpath } from 'node:fs/promises'
-import { basename, isAbsolute, relative, resolve, sep } from 'node:path'
+import { lstat, readFile, readlink, realpath } from 'node:fs/promises'
+import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 
 export const inject = ['webServer', 'workspaceRegistry', 'sessions', 'workingDirectory']
 
@@ -134,7 +134,7 @@ async function canonical(value) {
  * workspace. The repository root is checked too, so a workspace that is only a
  * subdirectory of a larger checkout cannot be used to reach the rest of it.
  */
-async function resolveWorkspace(ctx, requested) {
+async function resolveWorkspace(ctx, requested, outsideCode = 'workspace-unknown') {
   if (typeof requested !== 'string' || requested.trim() === '') {
     throw new GitError('workspace-unknown', 'A workspace path is required.')
   }
@@ -148,7 +148,7 @@ async function resolveWorkspace(ctx, requested) {
     if (root !== null) allowed.push(root)
   }
   if (!allowed.some((root) => isInside(normalizeForCompare(root), normalizeForCompare(target)))) {
-    throw new GitError('workspace-unknown', 'The path is not inside a registered DSH workspace.')
+    throw new GitError(outsideCode, 'The path is not inside a registered DSH workspace.')
   }
 
   const top = await runGit(target, ['rev-parse', '--show-toplevel'])
@@ -329,7 +329,7 @@ async function overview(workspace) {
   const [branchResult, headResult, statusResult, remoteResult, refsResult, markers] = await Promise.all([
     runGit(root, ['rev-parse', '--abbrev-ref', 'HEAD']),
     runGit(root, ['rev-parse', '--short=8', 'HEAD']),
-    runGit(root, ['status', '--porcelain=v1', '-z']),
+    runGit(root, ['status', '--porcelain=v1', '-z', '--untracked-files=all']),
     runGit(root, ['remote', '-v']),
     runGit(root, [
       'for-each-ref',
@@ -445,15 +445,89 @@ async function sessionContext(ctx, sessionId, fallbackPath) {
   return { ...value, cwd: workspace.path }
 }
 
-async function graphView(root, ref, limit) {
+async function listWorktrees(root) {
+  const { stdout } = await mustGit(root, ['worktree', 'list', '--porcelain', '-z'])
+  return stdout.split('\0\0').filter(Boolean).flatMap((record, index) => {
+    const fields = new Map(record.split('\0').map((field) => {
+      const space = field.indexOf(' ')
+      return space < 0 ? [field, ''] : [field.slice(0, space), field.slice(space + 1)]
+    }))
+    const path = fields.get('worktree')
+    if (!path || fields.has('bare')) return []
+    const head = fields.get('HEAD')
+    return [{
+      path,
+      name: basename(path),
+      oid: /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(head) && !/^0+$/.test(head) ? head : null,
+      branch: fields.get('branch')?.replace(/^refs\/heads\//, '') ?? null,
+      main: index === 0,
+      prunable: fields.has('prunable'),
+    }]
+  })
+}
+
+async function commonGitDir(root) {
+  const { stdout } = await mustGit(root, ['rev-parse', '--path-format=absolute', '--git-common-dir'])
+  return canonical(stdout.replace(/\r?\n$/, ''))
+}
+
+async function resolveLinkedWorktree(ctx, worktree, commonDir) {
+  const target = await resolveWorkspace(ctx, worktree.path, 'worktree-unregistered')
+  const targetCommonDir = target.root === null ? null : await commonGitDir(target.root)
+  if (target.root === null || normalizeForCompare(target.root) !== normalizeForCompare(target.path)
+    || targetCommonDir === null || commonDir === null
+    || normalizeForCompare(targetCommonDir) !== normalizeForCompare(commonDir)) {
+    throw new GitError('workspace-unknown', 'The path is not a worktree of this repository.')
+  }
+  return target.root
+}
+
+async function worktreeOverview(ctx, root) {
+  const [worktrees, commonDir] = await Promise.all([listWorktrees(root), commonGitDir(root)])
+  const result = []
+  for (let offset = 0; offset < worktrees.length; offset += 8) {
+    const batch = worktrees.slice(offset, offset + 8)
+    result.push(...await Promise.all(batch.map(async (worktree) => {
+      const current = normalizeForCompare(worktree.path) === normalizeForCompare(root)
+      if (worktree.prunable) return { ...worktree, current, counts: null }
+      try {
+        const target = current ? root : await resolveLinkedWorktree(ctx, worktree, commonDir)
+        return { ...worktree, current, counts: (await workingDetail(target)).counts }
+      } catch (error) {
+        return { ...worktree, current, counts: null, unregistered: error.code === 'worktree-unregistered' }
+      }
+    })))
+  }
+  return result
+}
+
+async function worktreeTarget(ctx, root, path) {
+  if (path === undefined) return root
+  const worktree = (await listWorktrees(root)).find((item) => item.path === path && !item.prunable)
+  if (worktree === undefined) throw new GitError('workspace-unknown', 'The worktree is no longer registered by Git.')
+  return resolveLinkedWorktree(ctx, worktree, await commonGitDir(root))
+}
+
+async function graphView(root, ref, limit, options = {}) {
   const max = Math.max(1, Math.min(Number.isFinite(limit) ? Math.trunc(limit) : DEFAULT_LIMIT, MAX_LIMIT))
   const args = ['log', '--topo-order', '--date-order', '--no-color', '--abbrev=8', `--format=${COMMIT_FORMAT}`, '--max-count', String(max + 1)]
+  const includeRemotes = options.remotes !== false
+  const includeTags = options.tags !== false
   if (typeof ref === 'string' && ref.trim() !== '' && ref !== 'all') {
     const cleaned = ref.trim()
     if (cleaned.startsWith('-')) throw new GitError('invalid-ref', 'Invalid ref for git log.')
     args.push(cleaned)
   }
-  else args.push('--branches', '--tags', '--remotes', 'HEAD')
+  else {
+    args.push('--branches')
+    if (includeTags) args.push('--tags')
+    if (includeRemotes) args.push('--remotes')
+    const worktrees = await listWorktrees(root).catch(() => null)
+    if (worktrees === null) args.push('HEAD')
+    else args.push(...new Set(worktrees
+      .filter((item) => !item.prunable && item.branch === null && item.oid !== null)
+      .map((item) => item.oid)))
+  }
 
   const result = await runGit(root, args, 60_000)
   if (result.code !== 0) {
@@ -564,13 +638,13 @@ async function compareDiff(root, from, to) {
 }
 
 async function workingDetail(root) {
-  const status = await runGit(root, ['status', '--porcelain=v1', '-z'])
+  const status = await mustGit(root, ['status', '--porcelain=v1', '-z', '--untracked-files=all'])
   const entries = parseStatus(status.stdout)
   return { files: entries, counts: countStatus(entries) }
 }
 
 async function workingDiff(root, file) {
-  const status = await runGit(root, ['status', '--porcelain=v1', '-z'])
+  const status = await mustGit(root, ['status', '--porcelain=v1', '-z', '--untracked-files=all'])
   const entry = parseStatus(status.stdout).find((item) => item.path === file)
   if (entry === undefined) throw new GitError('not-found', 'The working-tree file no longer exists.')
 
@@ -578,7 +652,14 @@ async function workingDiff(root, file) {
     const absolute = resolve(root, safeRepoPath(root, file))
     let text = ''
     try {
-      text = await readFile(absolute, 'utf8')
+      const parent = await canonical(dirname(absolute))
+      if (parent === null || !isInside(normalizeForCompare(root), normalizeForCompare(parent))) {
+        throw new Error('File is outside this worktree.')
+      }
+      const info = await lstat(absolute)
+      if (info.isSymbolicLink()) text = await readlink(absolute)
+      else if (info.isFile()) text = await readFile(resolve(parent, basename(absolute)), 'utf8')
+      else throw new Error('Not a regular file in this worktree.')
     } catch {
       throw new GitError('not-found', 'The untracked file could not be read.')
     }
@@ -594,18 +675,19 @@ async function workingDiff(root, file) {
     return { ...clipDiff(patch), file, untracked: true }
   }
 
+  const filePathspec = `:(literal)${file}`
   const head = await runGit(root, ['rev-parse', '--verify', 'HEAD'])
   if (head.code !== 0) {
     const [cached, unstaged] = await Promise.all([
-      runGit(root, ['diff', '--cached', '--no-color', '--no-ext-diff', '--unified=3', '--', file]),
-      runGit(root, ['diff', '--no-color', '--no-ext-diff', '--unified=3', '--', file]),
+      runGit(root, ['diff', '--cached', '--no-color', '--no-ext-diff', '--unified=3', '--', filePathspec]),
+      runGit(root, ['diff', '--no-color', '--no-ext-diff', '--unified=3', '--', filePathspec]),
     ])
     if (cached.code !== 0 || unstaged.code !== 0) {
       throw new GitError('git-failed', (cached.stderr || unstaged.stderr || 'git diff failed').trim())
     }
     return { ...clipDiff([cached.stdout, unstaged.stdout].filter(Boolean).join('\n')), file, untracked: false }
   }
-  const result = await runGit(root, ['diff', 'HEAD', '--no-color', '--no-ext-diff', '--unified=3', '--', file])
+  const result = await runGit(root, ['diff', 'HEAD', '--no-color', '--no-ext-diff', '--unified=3', '--', filePathspec])
   if (result.code !== 0) throw new GitError('git-failed', (result.stderr || 'git diff failed').trim())
   return { ...clipDiff(result.stdout), file, untracked: false }
 }
@@ -821,7 +903,13 @@ export function apply(ctx) {
           })
           return
         case 'graph':
-          json(res, 200, { ok: true, value: await graphView(workspace.root, payload.ref, payload.limit) })
+          json(res, 200, {
+            ok: true,
+            value: await graphView(workspace.root, payload.ref, payload.limit, {
+              remotes: payload.remotes !== false,
+              tags: payload.tags !== false,
+            }),
+          })
           return
         case 'commit':
           json(res, 200, { ok: true, value: await commitDetail(workspace.root, checkRefName(payload.oid)) })
@@ -835,12 +923,17 @@ export function apply(ctx) {
             value: await compareDiff(workspace.root, checkRefName(payload.from), checkRefName(payload.to)),
           })
           return
+        case 'worktrees':
+          json(res, 200, { ok: true, value: await worktreeOverview(ctx, workspace.root) })
+          return
         case 'working':
-          json(res, 200, { ok: true, value: await workingDetail(workspace.root) })
+          json(res, 200, { ok: true, value: await workingDetail(await worktreeTarget(ctx, workspace.root, payload.worktree)) })
           return
-        case 'workingDiff':
-          json(res, 200, { ok: true, value: await workingDiff(workspace.root, safeRepoPath(workspace.root, payload.file)) })
+        case 'workingDiff': {
+          const root = await worktreeTarget(ctx, workspace.root, payload.worktree)
+          json(res, 200, { ok: true, value: await workingDiff(root, safeRepoPath(root, payload.file)) })
           return
+        }
         case 'action':
           json(res, 200, { ok: true, value: await action(ctx, workspace, payload) })
           return

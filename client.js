@@ -38,6 +38,8 @@ window.__ModuleLoader__.load({
       'search': '搜索提交、作者或哈希',
       'searchEmpty': '没有匹配的提交',
       'allBranches': '全部分支',
+      'branches': '分支',
+      'showAll': '显示全部',
       'currentBranch': '当前分支',
       'localBranches': '本地分支',
       'remoteBranches': '远程分支',
@@ -64,7 +66,13 @@ window.__ModuleLoader__.load({
       'working': '工作区未提交',
       'workingCount': '{count} 个文件有未提交更改',
       'workingClean': '工作区干净',
-      'workingHint': '这些更改尚未提交，参考图中以虚线节点显示。',
+      'worktrees': '工作树',
+      'worktreeCurrent': '当前',
+      'worktreeUnavailable': '无法读取改动',
+      'worktreeUnregistered': '将此目录添加为 DSH 工作区后可查看改动',
+      'worktreesLoadError': '无法读取工作树：{reason}',
+      'worktreesHostRestart': '当前 DSH 服务尚未加载工作树接口。请完整退出并重新启动 DeepSeek Harness。',
+      'worktreeLocateError': '无法定位此工作树，请刷新后重试。',
       'author': '作者',
       'committer': '提交者',
       'date': '时间',
@@ -131,6 +139,7 @@ window.__ModuleLoader__.load({
       'detached': '分离 HEAD',
       'worktree': '工作树',
       'mainWorktree': '主工作区',
+      'linkedWorktree': '关联工作树',
       'copyPath': '复制路径',
       'worktreePath': '工作树路径',
       'ahead': '领先 {count}',
@@ -199,8 +208,6 @@ window.__ModuleLoader__.load({
       'fetchFirst': '先抓取远程分支',
       'searchShort': '搜索',
       'filteredBy': '筛选中：{name}',
-      'showRefs': '分支栏',
-      'hideRefs': '隐藏分支栏',
       'noChanges': '没有未提交更改',
       'linesAdded': '+{count}',
       'linesRemoved': '-{count}',
@@ -209,7 +216,6 @@ window.__ModuleLoader__.load({
       'commitTime': '提交时间',
       'parent': '父提交',
       'diffFor': '差异：{file}',
-      'keyboardHint': 'Esc 关闭 · Ctrl/Cmd+点击比较 · F5 刷新',
       'actionMenu': '操作',
       'copyRef': '复制引用名',
       'checkoutThis': '检出',
@@ -240,6 +246,10 @@ window.__ModuleLoader__.load({
       'committed': '已提交',
       'noStaged': '没有已暂存的更改',
       'noUnstaged': '没有未暂存的更改',
+      'collapse': '收起',
+      'expand': '展开',
+      'collapseScm': '收起源代码管理',
+      'expandScm': '展开源代码管理',
     }
 
     const EN = {
@@ -262,6 +272,8 @@ window.__ModuleLoader__.load({
       'search': 'Search commits, authors or hashes',
       'searchEmpty': 'No matching commits',
       'allBranches': 'All branches',
+      'branches': 'Branches',
+      'showAll': 'Show All',
       'currentBranch': 'Current branch',
       'localBranches': 'Local branches',
       'remoteBranches': 'Remote branches',
@@ -288,7 +300,13 @@ window.__ModuleLoader__.load({
       'working': 'Uncommitted workspace',
       'workingCount': '{count} files with uncommitted changes',
       'workingClean': 'Working tree clean',
-      'workingHint': 'These changes are not committed yet; the dashed node marks them.',
+      'worktrees': 'Worktrees',
+      'worktreeCurrent': 'Current',
+      'worktreeUnavailable': 'Changes unavailable',
+      'worktreeUnregistered': 'Add this folder as a DSH workspace to view changes',
+      'worktreesLoadError': 'Could not load worktrees: {reason}',
+      'worktreesHostRestart': 'The running DSH service has not loaded the worktree API. Quit and restart DeepSeek Harness.',
+      'worktreeLocateError': 'Could not locate this worktree. Refresh to try again.',
       'author': 'Author',
       'committer': 'Committer',
       'date': 'Date',
@@ -355,6 +373,7 @@ window.__ModuleLoader__.load({
       'detached': 'Detached HEAD',
       'worktree': 'Worktree',
       'mainWorktree': 'main worktree',
+      'linkedWorktree': 'linked worktree',
       'copyPath': 'Copy path',
       'worktreePath': 'Worktree path',
       'ahead': '{count} ahead',
@@ -423,8 +442,6 @@ window.__ModuleLoader__.load({
       'fetchFirst': 'Fetch remote branches first',
       'searchShort': 'Search',
       'filteredBy': 'Filtered by {name}',
-      'showRefs': 'Branch panel',
-      'hideRefs': 'Hide branch panel',
       'noChanges': 'No uncommitted changes',
       'linesAdded': '+{count}',
       'linesRemoved': '-{count}',
@@ -433,7 +450,6 @@ window.__ModuleLoader__.load({
       'commitTime': 'Committed',
       'parent': 'Parent',
       'diffFor': 'Diff: {file}',
-      'keyboardHint': 'Esc closes · Ctrl/Cmd-click compares · F5 refreshes',
       'actionMenu': 'Actions',
       'copyRef': 'Copy ref name',
       'checkoutThis': 'Checkout',
@@ -464,6 +480,10 @@ window.__ModuleLoader__.load({
       'committed': 'Committed',
       'noStaged': 'No staged changes',
       'noUnstaged': 'No unstaged changes',
+      'collapse': 'Collapse',
+      'expand': 'Expand',
+      'collapseScm': 'Collapse Source Control',
+      'expandScm': 'Expand Source Control',
     }
 
     let localeService = null
@@ -575,6 +595,9 @@ window.__ModuleLoader__.load({
         ['path', { d: 'M5 12h14' }],
         ['path', { d: 'M12 5v14' }],
       ],
+      minus: [
+        ['path', { d: 'M5 12h14' }],
+      ],
       check: [
         ['path', { d: 'M20 6 9 17l-5-5' }],
       ],
@@ -673,6 +696,52 @@ window.__ModuleLoader__.load({
       return REF_COLORS[hash % REF_COLORS.length]
     }
 
+    // Branch and tag glyphs from the supplied branch.svg / tag_line.svg.
+    // Both are filled paths on a 1024 grid and inherit the ref chip color.
+    const REF_ICON_PATHS = {
+      branch: 'M725.333333 85.333333c-70.4 0-128 57.6-128 128 0 55.466667 34.133333 102.4 83.2 119.466667-4.266667 19.2-19.2 38.4-44.8 59.733333-34.133333 25.6-78.933333 49.066667-130.133333 72.533334-10.666667 4.266667-21.333333 10.666667-34.133333 14.933333-38.4 17.066667-76.8 34.133333-108.8 51.2v-198.4c49.066667-17.066667 85.333333-64 85.333333-121.6 0-70.4-57.6-128-128-128s-128 57.6-128 128c0 55.466667 36.266667 102.4 85.333333 121.6v356.266667c-49.066667 17.066667-85.333333 64-85.333333 121.6 0 70.4 57.6 128 128 128s128-57.6 128-128c0-55.466667-36.266667-102.4-85.333333-121.6V640s2.133333-4.266667 6.4-8.533333c6.4-6.4 19.2-14.933333 36.266666-25.6 27.733333-14.933333 59.733333-29.866667 98.133334-46.933334 12.8-4.266667 23.466667-10.666667 38.4-17.066666 51.2-23.466667 106.666667-49.066667 147.2-83.2 38.4-29.866667 74.666667-72.533333 78.933333-125.866667 49.066667-17.066667 85.333333-64 85.333333-121.6C853.333333 142.933333 795.733333 85.333333 725.333333 85.333333zM320 853.333333c-23.466667 0-42.666667-19.2-42.666667-42.666666s19.2-42.666667 42.666667-42.666667 42.666667 19.2 42.666667 42.666667-19.2 42.666667-42.666667 42.666666z m0-597.333333c-23.466667 0-42.666667-19.2-42.666667-42.666667s19.2-42.666667 42.666667-42.666666 42.666667 19.2 42.666667 42.666666-19.2 42.666667-42.666667 42.666667z m405.333333 0c-23.466667 0-42.666667-19.2-42.666666-42.666667s19.2-42.666667 42.666666-42.666666 42.666667 19.2 42.666667 42.666666-19.2 42.666667-42.666667 42.666667z',
+      tagLine: 'M452.693333 85.333333a130.56 130.56 0 0 1 98.133334 31.786667l6.613333 5.973333 342.826667 343.466667a131.2 131.2 0 0 1 5.76 179.413333l-5.76 6.4L652.373333 900.266667a131.413333 131.413333 0 0 1-179.626666 5.76l-6.186667-5.76L123.733333 557.44A131.413333 131.413333 0 0 1 85.333333 461.653333v-8.96l21.333334-227.2A131.413333 131.413333 0 0 1 217.6 106.666667h7.893333z m13.013334 85.333334h-5.546667L231.466667 192A44.16 44.16 0 0 0 192 226.346667v5.12L170.666667 460.16A43.733333 43.733333 0 0 0 179.84 490.666667l3.84 4.053333L528.64 840.533333a44.16 44.16 0 0 0 58.24 3.626667l4.053333-3.626667 249.386667-249.6a43.946667 43.946667 0 0 0 3.84-57.6l-3.84-4.053333L495.36 183.466667a44.373333 44.373333 0 0 0-29.653333-12.8z m-151.68 143.36a128 128 0 1 1 0 181.12 128 128 0 0 1 0-181.12z m120.746666 60.373333a42.666667 42.666667 0 1 0 0 60.373333 42.666667 42.666667 0 0 0 0-60.373333z',
+    }
+
+    function RefIcon({ kind, className }) {
+      const path = REF_ICON_PATHS[kind] ?? REF_ICON_PATHS.branch
+      return h('svg', {
+        className: classNames('gg-ref-chip-icon', className),
+        viewBox: '0 0 1024 1024',
+        width: 11,
+        height: 11,
+        fill: 'currentColor',
+        'aria-hidden': true,
+        focusable: 'false',
+      }, h('path', { d: path }))
+    }
+
+    /**
+     * Remote refs that point at the same commit as their same-named local
+     * branch are rendered as `remote|branch`; a diverged or local-less remote
+     * keeps Git's `remote/branch` spelling.
+     */
+    function displayRefName(ref, knownRefs) {
+      if (ref === null || ref === undefined) return ''
+      if (ref.type !== 'remote') return ref.name ?? ref.shortName ?? ''
+      const remote = Array.isArray(knownRefs)
+        ? knownRefs.find((item) => item.type === 'remote' && (item.shortName === ref.shortName || item.shortName === ref.name || item.name === ref.name))
+        : undefined
+      const fullName = remote?.shortName ?? ref.shortName ?? ref.name ?? ''
+      const slash = fullName.indexOf('/')
+      if (slash <= 0) return fullName
+      const remoteName = fullName.slice(0, slash)
+      const branchName = fullName.slice(slash + 1)
+      const local = Array.isArray(knownRefs)
+        ? knownRefs.find((item) => item.type === 'local' && item.shortName === branchName)
+        : undefined
+      const remoteOid = remote?.oid ?? ref.oid
+      if (local !== undefined && local.oid && remoteOid && local.oid === remoteOid) {
+        return `${remoteName}|${branchName}`
+      }
+      return fullName
+    }
+
     function formatDate(seconds, relative) {
       if (!Number.isFinite(seconds) || seconds <= 0) return ''
       const date = new Date(seconds * 1000)
@@ -693,6 +762,86 @@ window.__ModuleLoader__.load({
 
     function classNames(...values) {
       return values.filter(Boolean).join(' ')
+    }
+
+    function diffHeaderPath(raw) {
+      let value = String(raw ?? '').replace(/\r$/, '')
+      if (value === '/dev/null' || value === '') return null
+      if (value.startsWith('"') && value.endsWith('"') && value.length >= 2) {
+        try {
+          value = JSON.parse(value)
+        } catch {
+          value = value.slice(1, -1)
+        }
+      }
+      if (value.startsWith('a/') || value.startsWith('b/')) value = value.slice(2)
+      return value
+    }
+
+    /**
+     * Count added and removed lines per file in a unified diff. Hunk lines are
+     * only counted after a `@@` header so `---` / `+++` content cannot be
+     * mistaken for file headers.
+     */
+    function parseDiffStats(text) {
+      const stats = {}
+      if (typeof text !== 'string' || text === '') return stats
+      let current = null
+      let inHunk = false
+      for (const raw of text.split('\n')) {
+        const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw
+        if (line.startsWith('diff --git ')) {
+          current = null
+          inHunk = false
+          continue
+        }
+        if (!inHunk) {
+          if (line.startsWith('--- ')) {
+            const oldPath = diffHeaderPath(line.slice(4))
+            if (oldPath !== null) {
+              if (stats[oldPath] === undefined) stats[oldPath] = { additions: 0, deletions: 0 }
+              current = oldPath
+            }
+            continue
+          }
+          if (line.startsWith('+++ ')) {
+            const newPath = diffHeaderPath(line.slice(4))
+            if (newPath !== null) {
+              if (stats[newPath] === undefined) stats[newPath] = { additions: 0, deletions: 0 }
+              current = newPath
+            }
+            continue
+          }
+          if (line.startsWith('@@')) inHunk = true
+          continue
+        }
+        if (line.startsWith('@@') || current === null) continue
+        if (line.startsWith('+')) stats[current].additions += 1
+        else if (line.startsWith('-')) stats[current].deletions += 1
+      }
+      return stats
+    }
+
+    function countDiffStats(text) {
+      if (typeof text !== 'string' || text === '') return { additions: 0, deletions: 0 }
+      let additions = 0
+      let deletions = 0
+      let inHunk = false
+      for (const raw of text.split('\n')) {
+        const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw
+        if (line.startsWith('diff --git ')) {
+          inHunk = false
+          continue
+        }
+        if (!inHunk) {
+          if (line.startsWith('@@')) inHunk = true
+          continue
+        }
+        if (line.startsWith('@@')) continue
+        if (line.startsWith('+')) additions += 1
+        else if (line.startsWith('-')) deletions += 1
+      }
+      return { additions, deletions }
     }
 
     function readSettings() {
@@ -761,15 +910,18 @@ window.__ModuleLoader__.load({
         if (nodeLane === -1) {
           const free = lanes.indexOf(null)
           if (free >= 0) {
-            lanes[free] = commit.oid
             nodeLane = free
           } else {
-            lanes.push(commit.oid)
-            nodeLane = lanes.length - 1
+            nodeLane = lanes.length
+            lanes.push(null)
           }
         }
 
+        // Snapshot the lanes before the node is written. A branch tip that
+        // starts on a brand-new lane has no child edge above it, so its lane
+        // enters the row empty and the node is the top endpoint of the line.
         const before = lanes.slice()
+        lanes[nodeLane] = commit.oid
         const joins = []
         for (let i = 0; i < before.length; i += 1) {
           if (before[i] === commit.oid && i !== nodeLane) joins.push(i)
@@ -833,7 +985,27 @@ window.__ModuleLoader__.load({
       return LANE_COLORS[Math.abs(lane) % LANE_COLORS.length]
     }
 
-    function GraphLanes({ row, height, laneCount, show }) {
+    function assignWorktreeLanes(row, count) {
+      const lanes = []
+      let candidate = row.nodeLane
+      while (lanes.length < count) {
+        // Existing commit edges pass through the worktree rows on their own lanes.
+        if (row.before[candidate] == null) lanes.push(candidate)
+        candidate += 1
+      }
+      return lanes
+    }
+
+    function workingEdge(lane, path) {
+      return h('path', {
+        key: `worktree-edge-${lane}`,
+        className: 'gg-working-link',
+        style: { '--gg-working-edge': laneColor(lane) },
+        d: path,
+      })
+    }
+
+    function GraphLanes({ row, height, laneCount, show, worktreeLanes }) {
       if (!show) {
         return h('span', { className: 'gg-lane-placeholder' })
       }
@@ -849,6 +1021,12 @@ window.__ModuleLoader__.load({
         const cy0 = y0 + (y1 - y0) * 0.5
         const cy1 = y1 - (y1 - y0) * 0.5
         return `M ${x0} ${y0} C ${x0} ${cy0}, ${x1} ${cy1}, ${x1} ${y1}`
+      }
+
+      // Keep solid history edges legible where a worktree edge crosses them.
+      for (const lane of worktreeLanes) {
+        const x = 8 + lane * 16
+        shape.push(workingEdge(lane, x === nodeX ? `M ${x} 0 V ${mid}` : curve(x, nodeX, 0, mid)))
       }
 
       for (let i = 0; i < row.before.length; i += 1) {
@@ -923,7 +1101,48 @@ window.__ModuleLoader__.load({
       }, shape)
     }
 
+    function WorkingLane({ row, activeLanes, laneCount, height, show }) {
+      if (!show) {
+        return h('span', { className: 'gg-lane-placeholder' })
+      }
+      const width = Math.max(1, laneCount) * 16 + 10
+      const lane = activeLanes.at(-1)
+      const x = 8 + (lane ?? 0) * 16
+      const mid = height / 2
+      const shape = (row?.before ?? []).flatMap((oid, index) => {
+        if (oid === null) return []
+        const laneX = 8 + index * 16
+        return [h('path', { key: `pass-${index}`, d: `M ${laneX} 0 V ${height}`, stroke: laneColor(index) })]
+      })
+      for (const active of activeLanes) {
+        const laneX = 8 + active * 16
+        shape.push(workingEdge(active, `M ${laneX} ${active === lane ? mid : 0} V ${height}`))
+      }
+      shape.push(h('circle', {
+        key: 'working-node',
+        cx: x,
+        cy: mid,
+        r: 5.2,
+        fill: 'var(--dsw-alias-bg-base)',
+        stroke: lane === undefined ? 'var(--dsw-alias-state-warn-primary)' : laneColor(lane),
+        strokeWidth: 1.6,
+        strokeDasharray: '2.4 2.4',
+      }))
+      return h('svg', {
+        className: 'gg-lane-svg gg-working-lane',
+        width,
+        height,
+        viewBox: `0 0 ${width} ${height}`,
+        'aria-hidden': true,
+      }, shape)
+    }
+
     const CSS = `
+      @property --gg-beam-angle {
+        syntax: "<angle>";
+        initial-value: 0deg;
+        inherits: false;
+      }
       .gg-root { color: var(--dsw-alias-label-primary); font: inherit; }
       .gg-icon-button {
         width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px;
@@ -1001,24 +1220,44 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);
         flex: none;
       }
-      .gg-title-block { display: flex; align-items: center; gap: 10px; min-width: 0; }
-      .gg-title { font-size: 16px; font-weight: 650; letter-spacing: -0.015em; white-space: nowrap; }
-      .gg-repo-name {
-        max-width: 280px; padding: 2px 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px;
-        background: var(--dsw-alias-bg-base); font-size: 11px; color: var(--dsw-alias-label-secondary);
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      .gg-title-block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; flex: 1; min-width: 0; }
+      .gg-title { font-size: 16px; font-weight: 650; letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .gg-repo-meta {
+        display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap;
+        color: var(--dsw-alias-label-secondary); font-size: 11px;
       }
-      .gg-header-spacer { flex: 1; }
+      .gg-repo-path { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      .gg-repo-count { flex: none; }
+      .gg-header-tools { display: flex; align-items: center; gap: 2px; flex: none; }
       .gg-toolbar {
-        display: flex; align-items: center; gap: 5px; padding: 9px 14px; flex: none;
+        display: flex; align-items: center; gap: 10px; padding: 8px 14px; flex: none;
         border-bottom: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1);
         flex-wrap: wrap;
       }
+      .gg-branch-picker { display: inline-flex; align-items: center; gap: 7px; min-width: 0; font-size: 12px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+      .gg-branch-picker-label { color: var(--dsw-alias-label-primary); font-weight: 600; }
+      .gg-select-wrap { position: relative; display: inline-flex; align-items: center; min-width: 0; }
+      .gg-select {
+        height: 30px; min-width: 148px; max-width: 240px; padding: 0 27px 0 9px;
+        border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px;
+        background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
+        font: inherit; font-size: 12px; cursor: pointer; appearance: none; outline: 0;
+      }
+      .gg-select:hover { border-color: var(--dsw-alias-border-l2); }
+      .gg-select:focus-visible { border-color: var(--dsw-alias-brand-primary); outline: 1px solid var(--dsw-alias-brand-primary); }
+      .gg-select-caret { position: absolute; right: 8px; color: var(--dsw-alias-label-secondary); pointer-events: none; }
+      .gg-check {
+        display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
+        color: var(--dsw-alias-label-primary); cursor: pointer; user-select: none; white-space: nowrap;
+      }
+      .gg-check input { width: 14px; height: 14px; margin: 0; accent-color: var(--dsw-alias-brand-primary); cursor: pointer; }
+      .gg-toolbar-spacer { flex: 1 1 auto; }
+      .gg-toolbar-right { display: flex; align-items: center; gap: 4px; flex: none; margin-left: auto; }
       .gg-search {
-        display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px;
+        display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 10px;
         border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px;
         background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-secondary);
-        min-width: 200px; flex: 0 1 280px;
+        min-width: 180px; flex: 0 1 260px;
       }
       .gg-search:focus-within { border-color: var(--dsw-alias-brand-primary); outline: 1px solid var(--dsw-alias-brand-primary); }
       .gg-search input {
@@ -1041,32 +1280,6 @@ window.__ModuleLoader__.load({
       .gg-tool.danger:hover { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }
       .gg-divider { width: 1px; height: 18px; background: var(--dsw-alias-border-l1); margin: 0 3px; }
       .gg-body { display: flex; min-height: 0; flex: 1; background: var(--dsw-alias-bg-base); position: relative; }
-      .gg-refs {
-        width: 244px; flex: none; border-right: 1px solid var(--dsw-alias-border-l1);
-        display: flex; flex-direction: column; min-height: 0; background: var(--dsw-alias-bg-layer-1);
-      }
-      .gg-refs-head { display: flex; align-items: center; gap: 6px; padding: 14px 14px 8px; }
-      .gg-refs-title { font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.07em; color: var(--dsw-alias-label-secondary); flex: 1; }
-      .gg-refs-list { overflow: auto; padding: 2px 8px 14px; }
-      .gg-ref-group { margin-top: 12px; }
-      .gg-ref-group-title { display: flex; align-items: center; gap: 5px; padding: 5px 8px; font-size: 11px; font-weight: 650; color: var(--dsw-alias-label-secondary); letter-spacing: 0.02em; }
-      .gg-ref-row {
-        display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 4px 9px;
-        border: 0; border-radius: 8px; background: transparent; color: var(--dsw-alias-label-primary);
-        cursor: pointer; text-align: left; font: inherit; font-size: 12.5px; position: relative;
-      }
-      .gg-ref-row:hover { background: var(--dsw-alias-bg-layer-2); }
-      .gg-ref-row:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }
-      .gg-ref-row[data-current="true"] { color: var(--dsw-alias-brand-primary); font-weight: 600; }
-      .gg-ref-row[data-active="true"] {
-        color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, transparent);
-        box-shadow: inset 2px 0 0 var(--dsw-alias-brand-primary);
-      }
-      .gg-ref-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .gg-ref-more { opacity: 0; width: 20px; height: 20px; border: 0; border-radius: 5px; background: transparent; color: var(--dsw-alias-label-secondary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
-      .gg-ref-row:hover .gg-ref-more, .gg-ref-more:focus-visible { opacity: 1; }
-      .gg-ref-more:hover { background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); }
-      .gg-ref-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
       .gg-scm {
         width: 300px; flex: none; border-right: 1px solid var(--dsw-alias-border-l1);
         display: flex; flex-direction: column; min-height: 0; background: var(--dsw-alias-bg-layer-1);
@@ -1076,25 +1289,59 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-label-secondary);
       }
       .gg-scm-title { font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.07em; flex: 1; }
+      .gg-scm.gg-scm-collapsed {
+        width: 40px; align-items: center; padding: 10px 0; gap: 10px; overflow: hidden;
+      }
+      .gg-scm-toggle {
+        width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: transparent;
+        color: var(--dsw-alias-label-secondary); display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer; flex: none;
+      }
+      .gg-scm-toggle:hover {
+        background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+        color: var(--dsw-alias-label-primary);
+      }
+      .gg-scm-toggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+      .gg-scm-toggle-icon { transition: transform 0.15s ease; }
+      .gg-scm:not(.gg-scm-collapsed) .gg-scm-toggle-icon { transform: rotate(90deg); }
+      .gg-scm.gg-scm-collapsed .gg-scm-toggle-icon { transform: rotate(-90deg); }
+      .gg-scm-collapsed-toggle { margin: 0 auto; }
+      .gg-scm-collapsed-label {
+        writing-mode: vertical-rl; text-orientation: mixed; white-space: nowrap;
+        font-size: 11px; font-weight: 650; letter-spacing: 0.08em; color: var(--dsw-alias-label-secondary);
+        user-select: none; overflow: hidden; text-overflow: ellipsis;
+      }
       .gg-scm-commit { padding: 0 12px 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); flex: none; }
       .gg-scm-input {
-        width: 100%; box-sizing: border-box; resize: vertical; min-height: 62px; max-height: 180px;
-        padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px;
+        width: 100%; box-sizing: border-box; resize: none; min-height: 34px; max-height: 160px;
+        padding: 7px 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px;
         background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
-        font: inherit; font-size: 12px; outline: 0;
+        font: inherit; font-size: 12px; line-height: 18px; outline: 0; overflow-y: hidden;
       }
       .gg-scm-input:focus { border-color: var(--dsw-alias-brand-primary); outline: 1px solid var(--dsw-alias-brand-primary); }
       .gg-scm-input::placeholder { color: var(--dsw-alias-label-secondary); }
       .gg-scm-commit-button { width: 100%; margin-top: 8px; justify-content: center; }
       .gg-scm-groups { flex: 1; overflow: auto; min-height: 0; padding: 6px 0 16px; }
       .gg-scm-group-head { display: flex; align-items: center; gap: 6px; padding: 8px 12px; }
+      .gg-scm-group-toggle {
+        display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 0;
+        border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer;
+      }
+      .gg-scm-group-toggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; border-radius: 4px; }
+      .gg-scm-chevron { flex: none; transition: transform 0.15s ease; }
+      .gg-scm-group[data-collapsed="true"] .gg-scm-chevron { transform: rotate(-90deg); }
       .gg-scm-group-title { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary); }
       .gg-scm-files { padding: 0 6px; }
       .gg-scm-file {
         display: flex; align-items: center; gap: 2px; min-height: 28px; padding: 0 4px;
         border-radius: 7px;
       }
-      .gg-scm-file:hover, .gg-scm-file[data-active="true"] { background: var(--dsw-alias-bg-layer-2); }
+      .gg-scm-file:hover {
+        background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, var(--dsw-alias-bg-base));
+      }
+      .gg-scm-file[data-active="true"] {
+        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
+      }
       .gg-scm-file-name {
         display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0;
         border: 0; background: transparent; color: var(--dsw-alias-label-primary);
@@ -1125,7 +1372,7 @@ window.__ModuleLoader__.load({
         flex-wrap: wrap;
       }
       .gg-banner .gg-tool { margin-left: auto; }
-      .gg-list { flex: 1; overflow: auto; min-height: 0; scrollbar-gutter: stable; }
+      .gg-list { flex: 1; overflow: auto; min-height: 0; scrollbar-gutter: stable; scroll-padding-top: 38px; }
       .gg-list-head {
         display: grid; grid-template-columns: var(--gg-lane-width) minmax(0, 1fr) 108px minmax(48px, auto) minmax(72px, 80px);
         align-items: center; gap: 10px; min-height: 38px; padding: 0 14px 0 12px; position: sticky; top: 0; z-index: 3;
@@ -1142,17 +1389,24 @@ window.__ModuleLoader__.load({
         background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; width: 100%;
         position: relative; appearance: none;
       }
-      .gg-row:hover { background: var(--dsw-alias-bg-layer-2); }
+      .gg-row:hover {
+        background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, var(--dsw-alias-bg-base));
+      }
       .gg-row:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }
       .gg-row[data-selected="true"] {
         background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent);
         box-shadow: inset 3px 0 0 var(--dsw-alias-brand-primary), inset 0 -1px 0 var(--gg-row-line);
       }
       .gg-row[data-compare="true"] { box-shadow: inset 3px 0 0 var(--dsw-alias-brand-primary), inset 0 -1px 0 var(--gg-row-line); }
-      .gg-row[data-compact="true"] { min-height: 30px; height: 30px; }
+      .gg-row[data-compact="true"] { min-height: 24px; height: 24px; }
       .gg-lane-cell { display: flex; align-items: center; justify-content: flex-start; height: 100%; min-width: 0; }
       .gg-lane-svg { display: block; overflow: visible; flex: none; }
       .gg-lane-svg path { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+      .gg-lane-svg .gg-working-link {
+        fill: none; stroke: var(--gg-working-edge, var(--dsw-alias-state-warn-primary)); stroke-width: 1.6;
+        stroke-linecap: round; stroke-dasharray: 3 3;
+      }
+      .gg-lane-svg .gg-working-lane circle { stroke-dasharray: 2.4 2.4; }
       .gg-lane-placeholder { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--dsw-alias-border-l2); flex: none; }
       .gg-row-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
       .gg-row-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -1162,8 +1416,7 @@ window.__ModuleLoader__.load({
         min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
         color: var(--dsw-alias-label-secondary); font-size: 11.5px;
       }
-      .gg-subject { font-size: 13px; font-weight: 500; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .gg-row[data-selected="true"] .gg-subject { font-weight: 650; }
+      .gg-subject { font-size: 11px; font-weight: 400; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .gg-row-meta { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 11px; overflow: hidden; white-space: nowrap; }
       .gg-row-meta .gg-ref-chips { flex: 0 1 auto; overflow: hidden; }
       .gg-meta-author { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
@@ -1173,48 +1426,149 @@ window.__ModuleLoader__.load({
       .gg-row-more { opacity: 0; width: 22px; height: 22px; border: 0; border-radius: 5px; background: transparent; color: var(--dsw-alias-label-secondary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
       .gg-row:hover .gg-row-more, .gg-row-more:focus-visible { opacity: 1; }
       .gg-row-more:hover { background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); }
-      .gg-ref-chips { display: flex; align-items: center; gap: 3px; flex-wrap: nowrap; overflow: hidden; }
+      .gg-ref-chips { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; overflow: hidden; }
       .gg-ref-chip {
-        display: inline-flex; align-items: center; gap: 3px; max-width: 260px;
-        padding: 2px 7px; border-radius: 5px; font-size: 10px; line-height: 16px; white-space: nowrap;
-        font-weight: 600; color: #fff; background: var(--gg-ref-color, #64748b);
-        border: 1px solid transparent; overflow: hidden; text-overflow: ellipsis;
+        --gg-ref-radius: 6px;
+        display: inline-flex; align-items: center; gap: 4px; max-width: 260px; flex: none;
+        padding: 1px 7px; border-radius: var(--gg-ref-radius); font-size: 10.5px; line-height: 17px; white-space: nowrap;
+        font-weight: 600; color: var(--gg-ref-color, #64748b);
+        background: color-mix(in srgb, var(--gg-ref-color, #64748b) 14%, var(--dsw-alias-bg-layer-1));
+        border: 1px solid color-mix(in srgb, var(--gg-ref-color, #64748b) 46%, transparent);
+        overflow: hidden;
       }
+      .gg-ref-chip-icon { width: 11px; height: 11px; flex: none; display: block; fill: currentColor; }
+      .gg-ref-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .gg-ref-chip[data-current="true"] { position: relative; overflow: visible; }
+      .gg-ref-chip[data-current="true"]::after {
+        content: ""; position: absolute; inset: -1.5px; padding: 1.5px;
+        border-radius: calc(var(--gg-ref-radius, 6px) + 1.5px);
+        background: conic-gradient(
+          from var(--gg-beam-angle, 0deg),
+          transparent 0deg,
+          transparent 45deg,
+          color-mix(in srgb, var(--gg-ref-color, #64748b) 45%, transparent) 75deg,
+          var(--gg-ref-color, #64748b) 110deg,
+          #ffffff 130deg,
+          var(--gg-ref-color, #64748b) 150deg,
+          transparent 195deg,
+          transparent 360deg
+        );
+        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        mask-composite: exclude;
+        animation: gg-border-beam 2.8s linear infinite;
+        pointer-events: none;
+      }
+      @keyframes gg-border-beam { to { --gg-beam-angle: 360deg; } }
+      .gg-header-branch {
+        color: var(--dsw-alias-label-primary);
+        background: transparent;
+        border-color: var(--dsw-alias-border-l1);
+      }
+      .gg-header-branch .gg-ref-chip-icon { color: var(--dsw-alias-label-secondary); }
       .gg-working-row .gg-lane-placeholder { border-style: dashed; border-color: var(--dsw-alias-state-warn-primary); }
       .gg-working-row .gg-subject { color: var(--dsw-alias-state-warn-primary); }
-      .gg-detail {
-        width: 424px; flex: none; min-width: 0; border-left: 1px solid var(--dsw-alias-border-l1);
-        display: flex; flex-direction: column; min-height: 0; background: var(--dsw-alias-bg-layer-1);
+      .gg-working-row .gg-ref-chip { flex: 0 1 auto; min-width: 0; }
+      .gg-worktree-row-kind { flex: none; white-space: nowrap; color: var(--dsw-alias-label-secondary); font-size: 11.5px; }
+      .gg-worktrees-panel {
+        max-height: 218px; overflow: auto; flex: 0 0 auto;
+        padding: 0 16px; background: var(--dsw-alias-bg-layer-1);
+        border-bottom: 1px solid var(--dsw-alias-border-l1);
       }
-      .gg-detail-head { padding: 16px 18px 14px; border-bottom: 1px solid var(--dsw-alias-border-l1); flex: none; }
-      .gg-detail-kicker { margin-bottom: 5px; font-size: 10.5px; font-weight: 650; letter-spacing: 0.07em; text-transform: uppercase; color: var(--dsw-alias-label-secondary); }
-      .gg-detail-title-row { display: flex; align-items: flex-start; gap: 8px; }
+      .gg-worktree-item {
+        width: 100%; min-height: 52px; padding: 6px 8px; border: 0;
+        display: flex; align-items: center; gap: 10px; text-align: left;
+        color: inherit; background: transparent; font: inherit; cursor: pointer;
+      }
+      .gg-worktree-item + .gg-worktree-item { border-top: 1px solid var(--dsw-alias-border-l1); }
+      .gg-worktree-item:hover:not(:disabled), .gg-worktree-item:active:not(:disabled) { background: var(--dsw-alias-bg-layer-2); }
+      .gg-worktree-item:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }
+      .gg-worktree-item:disabled { cursor: default; }
+      .gg-worktree-item-name { min-width: 0; flex: 1; display: grid; gap: 3px; }
+      .gg-worktree-item-name > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .gg-worktree-item-path, .gg-worktree-item-state { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+      .gg-worktree-item-state { text-align: right; }
+      .gg-inline-detail {
+        display: grid; grid-template-columns: var(--gg-lane-width, 60px) minmax(0, 1fr);
+        border-bottom: 1px solid var(--dsw-alias-border-l1);
+        background: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, var(--dsw-alias-bg-base));
+        position: relative; flex: none;
+      }
+      .gg-inline-lanes { position: relative; min-height: 100%; }
+      .gg-inline-lane-line {
+        position: absolute; top: 0; bottom: 0; width: 2.4px; transform: translateX(-1.2px);
+        border-radius: 2px;
+      }
+      .gg-inline-lane-line.gg-inline-lane-dashed {
+        width: 1.8px;
+        background-image: repeating-linear-gradient(
+          to bottom,
+          var(--gg-working-edge, var(--dsw-alias-state-warn-primary)) 0,
+          var(--gg-working-edge, var(--dsw-alias-state-warn-primary)) 3px,
+          transparent 3px,
+          transparent 6px
+        );
+        transform: translateX(-0.8px);
+      }
+      .gg-inline-content { min-width: 0; padding: 12px 14px 16px 22px; }
+      .gg-inline-grid {
+        display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        gap: 26px; align-items: start;
+      }
+      .gg-diff-layout {
+        display: grid; grid-template-columns: minmax(170px, 230px) minmax(0, 1fr);
+        gap: 12px; align-items: start; min-width: 0;
+      }
+      .gg-diff-files-col { min-width: 0; }
+      .gg-diff-main {
+        min-width: 0; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px;
+        overflow: hidden; background: var(--dsw-alias-bg-base);
+      }
+      .gg-diff-main .gg-diff-head {
+        display: flex; align-items: center; gap: 6px; padding: 5px 8px;
+        border-bottom: 1px solid var(--dsw-alias-border-l1);
+        color: var(--dsw-alias-label-secondary); font-size: 10.5px;
+      }
+      .gg-diff-close {
+        margin-left: auto; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px;
+        background: transparent; color: var(--dsw-alias-label-secondary);
+        display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none;
+      }
+      .gg-diff-close:hover {
+        background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+        color: var(--dsw-alias-label-primary);
+      }
+      .gg-diff-close:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+      .gg-inline-meta, .gg-inline-files { min-width: 0; }
+      .gg-inline-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+      .gg-inline-block { min-width: 0; }
+      .gg-inline-center { min-height: 110px; padding: 18px; }
+      .gg-inline-detail .gg-body-text { margin-top: 9px; padding: 8px 10px; background: var(--dsw-alias-bg-base); }
+      .gg-inline-detail .gg-empty-detail { padding: 16px; }
+      .gg-inline-oid { word-break: break-all; }
       .gg-detail-title { flex: 1; min-width: 0; font-size: 15px; font-weight: 650; line-height: 1.4; letter-spacing: -0.01em; word-break: break-word; }
       .gg-detail-sub { display: flex; align-items: center; gap: 7px; margin-top: 7px; color: var(--dsw-alias-label-secondary); font-size: 11.5px; flex-wrap: wrap; }
-      .gg-detail-body { overflow: auto; min-height: 0; flex: 1; padding: 14px 18px 26px; }
       .gg-meta-grid { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 7px 10px; font-size: 12px; }
+      .gg-inline-meta-grid { grid-template-columns: 72px minmax(0, 1fr); gap: 3px 10px; }
       .gg-meta-label { color: var(--dsw-alias-label-secondary); }
       .gg-meta-value { min-width: 0; overflow-wrap: anywhere; }
       .gg-meta-value.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; }
+      .gg-parent-link {
+        color: var(--dsw-alias-brand-primary); cursor: pointer; margin-right: 8px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px;
+      }
+      .gg-parent-link:hover { text-decoration: underline; }
+      .gg-parent-link:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; border-radius: 3px; }
       .gg-body-text {
         white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0 0; padding: 10px 12px;
         border-radius: 9px; background: var(--dsw-alias-bg-base); border: 1px solid var(--dsw-alias-border-l1);
-        font: inherit; font-size: 12px; line-height: 1.55; color: var(--dsw-alias-label-primary); max-height: 180px; overflow: auto;
+        font: inherit; font-size: 12px; line-height: 1.36; color: var(--dsw-alias-label-primary); max-height: 180px; overflow: auto;
       }
       .gg-section { margin-top: 16px; }
       .gg-section-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
       .gg-section-title { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dsw-alias-label-secondary); flex: 1; }
       .gg-count-badge { font-size: 10px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2); border-radius: 9px; padding: 0 6px; line-height: 16px; }
-      .gg-action-grid { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
-      .gg-action {
-        display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px;
-        border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-1);
-        color: var(--dsw-alias-label-primary); cursor: pointer; font: inherit; font-size: 11.5px; appearance: none;
-      }
-      .gg-action:hover { background: var(--dsw-alias-bg-layer-2); border-color: var(--dsw-alias-border-l2); }
-      .gg-action.danger { color: var(--dsw-alias-state-error-primary); }
-      .gg-action.danger:hover { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent); }
-      .gg-action:disabled { opacity: 0.45; cursor: default; }
       .gg-file-list { border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; overflow: hidden; }
       .gg-file-row {
         display: flex; align-items: center; gap: 7px; width: 100%; min-height: 28px; padding: 3px 8px;
@@ -1222,7 +1576,7 @@ window.__ModuleLoader__.load({
         background: transparent; color: var(--dsw-alias-label-primary); cursor: pointer; text-align: left; font: inherit; font-size: 11px;
       }
       .gg-file-row:last-child { border-bottom: 0; }
-      .gg-file-row:hover { background: var(--dsw-alias-bg-layer-2); }
+      .gg-file-row:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, var(--dsw-alias-bg-base)); }
       .gg-file-row[data-active="true"] { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent); }
       .gg-file-status {
         width: 16px; height: 16px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center;
@@ -1233,6 +1587,14 @@ window.__ModuleLoader__.load({
       .gg-file-status[data-kind="R"], .gg-file-status[data-kind="C"] { color: var(--dsw-alias-state-warn-primary); }
       .gg-file-status[data-kind="U"] { color: var(--dsw-alias-state-error-primary); }
       .gg-file-status[data-kind="?"] { color: var(--dsw-alias-state-warn-primary); }
+      .gg-file-main { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+      .gg-file-main .gg-file-path { flex: 0 1 auto; }
+      .gg-file-stats {
+        flex: none; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 10px; color: var(--dsw-alias-label-secondary);
+      }
+      .gg-file-add { color: var(--dsw-alias-state-success-primary); }
+      .gg-file-del { color: var(--dsw-alias-state-error-primary); }
       .gg-file-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; }
       .gg-file-original { color: var(--dsw-alias-label-secondary); font-size: 10px; }
       .gg-diff-wrap { margin-top: 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; overflow: hidden; background: var(--dsw-alias-bg-base); }
@@ -1246,6 +1608,32 @@ window.__ModuleLoader__.load({
       .gg-diff-line.hunk { color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent); }
       .gg-diff-num { width: 34px; flex: none; text-align: right; padding-right: 7px; color: var(--dsw-alias-label-secondary); opacity: 0.65; user-select: none; }
       .gg-diff-code { flex: 1; padding-left: 6px; white-space: pre; }
+      .gg-split-diff { max-height: 560px; overflow: auto; font-size: 10.5px; line-height: 1.5; }
+      .gg-split-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-width: 0; }
+      .gg-split-row.gg-split-meta, .gg-split-row.gg-split-hunk {
+        display: block; padding: 1px 8px; white-space: pre; overflow: hidden; text-overflow: ellipsis;
+      }
+      .gg-split-row.gg-split-meta {
+        color: var(--dsw-alias-label-secondary);
+        background: color-mix(in srgb, var(--dsw-alias-label-primary) 2%, transparent);
+      }
+      .gg-split-row.gg-split-hunk {
+        color: var(--dsw-alias-brand-primary);
+        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent);
+      }
+      .gg-split-side {
+        display: flex; min-width: 0; overflow: hidden;
+        border-right: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1) 70%, transparent);
+      }
+      .gg-split-side.gg-split-new-side { border-right: 0; }
+      .gg-split-side.gg-split-del { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 13%, transparent); }
+      .gg-split-side.gg-split-add { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 13%, transparent); }
+      .gg-split-side.gg-split-empty { background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, transparent); }
+      .gg-split-num {
+        width: 30px; flex: none; text-align: right; padding-right: 6px;
+        color: var(--dsw-alias-label-secondary); opacity: 0.65; user-select: none;
+      }
+      .gg-split-code { flex: 1; min-width: 0; padding-left: 6px; white-space: pre; overflow: hidden; text-overflow: clip; }
       .gg-empty-detail { padding: 30px 18px; text-align: center; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.6; }
       .gg-empty-icon { width: 42px; height: 42px; border-radius: 50%; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); }
       .gg-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; padding: 30px; text-align: center; color: var(--dsw-alias-label-secondary); font-size: 12px; }
@@ -1253,13 +1641,6 @@ window.__ModuleLoader__.load({
       .gg-center strong { color: var(--dsw-alias-label-primary); font-size: 14px; font-weight: 650; }
       .gg-spinner { width: 18px; height: 18px; border: 2px solid var(--dsw-alias-border-l2); border-top-color: var(--dsw-alias-brand-primary); border-radius: 50%; animation: gg-spin 0.8s linear infinite; }
       @keyframes gg-spin { to { transform: rotate(360deg); } }
-      .gg-footer {
-        display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 4px 12px; flex: none;
-        border-top: 1px solid var(--dsw-alias-border-l1); color: var(--dsw-alias-label-secondary); font-size: 10.5px;
-        background: var(--dsw-alias-bg-base);
-      }
-      .gg-footer .gg-grow { flex: 1; }
-      .gg-footer code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; }
       .gg-load-more { display: flex; justify-content: center; padding: 12px; }
       .gg-menu-backdrop { position: fixed; inset: 0; z-index: 1100; background: transparent; }
       .gg-menu {
@@ -1272,7 +1653,7 @@ window.__ModuleLoader__.load({
         border: 0; border-radius: 6px; background: transparent; color: var(--dsw-alias-label-primary);
         cursor: pointer; text-align: left; font: inherit; font-size: 12px;
       }
-      .gg-menu-item:hover { background: var(--dsw-alias-bg-layer-2); }
+      .gg-menu-item:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 9%, var(--dsw-alias-bg-overlay)); }
       .gg-menu-item:disabled { opacity: 0.45; cursor: default; background: transparent; }
       .gg-menu-item.danger { color: var(--dsw-alias-state-error-primary); }
       .gg-menu-item .gg-menu-label { flex: 1; min-width: 0; }
@@ -1312,33 +1693,30 @@ window.__ModuleLoader__.load({
       .gg-btn:hover { background: var(--dsw-alias-bg-layer-2); }
       .gg-btn.primary { background: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); color: #fff; }
       .gg-btn.primary:hover { filter: brightness(1.06); }
+      .gg-btn.primary.gg-scm-commit-button {
+        background: #297aa0; border-color: #297aa0; color: #fff;
+      }
+      .gg-btn.primary.gg-scm-commit-button:hover:not(:disabled) {
+        background: #2f86ad; border-color: #2f86ad; filter: none;
+      }
       .gg-btn.danger { background: var(--dsw-alias-state-error-primary); border-color: var(--dsw-alias-state-error-primary); color: #fff; }
       .gg-btn:disabled { opacity: 0.5; cursor: default; }
       .gg-check-line { display: flex; align-items: flex-start; gap: 7px; font-size: 11.5px; color: var(--dsw-alias-label-secondary); margin: 9px 0; line-height: 1.45; }
       .gg-check-line input { margin: 2px 0 0; }
       .gg-settings-panel {
-        position: absolute; top: 104px; right: 54px; z-index: 20; width: 230px; padding: 8px;
+        position: absolute; top: 106px; right: 14px; z-index: 20; width: 230px; padding: 8px;
         background: var(--dsw-alias-bg-overlay); border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px;
         box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
       }
       .gg-setting-row { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 5px; font-size: 12px; cursor: pointer; border-radius: 6px; }
-      .gg-setting-row:hover { background: var(--dsw-alias-bg-layer-2); }
+      .gg-setting-row:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent); }
       .gg-setting-row input { margin: 0; }
       .gg-setting-row span { flex: 1; }
-      .gg-ref-filter {
-        display: flex; align-items: center; gap: 5px; padding: 5px 8px; margin: 4px 6px;
-        background: var(--dsw-alias-bg-layer-2); border-radius: 7px; font-size: 11px; color: var(--dsw-alias-label-secondary);
-      }
-      .gg-ref-filter .gg-ref-name { color: var(--dsw-alias-label-primary); }
-      .gg-ref-filter button { border: 0; background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; padding: 0; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; border-radius: 4px; }
-      .gg-ref-filter button:hover { background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); }
       .gg-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
       .gg-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .gg-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
       @media (max-width: 1180px) {
-        .gg-refs { width: 210px; }
         .gg-scm { width: 260px; }
-        .gg-detail { width: 360px; }
         .gg-meta-author { max-width: 110px; }
         .gg-row-author, .gg-col-author { display: none; }
         .gg-list-head, .gg-row { grid-template-columns: var(--gg-lane-width) minmax(0, 1fr) 108px minmax(72px, 80px); }
@@ -1346,24 +1724,33 @@ window.__ModuleLoader__.load({
       @media (max-width: 920px) {
         .gg-backdrop { padding: 0; }
         .gg-dialog { width: 100vw; height: 100vh; max-width: none; max-height: none; border-radius: 0; border: 0; }
-        .gg-refs { width: 195px; }
         .gg-scm { width: 230px; }
-        .gg-detail { width: 345px; }
+        .gg-inline-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+        .gg-diff-layout { grid-template-columns: minmax(0, 1fr); }
         .gg-row-date, .gg-col-date { display: none; }
         .gg-list-head, .gg-row { grid-template-columns: var(--gg-lane-width) minmax(0, 1fr) minmax(72px, 80px); }
       }
       @media (max-width: 760px) {
         .gg-scm { width: 200px; }
-        .gg-detail { width: 305px; }
-        .gg-toolbar { gap: 4px; }
-        .gg-search { flex-basis: 160px; }
+        .gg-toolbar { gap: 6px; padding: 7px 10px; }
+        .gg-select { min-width: 120px; max-width: 170px; }
+        .gg-search { flex-basis: 140px; min-width: 120px; }
         .gg-tool-label { display: none; }
       }
-      @media (prefers-reduced-motion: reduce) { .gg-spinner { animation: none; } }
+      @media (max-width: 560px) {
+        .gg-header { flex-wrap: wrap; gap: 6px 8px; padding: 8px 12px; }
+        .gg-header > :is(.gg-title-icon, .gg-title-block, .gg-icon-button) { order: -1; }
+        .gg-title-block { flex: 1 1 calc(100% - 74px); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .gg-spinner { animation: none; }
+        .gg-ref-chip[data-current="true"]::after { animation: none; }
+      }
     `
 
     function ToolButton({
       icon, label, onClick, disabled = false, active = false, primary = false, danger = false, children,
+      buttonRef, expanded, controls,
     }) {
       return h('button', {
         type: 'button',
@@ -1371,33 +1758,43 @@ window.__ModuleLoader__.load({
         'data-active': active ? 'true' : undefined,
         title: label,
         'aria-label': label,
+        'aria-expanded': expanded,
+        'aria-controls': controls,
+        ref: buttonRef,
         disabled,
         onClick,
       }, icon === undefined ? null : h(Icon, { name: icon, size: 15 }), children)
     }
 
-    function RefChips({ refs, max = 4, onRefClick }) {
+    function RefChips({ refs, max = 4, onRefClick, color }) {
       if (!refs || refs.length === 0) return null
       const visible = refs.slice(0, max)
       return h('span', { className: 'gg-ref-chips' },
-        visible.map((ref, index) => h('span', {
-          key: `${ref.type}:${ref.name}:${index}`,
-          className: 'gg-ref-chip',
-          'data-type': ref.type,
-          title: ref.name,
-          onClick: onRefClick === undefined ? undefined : (event) => {
-            event.stopPropagation()
-            onRefClick(ref)
+        visible.map((ref, index) => {
+          const label = ref.displayName ?? ref.name
+          const chipColor = color ?? refColor(ref)
+          return h('span', {
+            key: `${ref.type}:${ref.name}:${index}`,
+            className: 'gg-ref-chip',
+            'data-type': ref.type,
+            'data-current': ref.current === true ? 'true' : undefined,
+            title: ref.full ?? label,
+            onClick: onRefClick === undefined ? undefined : (event) => {
+              event.stopPropagation()
+              onRefClick(ref)
+            },
+            style: {
+              '--gg-ref-color': chipColor,
+              ...(onRefClick === undefined ? {} : { cursor: 'pointer' }),
+            },
           },
-          style: {
-            '--gg-ref-color': refColor(ref),
-            ...(onRefClick === undefined ? {} : { cursor: 'pointer' }),
-          },
-        }, ref.name)),
+          h(RefIcon, { kind: ref.type === 'tag' ? 'tagLine' : 'branch' }),
+          h('span', { className: 'gg-ref-label' }, label))
+        }),
         refs.length > max ? h('span', {
           className: 'gg-ref-chip',
           'data-type': 'other',
-          title: refs.slice(max).map((ref) => ref.name).join(', '),
+          title: refs.slice(max).map((ref) => ref.displayName ?? ref.name).join(', '),
         }, `+${refs.length - max}`) : null,
       )
     }
@@ -1409,21 +1806,63 @@ window.__ModuleLoader__.load({
      */
     function resolveDecoration(ref, knownRefs) {
       if (ref.type === 'head') {
-        if (ref.name === 'HEAD') return { name: 'HEAD', type: 'head', full: 'HEAD' }
+        if (ref.name === 'HEAD') return { name: 'HEAD', displayName: 'HEAD', type: 'head', full: 'HEAD' }
         const local = knownRefs.find((item) => item.type === 'local' && (item.shortName === ref.name || item.name === ref.name))
         return local === undefined
-          ? { name: ref.name, type: 'local', full: `refs/heads/${ref.name}` }
-          : { name: ref.name, type: 'local', full: local.full }
+          ? { name: ref.name, displayName: ref.name, type: 'local', full: `refs/heads/${ref.name}` }
+          : { name: local.shortName || ref.name, displayName: local.shortName || ref.name, type: 'local', full: local.full, oid: local.oid, shortName: local.shortName, current: local.current === true }
       }
       if (ref.type === 'tag') {
         const tag = knownRefs.find((item) => item.type === 'tag' && (item.shortName === ref.name || item.name === ref.name))
-        return { name: ref.name, type: 'tag', full: tag?.full ?? `refs/tags/${ref.name}` }
+        return {
+          name: ref.name,
+          displayName: tag?.shortName ?? ref.name,
+          type: 'tag',
+          full: tag?.full ?? `refs/tags/${ref.name}`,
+          oid: tag?.oid,
+          shortName: tag?.shortName,
+        }
       }
       const local = knownRefs.find((item) => item.type === 'local' && (item.shortName === ref.name || item.name === ref.name))
-      if (local !== undefined) return { name: ref.name, type: 'local', full: local.full }
+      if (local !== undefined) {
+        return {
+          name: local.shortName || ref.name,
+          displayName: local.shortName || ref.name,
+          type: 'local',
+          full: local.full,
+          oid: local.oid,
+          shortName: local.shortName,
+          current: local.current === true,
+        }
+      }
       const remote = knownRefs.find((item) => item.type === 'remote' && (item.shortName === ref.name || item.name === ref.name))
-      if (remote !== undefined) return { name: ref.name, type: 'remote', full: remote.full }
-      return { name: ref.name, type: 'ref', full: null }
+      if (remote !== undefined) {
+        return {
+          name: remote.shortName || ref.name,
+          displayName: displayRefName(remote, knownRefs),
+          type: 'remote',
+          full: remote.full,
+          oid: remote.oid,
+          shortName: remote.shortName,
+        }
+      }
+      // `refs/remotes/<remote>/HEAD` is skipped from the overview ref list,
+      // but still shows up in `%D`; recognise it by its remote prefix so the
+      // remote-branch visibility toggle covers it too.
+      const rawName = String(ref.name ?? '')
+      const slash = rawName.indexOf('/')
+      if (slash > 0) {
+        const prefix = rawName.slice(0, slash)
+        const isRemotePrefix = knownRefs.some((item) => {
+          if (item.type !== 'remote') return false
+          const remoteName = String(item.shortName ?? item.name ?? '')
+          return remoteName.startsWith(`${prefix}/`)
+        })
+        if (isRemotePrefix) {
+          return { name: rawName, displayName: rawName, type: 'remote', full: `refs/remotes/${rawName}` }
+        }
+      }
+      return { name: ref.name, displayName: ref.name, type: 'ref', full: null }
     }
 
     function resolveDecorations(refs, knownRefs) {
@@ -1741,7 +2180,137 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'gg-diff' }, nodes)
     }
 
-    function FileList({ files, active, onSelect, t, working = false }) {
+    /**
+     * Turn a unified diff into side-by-side rows. Consecutive removed and
+     * added lines in a hunk are paired so old and new text line up on the
+     * left and right halves.
+     */
+    function parseSplitDiff(text) {
+      const rows = []
+      if (typeof text !== 'string' || text === '') return rows
+      const lines = text.split('\n')
+      const limit = 4000
+      let oldLine = 0
+      let newLine = 0
+      let inHunk = false
+      let pendingDel = []
+      let pendingAdd = []
+      const flush = () => {
+        if (pendingDel.length === 0 && pendingAdd.length === 0) return
+        const count = Math.max(pendingDel.length, pendingAdd.length)
+        for (let index = 0; index < count; index += 1) {
+          rows.push({ kind: 'change', old: pendingDel[index] ?? null, new: pendingAdd[index] ?? null })
+        }
+        pendingDel = []
+        pendingAdd = []
+      }
+      const startHunk = (line) => {
+        const match = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line)
+        if (match !== null) {
+          oldLine = Number(match[1])
+          newLine = Number(match[2])
+        }
+        flush()
+        inHunk = true
+        rows.push({ kind: 'hunk', text: line })
+      }
+
+      const end = Math.min(lines.length, limit)
+      for (let index = 0; index < end; index += 1) {
+        let line = lines[index]
+        if (line.endsWith('\r')) line = line.slice(0, -1)
+        if (line.startsWith('diff --git ')) {
+          flush()
+          inHunk = false
+          rows.push({ kind: 'meta', text: line })
+          continue
+        }
+        if (!inHunk) {
+          if (line.startsWith('@@')) startHunk(line)
+          else if (line !== '') rows.push({ kind: 'meta', text: line })
+          continue
+        }
+        if (line.startsWith('@@')) {
+          startHunk(line)
+          continue
+        }
+        if (line.startsWith('+')) {
+          pendingAdd.push({ number: newLine, text: line.slice(1), kind: 'add' })
+          newLine += 1
+          continue
+        }
+        if (line.startsWith('-')) {
+          pendingDel.push({ number: oldLine, text: line.slice(1), kind: 'del' })
+          oldLine += 1
+          continue
+        }
+        if (line.startsWith(' ')) {
+          flush()
+          rows.push({
+            kind: 'context',
+            old: { number: oldLine, text: line.slice(1), kind: 'ctx' },
+            new: { number: newLine, text: line.slice(1), kind: 'ctx' },
+          })
+          oldLine += 1
+          newLine += 1
+          continue
+        }
+        if (line.startsWith('\\')) {
+          flush()
+          rows.push({ kind: 'meta', text: line })
+          continue
+        }
+        if (line !== '') {
+          flush()
+          rows.push({ kind: 'meta', text: line })
+        }
+      }
+      flush()
+      if (lines.length > end) rows.push({ kind: 'truncated' })
+      return rows
+    }
+
+    function SplitDiffLines({ text, t }) {
+      if (!text || text.trim() === '') {
+        return h('div', { className: 'gg-empty-detail' }, t('diffEmpty'))
+      }
+      const rows = parseSplitDiff(text)
+      if (rows.length === 0) {
+        return h('div', { className: 'gg-empty-detail' }, t('diffEmpty'))
+      }
+      const renderSide = (cell, kind) => h('div', {
+        className: classNames(
+          'gg-split-side',
+          kind === 'new' && 'gg-split-new-side',
+          cell === null ? 'gg-split-empty' : null,
+          cell?.kind === 'del' ? 'gg-split-del' : null,
+          cell?.kind === 'add' ? 'gg-split-add' : null,
+        ),
+      },
+      h('span', { className: 'gg-split-num' }, cell === null ? '' : cell.number),
+      h('span', { className: 'gg-split-code' }, cell === null ? '' : cell.text))
+
+      return h('div', { className: 'gg-diff gg-split-diff' },
+        rows.map((row, index) => {
+          if (row.kind === 'meta') {
+            return h('div', { key: index, className: 'gg-split-row gg-split-meta' },
+              h('span', { className: 'gg-split-code' }, row.text))
+          }
+          if (row.kind === 'hunk') {
+            return h('div', { key: index, className: 'gg-split-row gg-split-hunk' },
+              h('span', { className: 'gg-split-code' }, row.text))
+          }
+          if (row.kind === 'truncated') {
+            return h('div', { key: index, className: 'gg-split-row gg-split-meta' },
+              h('span', { className: 'gg-split-code' }, t('diffTruncated')))
+          }
+          return h('div', { key: index, className: 'gg-split-row' },
+            renderSide(row.old, 'old'),
+            renderSide(row.new, 'new'))
+        }))
+    }
+
+    function FileList({ files, active, onSelect, t, working = false, stats }) {
       if (files.length === 0) {
         return h('div', { className: 'gg-empty-detail', style: { padding: '14px' } }, t('noFiles'))
       }
@@ -1749,6 +2318,7 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'gg-file-list' }, files.map((file, index) => {
         const path = file.path
         const status = working ? file.xy : file.status
+        const stat = stats?.[path]
         const rowProps = {
           key: `${path}:${index}`,
           className: 'gg-file-row',
@@ -1763,7 +2333,13 @@ window.__ModuleLoader__.load({
         }
         return h(interactive ? 'button' : 'div', rowProps,
         h('span', { className: 'gg-file-status', 'data-kind': fileKind(status) }, fileKind(status) === 'M' ? 'M' : fileKind(status)),
-        h('span', { className: 'gg-file-path' }, path),
+        h('span', { className: 'gg-file-main' },
+          h('span', { className: 'gg-file-path' }, path),
+          stat !== undefined && stat !== null
+            ? h('span', { className: 'gg-file-stats' },
+              '(', h('span', { className: 'gg-file-add' }, `+${stat.additions ?? 0}`),
+              ' | ', h('span', { className: 'gg-file-del' }, `-${stat.deletions ?? 0}`), ')')
+            : null),
         file.originalPath ? h('span', { className: 'gg-file-original' }, `← ${file.originalPath}`) : null,
         working ? h('span', { className: 'gg-file-original' }, workingKind(file, t)) : null)
       }))
@@ -1776,174 +2352,166 @@ window.__ModuleLoader__.load({
     }
 
     function DetailPane({
-      status, selected, detail, detailLoading, working, workingLoading, diff, diffLoading, activeFile,
-      compare, compareData, compareLoading, compareError, busy, onSelectFile, onCopy, onSelectCommit, onCloseDetail,
-      onCheckoutCommit, onCreateBranch, onTag, onMerge, onRebase, onCherryPick, onRevert, onReset,
-      onCompare, onCloseCompare,
+      status, worktree, refColor, detail, detailLoading, working, workingLoading, workingError, diff, diffLoading, activeFile,
+      compare, compareData, compareLoading, compareError, fileStats, workingLinkLanes = [],
+      onSelectFile, onSelectCommit, onCloseDiff, onCloseCompare, laneRow, lanesBefore, onContextMenu,
     }) {
       const t = useLocale()
 
+      const panel = (content) => h('div', {
+        className: 'gg-inline-detail',
+        onContextMenu,
+      },
+      h('div', { className: 'gg-inline-lanes', 'aria-hidden': true },
+        Array.isArray(lanesBefore ?? laneRow?.after)
+          ? (lanesBefore ?? laneRow.after).map((oid, index) => oid === null || oid === undefined
+            ? null
+            : h('span', {
+              key: `lane-${index}`,
+              className: 'gg-inline-lane-line',
+              style: { left: `${20 + index * 16}px`, background: laneColor(index) },
+            }))
+          : null,
+        workingLinkLanes.map((lane) => h('span', {
+          key: `working-link-${lane}`,
+          className: 'gg-inline-lane-line gg-inline-lane-dashed',
+          style: { left: `${20 + lane * 16}px`, '--gg-working-edge': laneColor(lane) },
+        }))),
+      h('div', { className: 'gg-inline-content' }, content))
+
+      const fileSection = (files, options = {}) => h(Fragment, null,
+        h('div', { className: 'gg-section-head' },
+          h('div', { className: 'gg-section-title' }, t('changedFiles')),
+          h('span', { className: 'gg-count-badge' }, String(files.length)),
+          options.stat ? h('span', { className: 'gg-file-original' }, options.stat) : null),
+        h(FileList, {
+          files,
+          active: options.active ?? null,
+          onSelect: options.onSelect,
+          t,
+          working: options.working === true,
+          stats: fileStats,
+        }))
+
+      const diffSection = (fileLabel, text, loading, truncated, onClose) => h('div', { className: 'gg-diff-main' },
+        h('div', { className: 'gg-diff-head' },
+          h(Icon, { name: 'git', size: 13 }),
+          h('span', { className: 'gg-file-path' }, fileLabel),
+          truncated ? h('span', { className: 'gg-file-original' }, t('diffTruncated')) : null,
+          h('button', {
+            type: 'button',
+            className: 'gg-diff-close',
+            title: t('close'),
+            'aria-label': t('close'),
+            onClick: onClose,
+          }, h(Icon, { name: 'close', size: 14 }))),
+        loading
+          ? h('div', { className: 'gg-center gg-inline-center' }, h('div', { className: 'gg-spinner' }), t('loadingDiff'))
+          : h(SplitDiffLines, { text: text ?? '', t }))
+
       if (compare.length === 2) {
-        return h('aside', { className: 'gg-detail' },
-          h('div', { className: 'gg-detail-head' },
-            h('div', { className: 'gg-detail-title-row' },
-              h('div', { className: 'gg-detail-title' }, t('compareTitle', {
-                from: compare[0].slice(0, 8),
-                to: compare[1].slice(0, 8),
-              })),
-              h('button', { type: 'button', className: 'gg-icon-button', title: t('clearCompare'), onClick: onCloseCompare },
-                h(Icon, { name: 'close', size: 15 })))),
-          h('div', { className: 'gg-detail-body' },
-            compareLoading ? h('div', { className: 'gg-center' }, h('div', { className: 'gg-spinner' }), t('loadingDiff')) : null,
-            compareError != null && !compareLoading ? h('div', { className: 'gg-empty-detail' }, compareError) : null,
-            compareData === null && compareError == null && !compareLoading ? h('div', { className: 'gg-empty-detail' }, t('compareEmpty')) : null,
-            compareData === null ? null : h(Fragment, null,
-              h('div', { className: 'gg-section-head' },
-                h('div', { className: 'gg-section-title' }, t('changedFiles')),
-                h('span', { className: 'gg-count-badge' }, String(compareData.files.length))),
-              h(FileList, {
-                files: compareData.files,
-                active: null,
-                t,
-              }),
-              h('div', { className: 'gg-diff-wrap' },
-                h('div', { className: 'gg-diff-head' },
-                  h(Icon, { name: 'git', size: 13 }),
-                  h('span', { className: 'gg-file-path' }, `${compare[0].slice(0, 8)} → ${compare[1].slice(0, 8)}`)),
-                h(DiffLines, { text: compareData.text, t })))),
-        )
+        return panel(h(Fragment, null,
+          h('div', { className: 'gg-inline-head' },
+            h('div', { className: 'gg-detail-title' }, t('compareTitle', {
+              from: compare[0].slice(0, 8),
+              to: compare[1].slice(0, 8),
+            }))),
+          compareLoading ? h('div', { className: 'gg-center gg-inline-center' }, h('div', { className: 'gg-spinner' }), t('loadingDiff')) : null,
+          compareError != null && !compareLoading ? h('div', { className: 'gg-empty-detail' }, compareError) : null,
+          compareData === null && compareError == null && !compareLoading ? h('div', { className: 'gg-empty-detail' }, t('compareEmpty')) : null,
+          compareData === null ? null : h('div', { className: 'gg-diff-layout' },
+            h('div', { className: 'gg-diff-files-col' }, fileSection(compareData.files)),
+            diffSection(`${compare[0].slice(0, 8)} → ${compare[1].slice(0, 8)}`, compareData.text, false, compareData.truncated, onCloseCompare))))
       }
 
-      if (selected === 'WORKTREE') {
+      if (worktree !== undefined) {
         const files = working?.files ?? []
-        return h('aside', { className: 'gg-detail' },
-          h('div', { className: 'gg-detail-head' },
-            h('div', { className: 'gg-detail-title-row' },
-              h('div', { className: 'gg-detail-title' }, t('working')),
-              h('button', {
-                type: 'button',
-                className: 'gg-icon-button',
-                title: t('close'),
-                'aria-label': t('close'),
-                onClick: onCloseDetail,
-              }, h(Icon, { name: 'close', size: 15 }))),
-            h('div', { className: 'gg-detail-sub' },
-              h('span', null, status === null ? '' : t('workingCount', { count: status.counts.total })),
-              status !== null && status.operation.length > 0
-                ? h('span', { className: 'gg-ref-chip', 'data-type': 'tag', style: { '--gg-ref-color': '#b45309' } }, operationLabel(status.operation[0], t))
-                : null)),
-          h('div', { className: 'gg-detail-body' },
-            h('div', { className: 'gg-modal-body', style: { marginBottom: '10px' } }, t('workingHint')),
-            workingLoading ? h('div', { className: 'gg-center' }, h('div', { className: 'gg-spinner' }), t('loading')) : null,
-            !workingLoading && files.length === 0 ? h('div', { className: 'gg-empty-detail' }, t('workingClean')) : null,
-            files.length > 0 ? h(Fragment, null,
-              h('div', { className: 'gg-section-head' },
-                h('div', { className: 'gg-section-title' }, t('changedFiles')),
-                h('span', { className: 'gg-count-badge' }, String(files.length))),
-              h(FileList, {
-                files,
+        const header = h('div', { className: 'gg-inline-head' },
+          h('div', { className: 'gg-detail-title' }, worktree.branch || worktree.name || t('working')),
+          h('div', { className: 'gg-detail-sub' },
+            h('span', { title: worktree.path }, worktree.path),
+            h('span', null, t('workingCount', { count: worktree.counts.total })),
+            worktree.current && status !== null && status.operation.length > 0
+              ? h('span', { className: 'gg-ref-chip', 'data-type': 'tag', style: { '--gg-ref-color': '#b45309' } }, operationLabel(status.operation[0], t))
+              : null))
+        if (activeFile !== null) {
+          return panel(h(Fragment, null,
+            header,
+            h('div', { className: 'gg-diff-layout' },
+              h('div', { className: 'gg-diff-files-col' }, fileSection(files, {
                 active: activeFile,
                 onSelect: onSelectFile,
-                t,
                 working: true,
-              })) : null,
-            activeFile !== null ? h('div', { className: 'gg-diff-wrap' },
-              h('div', { className: 'gg-diff-head' },
-                h(Icon, { name: 'git', size: 13 }),
-                h('span', { className: 'gg-file-path' }, activeFile)),
-              diffLoading ? h('div', { className: 'gg-center' }, h('div', { className: 'gg-spinner' }), t('loadingDiff')) : h(DiffLines, { text: diff?.text ?? '', t })) : null,
-          ))
+              })),
+              diffSection(activeFile, diff?.text, diffLoading, diff?.truncated, onCloseDiff))))
+        }
+        return panel(h(Fragment, null,
+          header,
+          workingLoading ? h('div', { className: 'gg-center gg-inline-center' }, h('div', { className: 'gg-spinner' }), t('loading')) : null,
+          !workingLoading && workingError !== null ? h('div', { className: 'gg-empty-detail', role: 'status' }, workingError) : null,
+          !workingLoading && workingError === null && working !== null && files.length === 0 ? h('div', { className: 'gg-empty-detail' }, t('workingClean')) : null,
+          files.length > 0 ? h('div', { className: 'gg-inline-block' }, fileSection(files, {
+            onSelect: onSelectFile,
+            working: true,
+          })) : null))
       }
 
       if (detailLoading) {
-        return h('aside', { className: 'gg-detail' },
-          h('div', { className: 'gg-center' }, h('div', { className: 'gg-spinner' }), t('loading')))
+        return panel(h('div', { className: 'gg-center gg-inline-center' }, h('div', { className: 'gg-spinner' }), t('loading')))
       }
 
       if (detail === null) {
-        return h('aside', { className: 'gg-detail' },
-          h('div', { className: 'gg-empty-detail' },
-            h('div', { className: 'gg-empty-icon' }, h(Icon, { name: 'git', size: 21 })),
-            t('selectCommit')))
+        return panel(h('div', { className: 'gg-empty-detail' },
+          h('div', { className: 'gg-empty-icon' }, h(Icon, { name: 'git', size: 21 })),
+          t('selectCommit')))
       }
 
       const files = detail.files ?? []
-      return h('aside', { className: 'gg-detail' },
-        h('div', { className: 'gg-detail-head' },
-          h('div', { className: 'gg-detail-kicker' }, t('commitDetails')),
-          h('div', { className: 'gg-detail-title-row' },
-            h('div', { className: 'gg-detail-title' }, detail.subject || detail.short),
-            h('button', {
-              type: 'button',
-              className: 'gg-icon-button',
-              title: t('copyHash'),
-              onClick: () => onCopy(detail.oid),
-            }, h(Icon, { name: 'copy', size: 15 })),
-            h('button', {
-              type: 'button',
-              className: 'gg-icon-button',
-              title: t('close'),
-              'aria-label': t('close'),
-              onClick: onCloseDetail,
-            }, h(Icon, { name: 'close', size: 15 }))),
-          h('div', { className: 'gg-detail-sub' },
-            h('span', { className: 'gg-hash' }, detail.short),
-            detail.refs.length > 0 ? h(RefChips, { refs: detail.refs, max: 3 }) : null,
-            detail.parents.length > 1 ? h('span', { className: 'gg-ref-chip', 'data-type': 'tag', style: { '--gg-ref-color': '#b45309' } }, 'merge') : null)),
-        h('div', { className: 'gg-detail-body' },
-          h('div', { className: 'gg-meta-grid' },
+      const message = (detail.body ?? '').trim() || detail.subject || ''
+      if (activeFile !== null) {
+        return panel(h('div', { className: 'gg-diff-layout' },
+          h('div', { className: 'gg-diff-files-col' }, fileSection(files, {
+            active: activeFile,
+            onSelect: onSelectFile,
+            stat: detail.stat,
+          })),
+          diffSection(activeFile, diff?.text, diffLoading, diff?.truncated, onCloseDiff)))
+      }
+      const parents = detail.parents.length === 0
+        ? '—'
+        : detail.parents.map((parent) => h('span', {
+          key: parent,
+          className: 'gg-parent-link',
+          role: 'link',
+          tabIndex: 0,
+          title: parent,
+          onClick: () => onSelectCommit(parent),
+          onKeyDown: (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              onSelectCommit(parent)
+            }
+          },
+        }, parent.slice(0, 8)))
+
+      return panel(h('div', { className: 'gg-inline-grid' },
+        h('div', { className: 'gg-inline-meta' },
+          h('div', { className: 'gg-meta-grid gg-inline-meta-grid' },
+            h(DetailMeta, { label: t('commit') }, h('span', { className: 'gg-mono gg-inline-oid' }, detail.oid)),
+            h(DetailMeta, { label: t('parents') }, parents),
             h(DetailMeta, { label: t('author') }, `${detail.authorName}${detail.authorEmail ? ` <${detail.authorEmail}>` : ''}`),
-            h(DetailMeta, { label: t('authorTime') }, formatDate(detail.authorTime, false)),
             h(DetailMeta, { label: t('committer') }, `${detail.committerName}${detail.committerEmail ? ` <${detail.committerEmail}>` : ''}`),
-            h(DetailMeta, { label: t('commitTime') }, formatDate(detail.committerTime, false)),
-            h(DetailMeta, { label: t('parents') }, detail.parents.length === 0 ? '—' : detail.parents.map((parent, index) => h('button', {
-              key: parent,
-              type: 'button',
-              className: 'gg-action',
-              style: { height: '21px', padding: '0 5px', marginRight: '4px', fontSize: '10px' },
-              onClick: () => onSelectCommit(parent),
-            }, parent.slice(0, 8)))),
+            h(DetailMeta, { label: t('date') }, formatDate(detail.committerTime, false)),
             detail.refs.length > 0 ? h(DetailMeta, {
               label: t('refs'),
             }, h(RefChips, {
               refs: detail.refs,
               max: 6,
+              color: refColor,
             })) : null),
-          detail.body && detail.body.trim() !== detail.subject ? h('pre', { className: 'gg-body-text' }, detail.body.trim()) : null,
-          h('div', { className: 'gg-action-grid' },
-            h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onCheckoutCommit(detail) },
-              h(Icon, { name: 'branch', size: 13 }), t('checkout')),
-            h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onCreateBranch(detail) },
-              h(Icon, { name: 'branchPlus', size: 13 }), t('newBranch')),
-            h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onTag(detail) },
-              h(Icon, { name: 'tag', size: 13 }), t('tag')),
-            h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onMerge(detail) },
-              h(Icon, { name: 'merge', size: 13 }), t('merge')),
-            h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onRebase(detail) },
-              h(Icon, { name: 'rebase', size: 13 }), t('rebase')),
-            h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onCherryPick(detail) },
-              h(Icon, { name: 'cherryPick', size: 13 }), t('cherryPick')),
-            h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onRevert(detail) },
-              h(Icon, { name: 'revert', size: 13 }), t('revert')),
-            h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: (event) => onReset(detail, event) },
-              h(Icon, { name: 'alert', size: 13 }), t('reset')),
-            h('button', { type: 'button', className: 'gg-action', disabled: busy, onClick: () => onCompare(detail) },
-              h(Icon, { name: 'diff', size: 13 }), t('compare')),
-          ),
-          h('div', { className: 'gg-section' },
-            h('div', { className: 'gg-section-head' },
-              h('div', { className: 'gg-section-title' }, t('changedFiles')),
-              h('span', { className: 'gg-count-badge' }, String(files.length)),
-              detail.stat ? h('span', { className: 'gg-file-original' }, detail.stat) : null),
-            h(FileList, { files, active: activeFile, onSelect: onSelectFile, t }),
-            activeFile !== null ? h('div', { className: 'gg-diff-wrap' },
-              h('div', { className: 'gg-diff-head' },
-                h(Icon, { name: 'git', size: 13 }),
-                h('span', { className: 'gg-file-path' }, activeFile),
-                diff?.truncated ? h('span', { className: 'gg-file-original' }, t('diffTruncated')) : null),
-              diffLoading ? h('div', { className: 'gg-center' }, h('div', { className: 'gg-spinner' }), t('loadingDiff')) : h(DiffLines, { text: diff?.text ?? '', t })) : null,
-          )),
-      )
+          message !== '' ? h('pre', { className: 'gg-body-text' }, message) : null),
+        h('div', { className: 'gg-inline-files' },
+          fileSection(files, { active: activeFile, onSelect: onSelectFile, stat: detail.stat }))))
     }
 
     function operationLabel(marker, t) {
@@ -1975,28 +2543,64 @@ window.__ModuleLoader__.load({
     /** Left-hand Source Control column: commit box + staged / unstaged groups. */
     function ScmColumn({ status, working, workingLoading, message, onMessage, onCommit,
       onStage, onUnstage, onStageAll, onUnstageAll, onDiscard, onSelectFile,
-      selectedFile, busy, t }) {
+      selectedFile, busy, t, collapsed, onToggleCollapsed }) {
+      const [collapsedGroups, setCollapsedGroups] = useState({ staged: false, unstaged: false })
+      const messageRef = useRef(null)
+      useEffect(() => {
+        const field = messageRef.current
+        if (field === null) return
+        field.style.height = 'auto'
+        const border = field.offsetHeight - field.clientHeight
+        const neededHeight = field.scrollHeight + border
+        const maxHeight = 160
+        const nextHeight = Math.min(Math.max(neededHeight, 34), maxHeight)
+        field.style.height = `${nextHeight}px`
+        field.style.overflowY = neededHeight > maxHeight ? 'auto' : 'hidden'
+      }, [message, collapsed])
       const counts = status?.counts ?? { total: 0, staged: 0 }
       const files = working?.files ?? status?.files ?? []
       const staged = files.filter((file) => file.staged)
       const unstaged = files.filter((file) => !file.staged)
 
-      const renderGroup = (title, entries, kind) => h('section', { className: 'gg-scm-group' },
+      if (collapsed) {
+        return h('aside', { className: 'gg-scm gg-scm-collapsed' },
+          h('button', {
+            type: 'button',
+            className: 'gg-scm-toggle gg-scm-collapsed-toggle',
+            title: t('expandScm'),
+            'aria-label': t('expandScm'),
+            'aria-expanded': false,
+            onClick: onToggleCollapsed,
+          }, h(Icon, { name: 'chevron', size: 14, className: 'gg-scm-toggle-icon' })),
+          h('span', { className: 'gg-scm-collapsed-label' }, t('scm')))
+      }
+
+      const renderGroup = (title, entries, kind) => {
+        const isCollapsed = collapsedGroups[kind] === true
+        const toggle = () => setCollapsedGroups((current) => ({ ...current, [kind]: !current[kind] }))
+        return h('section', { className: 'gg-scm-group', 'data-collapsed': isCollapsed ? 'true' : undefined },
         h('div', { className: 'gg-scm-group-head' },
-          h(Icon, { name: 'chevron', size: 13 }),
+          h('button', {
+            type: 'button',
+            className: 'gg-scm-group-toggle',
+            'aria-expanded': !isCollapsed,
+            title: isCollapsed ? t('expand') : t('collapse'),
+            onClick: toggle,
+          },
+          h(Icon, { name: 'chevron', size: 13, className: 'gg-scm-chevron' }),
           h('span', { className: 'gg-scm-group-title' }, title),
-          h('span', { className: 'gg-count-badge' }, String(entries.length)),
+          h('span', { className: 'gg-count-badge' }, String(entries.length))),
           h('span', { className: 'gg-grow' }),
           kind === 'staged'
             ? h('button', {
               type: 'button', className: 'gg-scm-mini', title: t('unstageAll'),
               disabled: busy || entries.length === 0, onClick: onUnstageAll,
-            }, h(Icon, { name: 'revert', size: 13 }))
+            }, h(Icon, { name: 'minus', size: 13 }))
             : h('button', {
               type: 'button', className: 'gg-scm-mini', title: t('stageAll'),
               disabled: busy || entries.length === 0, onClick: onStageAll,
             }, h(Icon, { name: 'plus', size: 13 }))),
-        entries.length === 0
+        isCollapsed ? null : entries.length === 0
           ? h('div', { className: 'gg-scm-empty' }, kind === 'staged' ? t('noStaged') : t('noUnstaged'))
           : h('div', { className: 'gg-scm-files' }, entries.map((file) => {
             const code = file.xy ?? (file.untracked ? '??' : 'M ')
@@ -2019,7 +2623,7 @@ window.__ModuleLoader__.load({
                 ? h('button', {
                   type: 'button', className: 'gg-scm-mini', title: t('unstage'),
                   disabled: busy, onClick: () => onUnstage([file.path]),
-                }, h(Icon, { name: 'revert', size: 12 }))
+                }, h(Icon, { name: 'minus', size: 12 }))
                 : h(Fragment, null,
                   h('button', {
                     type: 'button', className: 'gg-scm-mini', title: t('stage'),
@@ -2028,17 +2632,27 @@ window.__ModuleLoader__.load({
                   h('button', {
                     type: 'button', className: 'gg-scm-mini danger', title: t('discard'),
                     disabled: busy, onClick: () => onDiscard([file.path], file.path),
-                  }, h(Icon, { name: 'close', size: 12 })))))
+                  }, h(Icon, { name: 'revert', size: 12 })))))
           })))
+      }
 
       return h('aside', { className: 'gg-scm' },
         h('div', { className: 'gg-scm-head' },
           h(Icon, { name: 'git', size: 14 }),
           h('span', { className: 'gg-scm-title' }, t('scm')),
-          h('span', { className: 'gg-count-badge' }, String(counts.total))),
+          h('span', { className: 'gg-count-badge' }, String(counts.total)),
+          h('button', {
+            type: 'button',
+            className: 'gg-scm-toggle',
+            title: t('collapseScm'),
+            'aria-label': t('collapseScm'),
+            'aria-expanded': true,
+            onClick: onToggleCollapsed,
+          }, h(Icon, { name: 'chevron', size: 14, className: 'gg-scm-toggle-icon' }))),
         h('div', { className: 'gg-scm-commit' },
           h('textarea', {
-            className: 'gg-scm-input', rows: 3, value: message,
+            ref: messageRef,
+            className: 'gg-scm-input', rows: 1, value: message,
             placeholder: t('commitMessagePlaceholder'),
             'aria-label': t('commitMessage'),
             onChange: (event) => onMessage(event.target.value),
@@ -2070,7 +2684,7 @@ window.__ModuleLoader__.load({
         relativeDates: true,
         autoRefresh: true,
         showGraph: true,
-        showRefs: true,
+        scmCollapsed: false,
         ...readSettings(),
       }))
       const [status, setStatus] = useState(null)
@@ -2082,6 +2696,13 @@ window.__ModuleLoader__.load({
       const [detail, setDetail] = useState(null)
       const [detailLoading, setDetailLoading] = useState(false)
       const [working, setWorking] = useState(null)
+      const [worktrees, setWorktrees] = useState(null)
+      const [worktreesError, setWorktreesError] = useState(null)
+      const [worktreesOpen, setWorktreesOpen] = useState(false)
+      const [linkedWorking, setLinkedWorking] = useState(null)
+      const [workingError, setWorkingError] = useState(null)
+      const [worktreeJump, setWorktreeJump] = useState(null)
+      const [fileStats, setFileStats] = useState({})
       const [workingLoading, setWorkingLoading] = useState(false)
       const [activeFile, setActiveFile] = useState(null)
       const [diff, setDiff] = useState(null)
@@ -2091,6 +2712,7 @@ window.__ModuleLoader__.load({
       const [compareLoading, setCompareLoading] = useState(false)
       const [compareError, setCompareError] = useState(null)
       const [search, setSearch] = useState('')
+      const [searchOpen, setSearchOpen] = useState(false)
       const [refFilter, setRefFilter] = useState('all')
       const [limit, setLimit] = useState(400)
       const [menu, setMenu] = useState(null)
@@ -2104,13 +2726,20 @@ window.__ModuleLoader__.load({
       const [scmActiveFile, setScmActiveFile] = useState(null)
       const loadSeq = useRef(0)
       const fileSeq = useRef(0)
+      const openFile = useRef(null)
+      const lastDiffRefresh = useRef(0)
       const busyRef = useRef(false)
       const dataLoadedRef = useRef(false)
       const quietErrorAtRef = useRef(0)
       const lastFocus = useRef(0)
       const searchRef = useRef(null)
+      const listRef = useRef(null)
+      const worktreesButton = useRef(null)
+      const pendingScmFile = useRef(null)
       const dialogRef = useRef(null)
       const backdropRef = useRef(null)
+      const linkedPath = selected?.startsWith('worktree:') ? selected.slice('worktree:'.length) : undefined
+      const workingSelected = selected === 'WORKTREE' || linkedPath !== undefined
 
       const pushToast = useCallback((text, kind = 'success') => {
         const id = `${Date.now()}-${Math.random()}`
@@ -2124,6 +2753,10 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         dialogRef.current?.focus()
       }, [])
+
+      useEffect(() => {
+        if (searchOpen) searchRef.current?.focus()
+      }, [searchOpen])
 
       const trapTab = useCallback((event) => {
         if (event.key !== 'Tab') return
@@ -2184,21 +2817,38 @@ window.__ModuleLoader__.load({
         }
         setGraphLoading(true)
         try {
-          const [overview, graph, workingInfo] = await Promise.all([
+          const [overview, graph, workingInfo, worktreeResult] = await Promise.all([
             call('overview', { path: cwd }),
-            call('graph', { path: cwd, ref, limit: max }),
+            call('graph', {
+              path: cwd,
+              ref,
+              limit: max,
+              remotes: settings.showRemotes,
+              tags: settings.showTags,
+            }),
             call('working', { path: cwd }).catch(() => null),
+            call('worktrees', { path: cwd }).then(
+              (value) => ({ value, error: null }),
+              (error) => ({ value: null, error }),
+            ),
           ])
           if (seq !== loadSeq.current) return
+          const worktreeInfo = worktreeResult.value
           setStatus(overview)
           setGraphData(graph)
           if (workingInfo !== null) setWorking(workingInfo)
+          setWorktrees(worktreeInfo)
+          setWorktreesError(worktreeResult.error)
           dataLoadedRef.current = true
           setError(null)
           setDataVersion((value) => value + 1)
           setSelected((previous) => {
             if (previous === 'WORKTREE') {
-              return overview.counts.total > 0 ? previous : null
+              return (workingInfo?.counts ?? overview.counts).total > 0 ? previous : null
+            }
+            if (previous?.startsWith('worktree:')) {
+              return worktreeInfo?.some((item) => `worktree:${item.path}` === previous && item.counts?.total > 0)
+                ? previous : null
             }
             if (typeof previous === 'string' && graph.commits.some((commit) => commit.oid === previous)) return previous
             return null
@@ -2221,11 +2871,20 @@ window.__ModuleLoader__.load({
             setGraphLoading(false)
           }
         }
-      }, [cwd, refFilter, limit, pushToast, t])
+      }, [cwd, refFilter, limit, pushToast, settings.showRemotes, settings.showTags, t])
 
       useEffect(() => {
         void load(false)
       }, [load])
+
+      useEffect(() => {
+        if (refFilter === 'all') return
+        const refs = status?.refs ?? []
+        const selectedRef = refs.find((ref) => ref.full === refFilter)
+        if (selectedRef === undefined) return
+        if (selectedRef.type === 'remote' && !settings.showRemotes) setRefFilter('all')
+        else if (selectedRef.type === 'tag' && !settings.showTags) setRefFilter('all')
+      }, [refFilter, status, settings.showRemotes, settings.showTags])
 
       useEffect(() => {
         if (!settings.autoRefresh) return undefined
@@ -2246,22 +2905,32 @@ window.__ModuleLoader__.load({
 
       const compareKey = compare.join('|')
       useEffect(() => {
-        let cancelled = false
         fileSeq.current += 1
+        openFile.current = null
         setDiff(null)
+        setDiffLoading(false)
         setActiveFile(null)
         setCompareData(null)
         setCompareLoading(false)
         setCompareError(null)
         setDetail(null)
-        setWorking(null)
+        setFileStats({})
         setDetailLoading(false)
         setWorkingLoading(false)
+        setWorkingError(null)
+        setLinkedWorking(null)
+      }, [selected, cwd, compareKey])
 
+      useEffect(() => {
+        let cancelled = false
         if (compare.length === 2) {
           setCompareLoading(true)
           call('compare', { path: cwd, from: compare[0], to: compare[1] })
-            .then((value) => { if (!cancelled) setCompareData(value) })
+            .then((value) => {
+              if (cancelled) return
+              setCompareData(value)
+              setFileStats(parseDiffStats(value?.text))
+            })
             .catch((reason) => {
               if (cancelled) return
               const message = describeError(reason, t)
@@ -2276,11 +2945,31 @@ window.__ModuleLoader__.load({
           return () => { cancelled = true }
         }
 
-        if (selected === 'WORKTREE') {
+        if (workingSelected) {
           setWorkingLoading(true)
-          call('working', { path: cwd })
-            .then((value) => { if (!cancelled) setWorking(value) })
-            .catch((reason) => { if (!cancelled) pushToast(describeError(reason, t), 'error') })
+          call('working', { path: cwd, worktree: linkedPath })
+            .then((value) => {
+              if (cancelled) return
+              if (linkedPath !== undefined) {
+                setLinkedWorking({ path: linkedPath, value })
+                return
+              }
+              setWorking(value)
+              const list = value?.files ?? []
+              void Promise.all(list.map((file) =>
+                call('workingDiff', { path: cwd, file: file.path })
+                  .then((result) => [file.path, countDiffStats(result?.text)])
+                  .catch(() => null)))
+                .then((entries) => {
+                  if (cancelled) return
+                  const next = {}
+                  for (const entry of entries) {
+                    if (entry !== null) next[entry[0]] = entry[1]
+                  }
+                  setFileStats(next)
+                })
+            })
+            .catch((reason) => { if (!cancelled) setWorkingError(describeError(reason, t)) })
             .finally(() => { if (!cancelled) setWorkingLoading(false) })
           return () => { cancelled = true }
         }
@@ -2290,19 +2979,51 @@ window.__ModuleLoader__.load({
           .then((value) => { if (!cancelled) setDetail(value) })
           .catch((reason) => { if (!cancelled) pushToast(describeError(reason, t), 'error') })
           .finally(() => { if (!cancelled) setDetailLoading(false) })
+        call('diff', { path: cwd, oid: selected })
+          .then((value) => { if (!cancelled) setFileStats(parseDiffStats(value?.text)) })
+          .catch(() => { if (!cancelled) setFileStats({}) })
         return () => { cancelled = true }
-      }, [selected, cwd, compareKey, dataVersion, pushToast, t])
+      }, [selected, cwd, linkedPath, workingSelected, compareKey, dataVersion, pushToast, t])
 
       const handleSelectFile = useCallback((file) => {
+        openFile.current = file
         setActiveFile(file)
+        setDiff(null)
         setDiffLoading(true)
         const seq = ++fileSeq.current
-        const action = selected === 'WORKTREE' ? 'workingDiff' : 'diff'
-        call(action, { path: cwd, oid: selected === 'WORKTREE' ? undefined : selected, file })
+        const action = workingSelected ? 'workingDiff' : 'diff'
+        call(action, { path: cwd, oid: workingSelected ? undefined : selected, worktree: linkedPath, file })
           .then((value) => { if (seq === fileSeq.current) setDiff(value) })
           .catch((reason) => { if (seq === fileSeq.current) pushToast(describeError(reason, t), 'error') })
           .finally(() => { if (seq === fileSeq.current) setDiffLoading(false) })
-      }, [cwd, selected, pushToast, t])
+      }, [cwd, selected, linkedPath, workingSelected, pushToast, t])
+
+      useEffect(() => {
+        if (lastDiffRefresh.current === dataVersion) return
+        lastDiffRefresh.current = dataVersion
+        const file = openFile.current
+        if (!workingSelected || file === null) return
+        const seq = ++fileSeq.current
+        call('workingDiff', { path: cwd, worktree: linkedPath, file })
+          .then((value) => { if (seq === fileSeq.current) setDiff(value) })
+          .catch((reason) => {
+            if (seq !== fileSeq.current) return
+            if (reason.code === 'not-found') {
+              openFile.current = null
+              setActiveFile(null)
+              setDiff(null)
+            }
+            pushToast(describeError(reason, t), 'error')
+          })
+          .finally(() => { if (seq === fileSeq.current) setDiffLoading(false) })
+      }, [cwd, dataVersion, linkedPath, pushToast, t, workingSelected])
+
+      useEffect(() => {
+        if (selected !== 'WORKTREE' || pendingScmFile.current === null) return
+        const file = pendingScmFile.current
+        pendingScmFile.current = null
+        handleSelectFile(file)
+      }, [selected, handleSelectFile])
 
       const copyText = useCallback(async (text) => {
         try {
@@ -2372,8 +3093,13 @@ window.__ModuleLoader__.load({
 
       const scmSelectFile = (file) => {
         setScmActiveFile(file)
-        setSelected('WORKTREE')
-        handleSelectFile(file)
+        if (selected === 'WORKTREE' && compare.length !== 2) handleSelectFile(file)
+        else {
+          pendingScmFile.current = file
+          setCompare([])
+          setSelected('WORKTREE')
+        }
+        listRef.current?.querySelector('[data-worktree-row="WORKTREE"]')?.scrollIntoView({ block: 'nearest' })
       }
 
       const scmDiscard = (paths, file) => {
@@ -2549,7 +3275,15 @@ window.__ModuleLoader__.load({
           })
           return
         }
-        if (compare.length > 0) setCompare([])
+        if (compare.length > 0) {
+          setCompare([])
+          setSelected(commit.oid)
+          return
+        }
+        if (selected === commit.oid) {
+          setSelected(null)
+          return
+        }
         setSelected(commit.oid)
       }
 
@@ -2584,6 +3318,11 @@ window.__ModuleLoader__.load({
             } else if (settingsOpen) {
               event.preventDefault()
               setSettingsOpen(false)
+            } else if (worktreesOpen) {
+              event.preventDefault()
+              setWorktreeJump(null)
+              setWorktreesOpen(false)
+              worktreesButton.current?.focus()
             } else if (!inField && !busy) {
               event.preventDefault()
               onClose()
@@ -2601,12 +3340,13 @@ window.__ModuleLoader__.load({
           }
           if (event.key === '/' && !inField && !event.ctrlKey && !event.metaKey && !event.altKey) {
             event.preventDefault()
-            searchRef.current?.focus()
+            if (searchOpen) searchRef.current?.focus()
+            else setSearchOpen(true)
           }
         }
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
-      }, [busy, dialog, load, menu, onClose, settingsOpen, trapTab])
+      }, [busy, dialog, load, menu, onClose, searchOpen, settingsOpen, trapTab, worktreesOpen])
 
       const rowsInfo = useMemo(() => computeLanes(graphData?.commits ?? []), [graphData])
       const visibleRows = useMemo(() => {
@@ -2620,61 +3360,219 @@ window.__ModuleLoader__.load({
           || commit.refs.some((ref) => ref.name.toLowerCase().includes(query)))
       }, [rowsInfo, search])
 
+      useEffect(() => {
+        if (worktreeJump === null || graphLoading) return
+        if (worktreeJump.ref !== undefined && graphData?.ref !== worktreeJump.ref && error === null) return
+        const { key, oid, dirty } = worktreeJump
+        const attribute = dirty ? 'data-worktree-row' : 'data-commit-row'
+        const value = dirty ? key : oid
+        const target = Array.from(listRef.current?.querySelectorAll(`[${attribute}]`) ?? [])
+          .find((row) => row.getAttribute(attribute) === value)
+        setWorktreeJump(null)
+        if (target === undefined) {
+          pushToast(t('worktreeLocateError'), 'error')
+          return
+        }
+        setWorktreesOpen(false)
+        setSelected(dirty ? key : oid)
+        target.scrollIntoView({ block: 'nearest' })
+        target.focus({ preventScroll: true })
+      }, [worktreeJump, graphLoading, graphData, visibleRows, error, pushToast, t])
+
       const refs = status?.refs ?? []
       const localRefs = refs.filter((ref) => ref.type === 'local')
       const remoteRefs = refs.filter((ref) => ref.type === 'remote')
       const tagRefs = refs.filter((ref) => ref.type === 'tag')
-      const currentRef = status?.branch ? `refs/heads/${status.branch}` : 'HEAD'
+      const selectedRef = refs.find((ref) => ref.full === refFilter)
       const refLabel = refFilter === 'all'
         ? t('allBranches')
         : refFilter === 'HEAD'
           ? t('detached')
-          : (refs.find((ref) => ref.full === refFilter)?.name ?? refFilter)
-      const laneWidth = rowsInfo.laneCount * 16 + 12
-      const totalChanges = status?.counts?.total ?? 0
+          : (selectedRef === undefined ? refFilter : displayRefName(selectedRef, refs))
+      const totalChanges = (working?.counts ?? status?.counts)?.total ?? 0
       const operation = status?.operation?.[0]
+      const keepRef = (ref) => (ref.type !== 'remote' || settings.showRemotes)
+        && (ref.type !== 'tag' || settings.showTags)
+      const currentWorktree = worktrees?.find((item) => item.current) ?? {
+        path: status?.root ?? cwd,
+        name: status?.name ?? '',
+        oid: status?.shortHead
+          ? rowsInfo.rows.find(({ commit }) => commit.oid.startsWith(status.shortHead))?.commit.oid ?? null
+          : null,
+        branch: status?.branch || null,
+        current: true,
+        main: null,
+      }
+      const worktreeKey = (item) => item.current ? 'WORKTREE' : `worktree:${item.path}`
+      const worktreeLabel = (item) => item.branch || (item.oid ? t('detached') : item.name)
+      const dirtyWorktrees = (worktrees ?? []).filter((item) => !item.current && item.counts?.total > 0)
+      if (totalChanges > 0) dirtyWorktrees.unshift({ ...currentWorktree, counts: { total: totalChanges } })
+      const worktreesByHead = new Map()
+      const detachedRows = []
+      const visibleByOid = new Map(visibleRows.map((row) => [row.commit.oid, row]))
+      for (const item of dirtyWorktrees) {
+        if (visibleByOid.has(item.oid)) {
+          if (!worktreesByHead.has(item.oid)) worktreesByHead.set(item.oid, { items: [], lanes: [] })
+          worktreesByHead.get(item.oid).items.push(item)
+        } else if (item.current || item.oid === null) detachedRows.push(item)
+      }
+      let laneCount = rowsInfo.laneCount
+      for (const [oid, group] of worktreesByHead) {
+        group.lanes = assignWorktreeLanes(visibleByOid.get(oid), group.items.length)
+        laneCount = Math.max(laneCount, group.lanes.at(-1) + 1)
+      }
+      const laneWidth = laneCount * 16 + 12
+      const detailAnchorOid = compare.length === 2 ? (selected ?? compare[0]) : selected
+      const detailRowInfo = rowsInfo.rows.find((row) => row.commit.oid === detailAnchorOid)
+      const detailLaneColor = detailRowInfo === undefined ? undefined : laneColor(detailRowInfo.nodeLane)
+      const detailProps = {
+        status,
+        refColor: detailLaneColor,
+        detail: detail === null || workingSelected || detail.oid !== selected
+          ? null
+          : { ...detail, refs: resolveDecorations(detail.refs, refs).filter(keepRef) },
+        detailLoading,
+        working,
+        workingLoading,
+        workingError,
+        fileStats,
+        diff,
+        diffLoading,
+        activeFile,
+        compare,
+        compareData,
+        compareLoading,
+        compareError,
+        onSelectFile: handleSelectFile,
+        onCloseDiff: () => {
+          fileSeq.current += 1
+          openFile.current = null
+          setActiveFile(null)
+          setDiff(null)
+          setDiffLoading(false)
+        },
+        onCloseCompare: () => setCompare([]),
+        onSelectCommit: (oid) => {
+          setCompare([])
+          if (!rowsInfo.rows.some((row) => row.commit.oid === oid)) {
+            if (refFilter !== 'all') setRefFilter('all')
+            if (search.trim() !== '') setSearch('')
+          }
+          setSelected(oid)
+        },
+      }
 
-      const renderRefGroup = (title, list) => {
-        if (list.length === 0) return null
-        return h('div', { className: 'gg-ref-group' },
-          h('div', { className: 'gg-ref-group-title' },
-            h(Icon, { name: title === t('tags') ? 'tag' : title === t('remoteBranches') ? 'remote' : 'branch', size: 11 }),
-            h('span', null, title),
-            h('span', { className: 'gg-count-badge' }, String(list.length))),
-          list.map((ref) => h('button', {
-            key: ref.full,
-            type: 'button',
-            className: 'gg-ref-row',
-            'data-current': ref.current ? 'true' : undefined,
-            'data-active': refFilter === ref.full ? 'true' : undefined,
-            title: ref.full,
-            onClick: () => setRefFilter(ref.full),
-            onContextMenu: (event) => openRefMenu(event, ref),
+      const locateWorktree = (item) => {
+        const dirty = item.counts?.total > 0
+        const ref = item.oid !== null && !rowsInfo.rows.some(({ commit }) => commit.oid === item.oid)
+          ? item.oid : undefined
+        setSearch('')
+        setCompare([])
+        if (ref !== undefined) setRefFilter(ref)
+        setWorktreeJump({ key: worktreeKey(item), oid: item.oid, dirty, ref })
+      }
+
+      const worktreePanel = worktreesOpen ? h('section', { id: 'gg-worktrees', className: 'gg-worktrees-panel', 'aria-label': t('worktrees') },
+        worktreesError === null ? null : h('div', { className: 'gg-empty-detail', role: 'status' },
+          worktreesError.code === 'bad-action'
+            ? t('worktreesHostRestart')
+            : t('worktreesLoadError', { reason: describeError(worktreesError, t) })),
+        (worktrees ?? []).map((item) => h('button', {
+          key: item.path,
+          type: 'button',
+          className: 'gg-worktree-item',
+          title: item.path,
+          disabled: item.prunable || (item.oid === null && !(item.counts?.total > 0)),
+          onClick: () => locateWorktree(item),
+        }, h(WorktreeIcon, { size: 16 }),
+        h('span', { className: 'gg-worktree-item-name' },
+          h('span', null, worktreeLabel(item), item.oid ? ` · ${item.oid.slice(0, 8)}` : ''),
+          h('span', { className: 'gg-worktree-item-path' }, item.path)),
+        h('span', { className: 'gg-worktree-item-state' },
+          item.current ? `${t('worktreeCurrent')} · ` : item.main ? `${t('mainWorktree')} · ` : '',
+          item.counts === null ? t(item.unregistered ? 'worktreeUnregistered' : 'worktreeUnavailable')
+            : item.counts.total === 0 ? t('workingClean') : t('workingCount', { count: item.counts.total })),
+        h(Icon, { name: 'chevron', size: 13 })))) : null
+
+      const branchSelect = h('label', { className: 'gg-branch-picker' },
+        h('span', { className: 'gg-branch-picker-label' }, `${t('branches')}:`),
+        h('span', { className: 'gg-select-wrap' },
+          h('select', {
+            className: 'gg-select',
+            value: refFilter,
+            'aria-label': t('branches'),
+            onChange: (event) => setRefFilter(event.target.value),
           },
-          h('span', {
-            className: 'gg-ref-dot',
-            style: { background: refColor(ref) },
-          }),
-          h('span', { className: 'gg-ref-name' }, ref.name),
-          ref.upstream ? h(Icon, { name: 'remote', size: 11 }) : null,
-          h('span', {
-            className: 'gg-ref-more',
-            role: 'button',
-            tabIndex: 0,
-            title: t('actionMenu'),
-            onClick: (event) => { event.stopPropagation(); openRefMenu(event, ref) },
-            onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); openRefMenu(event, ref) } },
-          }, h(Icon, { name: 'more', size: 12 })))),
-        )
+          h('option', { value: 'all' }, t('showAll')),
+          status?.detached ? h('option', { value: 'HEAD' }, t('detached')) : null,
+          /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(refFilter)
+            ? h('option', { value: refFilter }, refFilter.slice(0, 8)) : null,
+          localRefs.length > 0
+            ? h('optgroup', { label: t('localBranches') },
+              localRefs.map((ref) => h('option', { key: ref.full, value: ref.full, title: ref.full }, ref.name)))
+            : null,
+          settings.showRemotes && remoteRefs.length > 0
+            ? h('optgroup', { label: t('remoteBranches') },
+              remoteRefs.map((ref) => h('option', { key: ref.full, value: ref.full, title: ref.full }, displayRefName(ref, refs))))
+            : null,
+          settings.showTags && tagRefs.length > 0
+            ? h('optgroup', { label: t('tags') },
+              tagRefs.map((ref) => h('option', { key: ref.full, value: ref.full, title: ref.full }, ref.name)))
+            : null),
+          h(Icon, { name: 'chevron', size: 13, className: 'gg-select-caret' })))
+
+      const renderWorkingRow = (item, row, activeLanes = []) => {
+        const key = worktreeKey(item)
+        const lane = activeLanes.at(-1)
+        return h(Fragment, { key },
+          h('button', {
+            type: 'button',
+            className: 'gg-row gg-working-row',
+            'data-worktree-row': key,
+            'data-selected': selected === key ? 'true' : undefined,
+            'data-compact': settings.compact ? 'true' : undefined,
+            'aria-expanded': selected === key,
+            onClick: () => {
+              setCompare([])
+              setSelected(selected === key ? null : key)
+            },
+            title: item.path,
+          },
+          h('span', { className: 'gg-lane-cell' }, h(WorkingLane, {
+            row,
+            activeLanes,
+            laneCount,
+            height: settings.compact ? 24 : 38,
+            show: settings.showGraph,
+          })),
+          h('span', { className: 'gg-row-main' }, h('span', { className: 'gg-row-title' },
+            h('span', { className: 'gg-ref-chip', 'data-type': 'local', style: lane === undefined ? undefined : { '--gg-ref-color': laneColor(lane) } },
+              h(WorktreeIcon, { size: 13 }),
+              h('span', { className: 'gg-ref-label' }, worktreeLabel(item))),
+            item.main === null ? null : h('span', { className: 'gg-worktree-row-kind' }, t(item.main ? 'mainWorktree' : 'linkedWorktree')),
+            h('span', { className: 'gg-subject' }, t('workingCount', { count: item.counts.total })))),
+          h('span', { className: 'gg-row-date' }),
+          h('span', { className: 'gg-row-author' }),
+          h('span', { className: 'gg-row-side' }, h(Icon, { name: 'chevron', size: 13 }))),
+          detailAnchorOid === key ? h(DetailPane, {
+            ...detailProps,
+            worktree: item,
+            working: item.current ? working : linkedWorking?.path === item.path ? linkedWorking.value : null,
+            lanesBefore: settings.showGraph ? row?.before : undefined,
+            workingLinkLanes: settings.showGraph ? activeLanes : [],
+          }) : null)
       }
 
       const commitRows = visibleRows.map((row) => {
         const { commit } = row
-        const commitRefs = resolveDecorations(commit.refs, refs)
-        return h('button', {
-          key: commit.oid,
+        const { items, lanes } = worktreesByHead.get(commit.oid) ?? { items: [], lanes: [] }
+        const displayedBranches = new Set(items.filter((item) => item.branch !== null).map((item) => item.branch))
+        const commitRefs = resolveDecorations(commit.refs, refs).filter((ref) =>
+          keepRef(ref) && !(ref.type === 'local' && displayedBranches.has(ref.name)))
+        const rowButton = h('button', {
           type: 'button',
           className: 'gg-row',
+          'data-commit-row': commit.oid,
           'data-selected': selected === commit.oid && compare.length !== 2 ? 'true' : undefined,
           'data-compare': compare.includes(commit.oid) ? 'true' : undefined,
           'data-compact': settings.compact ? 'true' : undefined,
@@ -2684,15 +3582,17 @@ window.__ModuleLoader__.load({
         },
         h('span', { className: 'gg-lane-cell' }, h(GraphLanes, {
           row,
-          height: settings.compact ? 30 : 38,
-          laneCount: rowsInfo.laneCount,
+          height: settings.compact ? 24 : 38,
+          laneCount,
           show: settings.showGraph,
+          worktreeLanes: lanes,
         })),
         h('span', { className: 'gg-row-main' },
           h('span', { className: 'gg-row-title' },
             commitRefs.length > 0 ? h(RefChips, {
               refs: commitRefs,
               max: 3,
+              color: laneColor(row.nodeLane),
               onRefClick: (ref) => {
                 if (typeof ref.full === 'string' && ref.full !== '') setRefFilter(ref.full)
               },
@@ -2705,25 +3605,15 @@ window.__ModuleLoader__.load({
         h('span', { className: 'gg-row-author', title: commit.authorName }, commit.authorName),
         h('span', { className: 'gg-row-side' },
           h('span', { className: 'gg-hash' }, commit.short)))
+        const detail = detailAnchorOid === commit.oid
+          ? h(DetailPane, {
+            ...detailProps,
+            laneRow: settings.showGraph ? row : undefined,
+            onContextMenu: (event) => openCommitMenu(event, commit),
+          })
+          : null
+        return h(Fragment, { key: commit.oid }, items.map((item, index) => renderWorkingRow(item, row, lanes.slice(0, index + 1))), rowButton, detail)
       })
-
-      const workingRow = status !== null && totalChanges > 0
-        ? h('button', {
-          type: 'button',
-          className: 'gg-row gg-working-row',
-          'data-selected': selected === 'WORKTREE' ? 'true' : undefined,
-          'data-compact': settings.compact ? 'true' : undefined,
-          onClick: () => { setCompare([]); setSelected('WORKTREE') },
-          title: t('workingCount', { count: totalChanges }),
-        },
-        h('span', { className: 'gg-lane-cell' }, h('span', { className: 'gg-lane-placeholder' })),
-        h('span', { className: 'gg-row-main' },
-          h('span', { className: 'gg-row-title' },
-            h('span', { className: 'gg-subject' }, `${t('working')} ${totalChanges}`))),
-        h('span', { className: 'gg-row-date' }, ''),
-        h('span', { className: 'gg-row-author' }, ''),
-        h('span', { className: 'gg-row-side' }, ''))
-        : null
 
       const errorView = error === null ? null : h('div', { className: 'gg-center' },
         h('div', { className: 'gg-empty-icon' }, h(Icon, { name: 'alert', size: 21 })),
@@ -2735,48 +3625,11 @@ window.__ModuleLoader__.load({
           onClick: () => { void load(false) },
           style: { marginTop: '4px' },
         }, t('retry')))
-      const showDetail = selected !== null || compare.length > 0
-
       const body = errorView !== null
         ? errorView
         : loading && status === null
           ? h('div', { className: 'gg-center' }, h('div', { className: 'gg-spinner' }), t('loading'))
           : h(Fragment, null,
-            settings.showRefs ? h('aside', { className: 'gg-refs' },
-              h('div', { className: 'gg-refs-head' },
-                h('div', { className: 'gg-refs-title' }, t('showRefs')),
-                h('button', {
-                  type: 'button',
-                  className: 'gg-icon-button',
-                  title: t('newBranch'),
-                  onClick: () => askCreateBranch('HEAD'),
-                }, h(Icon, { name: 'plus', size: 15 }))),
-              h('div', { className: 'gg-refs-list' },
-                h('button', {
-                  type: 'button',
-                  className: 'gg-ref-row',
-                  'data-active': refFilter === 'all' ? 'true' : undefined,
-                  onClick: () => setRefFilter('all'),
-                },
-                h(Icon, { name: 'git', size: 13 }),
-                h('span', { className: 'gg-ref-name' }, t('allBranches'))),
-                h('button', {
-                  type: 'button',
-                  className: 'gg-ref-row',
-                  'data-active': refFilter === currentRef || refFilter === 'HEAD' ? 'true' : undefined,
-                  'data-current': 'true',
-                  title: currentRef,
-                  onClick: () => setRefFilter(currentRef),
-                },
-                h(Icon, { name: 'branch', size: 13 }),
-                h('span', { className: 'gg-ref-name' }, status?.detached ? t('detached') : (status?.branch || t('currentBranch')))),
-                renderRefGroup(t('localBranches'), localRefs),
-                settings.showRemotes ? renderRefGroup(t('remoteBranches'), remoteRefs) : null,
-                settings.showTags ? renderRefGroup(t('tags'), tagRefs) : null,
-                localRefs.length + remoteRefs.length + tagRefs.length === 0
-                  ? h('div', { className: 'gg-empty-detail' }, t('noRefs'))
-                  : null,
-              )) : null,
             h(ScmColumn, {
               status,
               working,
@@ -2798,6 +3651,8 @@ window.__ModuleLoader__.load({
               onSelectFile: scmSelectFile,
               selectedFile: scmActiveFile,
               busy,
+              collapsed: settings.scmCollapsed === true,
+              onToggleCollapsed: () => setSetting('scmCollapsed', settings.scmCollapsed !== true),
               t,
             }),
             h('div', { className: 'gg-main' },
@@ -2830,14 +3685,14 @@ window.__ModuleLoader__.load({
                       void runAction('abort', {}, 'aborted')
                     }, { danger: true, confirmLabel: t('abort') }),
                   }, t('abort')) : null) : null,
-              h('div', { className: 'gg-list', style: { '--gg-lane-width': `${laneWidth}px` } },
+              h('div', { ref: listRef, className: 'gg-list', style: { '--gg-lane-width': `${laneWidth}px` } },
                 h('div', { className: 'gg-list-head' },
                   h('span', { className: 'gg-col-graph' }, t('colGraph')),
                   h('span', { className: 'gg-col-description' }, t('colDescription')),
                   h('span', { className: 'gg-col-date' }, t('colDate')),
                   h('span', { className: 'gg-col-author' }, t('colAuthor')),
                   h('span', { className: 'gg-col-commit' }, t('colCommit'))),
-                workingRow,
+                 detachedRows.map((item) => renderWorkingRow(item)),
                 commitRows,
                 graphData === null || graphData.commits.length === 0
                   ? (loading ? null : h('div', { className: 'gg-center' },
@@ -2855,70 +3710,6 @@ window.__ModuleLoader__.load({
                     disabled: graphLoading,
                     onClick: () => setLimit((value) => Math.min(1500, value + 400)),
                   }, t('loadMore'))) : null)),
-            showDetail ? h(DetailPane, {
-              status,
-              selected,
-              detail: detail === null ? null : { ...detail, refs: resolveDecorations(detail.refs, refs) },
-              detailLoading,
-              working,
-              workingLoading,
-              diff,
-              diffLoading,
-              activeFile,
-              compare,
-              compareData,
-              compareLoading,
-              compareError,
-              busy,
-              onSelectFile: handleSelectFile,
-              onCopy: copyText,
-              onSelectCommit: (oid) => { setCompare([]); setSelected(oid) },
-              onCheckoutCommit: checkoutCommit,
-              onCreateBranch: (commit) => askCreateBranch(commit.oid),
-              onTag: (commit) => askCreateTag(commit.oid),
-              onMerge: (commit) => {
-                confirmDialog(t('confirmMergeTitle'), t('confirmMergeBody', { name: commit.short }), () => {
-                  void runAction('merge', { ref: commit.oid }, 'merged', { name: commit.short })
-                })
-              },
-              onRebase: (commit) => {
-                confirmDialog(t('confirmRebaseTitle'), t('confirmRebaseBody', { name: commit.short }), () => {
-                  void runAction('rebase', { ref: commit.oid }, 'rebased', { name: commit.short })
-                })
-              },
-              onCherryPick: (commit) => {
-                confirmDialog(t('confirmCherryPickTitle'), t('confirmCherryPickBody', { short: commit.short }), () => {
-                  void runAction('cherryPick', { oid: commit.oid }, 'cherryPicked', { short: commit.short })
-                })
-              },
-              onRevert: (commit) => {
-                confirmDialog(t('confirmRevertTitle'), t('confirmRevertBody', { short: commit.short }), () => {
-                  void runAction('revert', { oid: commit.oid }, 'reverted', { short: commit.short })
-                })
-              },
-              onReset: (commit, event) => {
-                const rect = event?.currentTarget?.getBoundingClientRect?.()
-                setMenu({
-                  x: event?.clientX || (rect ? rect.left : 200),
-                  y: event?.clientY || (rect ? rect.bottom + 4 : 200),
-                  items: [
-                    { kind: 'head', label: t('resetTitle') },
-                    { label: t('resetSoft'), onClick: () => confirmReset('soft', commit) },
-                    { label: t('resetMixed'), onClick: () => confirmReset('mixed', commit) },
-                    { label: t('resetHard'), danger: true, onClick: () => confirmReset('hard', commit) },
-                  ],
-                })
-              },
-              onCompare: (commit) => {
-                setCompare((current) => {
-                  if (current.length === 0) return [commit.oid]
-                  if (current.length === 1 && current[0] !== commit.oid) return [current[0], commit.oid]
-                  return [commit.oid]
-                })
-              },
-              onCloseCompare: () => setCompare([]),
-              onCloseDetail: () => { setSelected(null); setCompare([]) },
-            }) : null,
           )
 
       return h('div', { className: 'gg-root' },
@@ -2941,23 +3732,54 @@ window.__ModuleLoader__.load({
           h('div', { className: 'gg-title-icon' }, h(Icon, { name: 'git', size: 17 })),
           h('div', { className: 'gg-title-block' },
             h('span', { className: 'gg-title' }, t('title')),
-            h('span', { className: 'gg-repo-name' }, status?.name ?? '')),
-          h('div', { className: 'gg-header-spacer' }),
+            h('div', { className: 'gg-repo-meta' },
+              h('span', { className: 'gg-repo-path', title: status?.root ?? cwd }, status?.root ?? cwd),
+              graphData === null ? null : h('span', { className: 'gg-repo-count' }, t('commits', { count: visibleRows.length })))),
           status?.isRepo ? h('span', {
-            className: 'gg-ref-chip',
+            className: 'gg-ref-chip gg-header-branch',
             'data-type': 'local',
-            style: { '--gg-ref-color': refColor({ type: 'local', name: status.branch || 'HEAD' }) },
           },
-            h(Icon, { name: 'branch', size: 11 }),
-            status.detached ? t('detached') : status.branch || t('currentBranch'),
-            status.ahead > 0 ? ` ↑${status.ahead}` : '',
-            status.behind > 0 ? ` ↓${status.behind}` : '') : null,
+            h(RefIcon, { kind: 'branch' }),
+            h('span', { className: 'gg-ref-label' },
+              `${status.detached ? t('detached') : status.branch || t('currentBranch')}${status.ahead > 0 ? ` ↑${status.ahead}` : ''}${status.behind > 0 ? ` ↓${status.behind}` : ''}`)) : null,
           status?.isRepo && status.counts.total > 0 ? h('span', {
             className: 'gg-ref-chip',
             'data-type': 'tag',
             style: { '--gg-ref-color': '#b45309' },
             title: t('dirty', { count: status.counts.total }),
-          }, t('dirty', { count: status.counts.total })) : null,
+          }, h('span', { className: 'gg-ref-label' }, t('dirty', { count: status.counts.total }))) : null,
+          status?.isRepo ? h('div', { className: 'gg-header-tools' },
+            h(ToolButton, {
+              icon: 'fetch',
+              label: activeAction === 'fetch' ? t('fetching') : t('fetch'),
+              disabled: busy || status === null,
+              onClick: () => { void runAction('fetch', {}, 'fetched') },
+            }, h('span', { className: 'gg-tool-label' }, activeAction === 'fetch' ? t('fetching') : t('fetchShort'))),
+            h(ToolButton, {
+              icon: 'pull',
+              label: activeAction === 'pull' ? t('pulling') : t('pull'),
+              disabled: busy || status === null,
+              onClick: () => { void runAction('pull', {}, 'pulled') },
+            }, h('span', { className: 'gg-tool-label' }, activeAction === 'pull' ? t('pulling') : t('pullShort'))),
+            h(ToolButton, {
+              icon: 'push',
+              label: activeAction === 'push' ? t('pushing') : t('push'),
+              disabled: busy || status === null || status.detached,
+              onClick: () => { void runAction('push', { branch: status?.branch ?? '' }, 'pushed') },
+            }, h('span', { className: 'gg-tool-label' }, activeAction === 'push' ? t('pushing') : t('pushShort'))),
+            h('span', { className: 'gg-divider' }),
+            h(ToolButton, {
+              icon: 'branchPlus',
+              label: t('newBranch'),
+              disabled: busy || status === null,
+              onClick: () => askCreateBranch('HEAD'),
+            }),
+            h(ToolButton, {
+              icon: 'tagPlus',
+              label: t('newTag'),
+              disabled: busy || status === null,
+              onClick: () => askCreateTag('HEAD'),
+            })) : null,
           h('button', {
             type: 'button',
             className: 'gg-icon-button',
@@ -2967,76 +3789,79 @@ window.__ModuleLoader__.load({
             onClick: onClose,
           }, h(Icon, { name: 'close', size: 16 }))),
         h('div', { className: 'gg-toolbar' },
-          h('label', { className: 'gg-search' },
-            h(Icon, { name: 'search', size: 14 }),
+          branchSelect,
+          h(ToolButton, {
+            label: t('worktrees'),
+            active: worktreesOpen,
+            buttonRef: worktreesButton,
+            expanded: worktreesOpen,
+            controls: worktreesOpen ? 'gg-worktrees' : undefined,
+            disabled: status === null,
+            onClick: () => {
+              setWorktreeJump(null)
+              setWorktreesOpen((value) => !value)
+            },
+          }, h(WorktreeIcon, { size: 15 }), `${t('worktrees')}${worktrees === null ? '' : ` (${worktrees.length})`}`),
+          h('label', { className: 'gg-check' },
             h('input', {
-              ref: searchRef,
-              value: search,
-              placeholder: t('search'),
-              'aria-label': t('search'),
-              onChange: (event) => setSearch(event.target.value),
-              onKeyDown: (event) => {
-                if (event.key === 'Escape') {
-                  event.stopPropagation()
+              type: 'checkbox',
+              checked: settings.showRemotes,
+              onChange: (event) => {
+                const checked = event.target.checked
+                if (!checked && selectedRef?.type === 'remote') setRefFilter('all')
+                setSetting('showRemotes', checked)
+              },
+            }),
+            h('span', null, t('showRemotes'))),
+          h('span', { className: 'gg-toolbar-spacer' }),
+          h('div', { className: 'gg-toolbar-right' },
+            searchOpen || search !== ''
+              ? h('label', { className: 'gg-search' },
+                h(Icon, { name: 'search', size: 14 }),
+                h('input', {
+                  ref: searchRef,
+                  value: search,
+                  placeholder: t('search'),
+                  'aria-label': t('search'),
+                  onChange: (event) => setSearch(event.target.value),
+                  onKeyDown: (event) => {
+                    if (event.key === 'Escape') {
+                      event.stopPropagation()
+                      if (search !== '') setSearch('')
+                      else {
+                        setSearchOpen(false)
+                        event.currentTarget.blur()
+                      }
+                    }
+                  },
+                }))
+              : null,
+            h(ToolButton, {
+              icon: 'search',
+              label: t('searchShort'),
+              active: searchOpen || search !== '',
+              onClick: () => {
+                if (searchOpen) {
                   setSearch('')
+                  setSearchOpen(false)
+                } else {
+                  setSearchOpen(true)
                 }
               },
-            })),
-          h('span', { className: 'gg-divider' }),
-          h(ToolButton, {
-            icon: 'refresh',
-            label: graphLoading ? t('refreshing') : t('refresh'),
-            disabled: graphLoading || busy,
-            onClick: () => { void load(false) },
-          }),
-          h(ToolButton, {
-            icon: 'fetch',
-            label: activeAction === 'fetch' ? t('fetching') : t('fetch'),
-            disabled: busy || status === null,
-            onClick: () => { void runAction('fetch', {}, 'fetched') },
-          }, h('span', { className: 'gg-tool-label' }, activeAction === 'fetch' ? t('fetching') : t('fetchShort'))),
-          h(ToolButton, {
-            icon: 'pull',
-            label: activeAction === 'pull' ? t('pulling') : t('pull'),
-            disabled: busy || status === null,
-            onClick: () => { void runAction('pull', {}, 'pulled') },
-          }, h('span', { className: 'gg-tool-label' }, activeAction === 'pull' ? t('pulling') : t('pullShort'))),
-          h(ToolButton, {
-            icon: 'push',
-            label: activeAction === 'push' ? t('pushing') : t('push'),
-            disabled: busy || status === null || status.detached,
-            onClick: () => { void runAction('push', { branch: status?.branch ?? '' }, 'pushed') },
-          }, h('span', { className: 'gg-tool-label' }, activeAction === 'push' ? t('pushing') : t('pushShort'))),
-          h('span', { className: 'gg-divider' }),
-          h(ToolButton, {
-            icon: 'branchPlus',
-            label: t('newBranch'),
-            disabled: busy || status === null,
-            onClick: () => askCreateBranch('HEAD'),
-          }),
-          h(ToolButton, {
-            icon: 'tagPlus',
-            label: t('newTag'),
-            disabled: busy || status === null,
-            onClick: () => askCreateTag('HEAD'),
-          }),
-          h('span', { className: 'gg-header-spacer' }),
-          h(ToolButton, {
-            icon: 'branch',
-            label: t('showRefs'),
-            active: settings.showRefs,
-            onClick: () => setSetting('showRefs', !settings.showRefs),
-          }),
-          h(ToolButton, {
-            icon: 'settings',
-            label: t('settings'),
-            active: settingsOpen,
-            onClick: () => setSettingsOpen((value) => !value),
-          })),
+            }),
+            h(ToolButton, {
+              icon: 'settings',
+              label: t('settings'),
+              active: settingsOpen,
+              onClick: () => setSettingsOpen((value) => !value),
+            }),
+            h(ToolButton, {
+              icon: 'refresh',
+              label: graphLoading ? t('refreshing') : t('refresh'),
+              disabled: graphLoading || busy,
+              onClick: () => { void load(false) },
+            }))),
         settingsOpen ? h('div', { className: 'gg-settings-panel' },
-          h('label', { className: 'gg-setting-row' },
-            h('input', { type: 'checkbox', checked: settings.showRemotes, onChange: (event) => setSetting('showRemotes', event.target.checked) }),
-            h('span', null, t('showRemotes'))),
           h('label', { className: 'gg-setting-row' },
             h('input', { type: 'checkbox', checked: settings.showTags, onChange: (event) => setSetting('showTags', event.target.checked) }),
             h('span', null, t('showTags'))),
@@ -3052,14 +3877,8 @@ window.__ModuleLoader__.load({
           h('label', { className: 'gg-setting-row' },
             h('input', { type: 'checkbox', checked: settings.showGraph, onChange: (event) => setSetting('showGraph', event.target.checked) }),
             h('span', null, t('showGraph'))) ) : null,
-        h('div', { className: 'gg-body' }, body),
-        h('div', { className: 'gg-footer' },
-          h(Icon, { name: 'git', size: 11 }),
-          h('span', { className: 'gg-truncate', style: { maxWidth: '55%' }, title: status?.root ?? cwd },
-            status?.root ?? cwd),
-          h('span', null, t('commits', { count: visibleRows.length })),
-          h('span', { className: 'gg-grow' }),
-          h('span', null, t('keyboardHint')))),
+        worktreePanel,
+        h('div', { className: 'gg-body' }, body)),
         menu === null ? null : h(Menu, {
           x: menu.x,
           y: menu.y,
