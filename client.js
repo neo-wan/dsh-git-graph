@@ -250,6 +250,35 @@ window.__ModuleLoader__.load({
       'expand': '展开',
       'collapseScm': '收起源代码管理',
       'expandScm': '展开源代码管理',
+      'aiAnalyze': 'AI 分析',
+      'aiAnalyzing': '分析中…',
+      'aiPrompt': '这些改动涉及哪些功能？',
+      'aiAnalyzeHint': '使用当前对话的模型分析未提交的改动（已暂存、未暂存和未跟踪）。会发送改动差异，且不会修改文件。',
+      'aiNoChanges': '没有可分析的未提交改动。',
+      'aiUnavailable': '当前没有可用的 AI 模型，请先在模型选择中选择一个模型。',
+      'aiTimeout': 'AI 分析超时，请重试。',
+      'aiFailed': 'AI 分析失败：{message}',
+      'aiTitle': 'AI 分析',
+      'aiSubtitle': '{count} 个文件 · {model}',
+      'aiSummary': '概要',
+      'aiFeatures': '涉及的功能',
+      'aiNoFeatures': '没有足够证据将这些改动归到具体功能。',
+      'aiOtherChanges': '其他改动',
+      'aiLimits': '分析限制',
+      'aiConfidence': '置信度',
+      'aiConfidenceHigh': '高',
+      'aiConfidenceMedium': '中',
+      'aiConfidenceLow': '低',
+      'aiReanalyze': '重新分析',
+      'aiLoadingTitle': '正在分析未提交改动…',
+      'aiLoadingBody': 'AI 正在读取暂存、未暂存和未跟踪文件的差异，并将它们归类到相关功能。',
+      'aiSnapshotNote': '分析基于开始分析时的工作区快照。AI 可能会出错，请核对证据文件；分析不会修改代码。',
+      'aiUnstructured': 'AI 返回了无法结构化解析的内容。',
+      'aiFileListTruncated': '改动文件过多，仅列出了前 {count} 个文件。',
+      'aiDiffsOmitted': '{count} 个文件只提供了路径，未提供差异内容。',
+      'aiDiffTruncated': '部分差异被截断，分析可能不完整。',
+      'aiStale': '工作区在分析后又发生了变化，结果可能已过时。请重新分析。',
+      'aiViewFileHint': '查看 {file} 的差异',
     }
 
     const EN = {
@@ -484,6 +513,35 @@ window.__ModuleLoader__.load({
       'expand': 'Expand',
       'collapseScm': 'Collapse Source Control',
       'expandScm': 'Expand Source Control',
+      'aiAnalyze': 'AI Analyze',
+      'aiAnalyzing': 'Analyzing…',
+      'aiPrompt': 'Which features do these changes touch?',
+      'aiAnalyzeHint': 'Use the current conversation model to analyze uncommitted changes (staged, unstaged, and untracked). Diffs are sent to the model, and files are not modified.',
+      'aiNoChanges': 'There are no uncommitted changes to analyze.',
+      'aiUnavailable': 'No AI model is available. Select a model first.',
+      'aiTimeout': 'AI analysis timed out. Try again.',
+      'aiFailed': 'AI analysis failed: {message}',
+      'aiTitle': 'AI analysis',
+      'aiSubtitle': '{count} files · {model}',
+      'aiSummary': 'Summary',
+      'aiFeatures': 'Affected features',
+      'aiNoFeatures': 'Not enough evidence to map these changes to a specific feature.',
+      'aiOtherChanges': 'Other changes',
+      'aiLimits': 'Limits',
+      'aiConfidence': 'Confidence',
+      'aiConfidenceHigh': 'High',
+      'aiConfidenceMedium': 'Medium',
+      'aiConfidenceLow': 'Low',
+      'aiReanalyze': 'Analyze again',
+      'aiLoadingTitle': 'Analyzing uncommitted changes…',
+      'aiLoadingBody': 'The AI is reading staged, unstaged, and untracked diffs and grouping them by feature.',
+      'aiSnapshotNote': 'The analysis reflects the working tree when it started. AI can be wrong, so verify the evidence files; nothing is modified.',
+      'aiUnstructured': 'The AI returned content that could not be parsed into the structured format.',
+      'aiFileListTruncated': 'Too many changed files; only the first {count} files were listed.',
+      'aiDiffsOmitted': '{count} files were provided by path only, without diff content.',
+      'aiDiffTruncated': 'Some diffs were truncated, so the analysis may be incomplete.',
+      'aiStale': 'The working tree changed after analysis started. This result may be stale; analyze again.',
+      'aiViewFileHint': 'View the diff for {file}',
     }
 
     let localeService = null
@@ -870,15 +928,17 @@ window.__ModuleLoader__.load({
       }
     }
 
-    async function call(action, payload = {}) {
+    async function call(action, payload = {}, options = {}) {
       let response
       try {
         response = await fetch(API, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ ...payload, action }),
+          signal: options.signal,
         })
       } catch {
+        if (options.signal?.aborted) throw new ApiError('aborted', 'Aborted')
         throw new ApiError('transport', translate('errorUnknown'))
       }
       let envelope
@@ -1289,6 +1349,23 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-label-secondary);
       }
       .gg-scm-title { font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.07em; flex: 1; }
+      .gg-scm-ai-bar { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 14px 10px; flex: none; }
+      .gg-scm-ai {
+        display: inline-flex; align-items: center; justify-content: center; height: 26px; padding: 0 9px;
+        flex: none; border-radius: 7px; cursor: pointer; font: inherit; font-size: 11.5px; font-weight: 650;
+        white-space: nowrap; color: var(--dsw-alias-brand-primary);
+        border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 40%, var(--dsw-alias-border-l1));
+        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, var(--dsw-alias-bg-base));
+      }
+      .gg-scm-ai:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, var(--dsw-alias-bg-base));
+      }
+      .gg-scm-ai:disabled { opacity: 0.45; cursor: default; }
+      .gg-scm-ai:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+      .gg-scm-ai-prompt {
+        flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        color: var(--dsw-alias-label-secondary); font-size: 10.5px;
+      }
       .gg-scm.gg-scm-collapsed {
         width: 40px; align-items: center; padding: 10px 0; gap: 10px; overflow: hidden;
       }
@@ -1676,6 +1753,114 @@ window.__ModuleLoader__.load({
       .gg-modal-title { font-size: 14px; font-weight: 650; margin-bottom: 6px; }
       .gg-modal-body { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.55; margin-bottom: 14px; white-space: pre-line; }
       .gg-modal-body strong { color: var(--dsw-alias-label-primary); font-weight: 600; }
+      .gg-modal.gg-analysis-modal {
+        width: min(720px, 92vw); max-height: min(86vh, 860px); padding: 0;
+        display: flex; flex-direction: column; overflow: hidden;
+      }
+      .gg-analysis-head {
+        display: flex; align-items: flex-start; gap: 10px; padding: 16px 18px 12px;
+        border-bottom: 1px solid var(--dsw-alias-border-l1); flex: none;
+      }
+      .gg-ai-mark {
+        width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
+        flex: none; font-size: 10px; font-weight: 750; letter-spacing: 0.04em;
+        color: var(--dsw-alias-brand-primary);
+        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);
+        border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, transparent);
+      }
+      .gg-analysis-headtext { flex: 1; min-width: 0; display: grid; gap: 3px; }
+      .gg-analysis-headtext .gg-modal-title { margin: 0; }
+      .gg-analysis-meta {
+        color: var(--dsw-alias-label-secondary); font-size: 11px;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
+      .gg-analysis-body {
+        padding: 16px 18px 18px; overflow: auto; min-height: 0; display: grid; gap: 14px; align-content: start;
+      }
+      .gg-analysis-loading {
+        display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px 10px;
+        text-align: center; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.55;
+      }
+      .gg-analysis-loading strong { color: var(--dsw-alias-label-primary); font-size: 13px; font-weight: 650; }
+      .gg-analysis-error, .gg-analysis-warning {
+        padding: 9px 11px; border-radius: 8px; font-size: 11.5px; line-height: 1.5;
+        white-space: pre-wrap; overflow-wrap: anywhere;
+      }
+      .gg-analysis-error {
+        color: var(--dsw-alias-state-error-primary);
+        border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 42%, var(--dsw-alias-border-l1));
+        background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, var(--dsw-alias-bg-base));
+      }
+      .gg-analysis-warning {
+        color: var(--dsw-alias-state-warn-primary);
+        border: 1px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 42%, var(--dsw-alias-border-l1));
+        background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, var(--dsw-alias-bg-base));
+      }
+      .gg-analysis-section-title {
+        display: flex; align-items: center; gap: 6px; margin: 0 0 7px;
+        font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em;
+        color: var(--dsw-alias-label-secondary);
+      }
+      .gg-analysis-summary {
+        margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--dsw-alias-label-primary);
+        white-space: pre-wrap; overflow-wrap: anywhere;
+      }
+      .gg-analysis-feature {
+        display: grid; gap: 7px; padding: 10px 11px; border-radius: 9px;
+        border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-base);
+      }
+      .gg-analysis-feature + .gg-analysis-feature { margin-top: 8px; }
+      .gg-analysis-feature-head { display: flex; align-items: flex-start; gap: 8px; }
+      .gg-analysis-feature-name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 650; line-height: 1.4; }
+      .gg-analysis-feature-change {
+        margin: 0; font-size: 12px; line-height: 1.55; color: var(--dsw-alias-label-primary);
+        white-space: pre-wrap; overflow-wrap: anywhere;
+      }
+      .gg-analysis-files { display: flex; flex-wrap: wrap; gap: 5px; }
+      .gg-analysis-file {
+        max-width: 100%; min-width: 0; display: inline-flex; align-items: center; padding: 2px 6px;
+        border: 1px solid var(--dsw-alias-border-l1); border-radius: 5px; background: var(--dsw-alias-bg-base);
+        color: var(--dsw-alias-label-secondary); font: inherit; font-size: 10.5px; cursor: pointer;
+      }
+      .gg-analysis-file span {
+        min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      .gg-analysis-file:hover:not(:disabled) { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); }
+      .gg-analysis-file:disabled { cursor: default; }
+      .gg-analysis-file:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+      .gg-analysis-confidence {
+        flex: none; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 650; line-height: 17px;
+      }
+      .gg-analysis-confidence[data-confidence="high"] {
+        color: var(--dsw-alias-state-success-primary);
+        background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent);
+      }
+      .gg-analysis-confidence[data-confidence="medium"] {
+        color: var(--dsw-alias-state-warn-primary);
+        background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent);
+      }
+      .gg-analysis-confidence[data-confidence="low"] {
+        color: var(--dsw-alias-label-secondary);
+        background: var(--dsw-alias-bg-layer-2);
+      }
+      .gg-analysis-list {
+        margin: 0; padding-left: 18px; display: grid; gap: 4px;
+        color: var(--dsw-alias-label-secondary); font-size: 11.5px; line-height: 1.5;
+        white-space: pre-wrap; overflow-wrap: anywhere;
+      }
+      .gg-analysis-raw {
+        margin: 0; padding: 10px 12px; max-height: 340px; overflow: auto;
+        border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-base);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; line-height: 1.5;
+        white-space: pre-wrap; overflow-wrap: anywhere;
+      }
+      .gg-analysis-footer {
+        display: flex; align-items: flex-end; gap: 12px; padding: 11px 18px 14px;
+        border-top: 1px solid var(--dsw-alias-border-l1); flex: none; background: var(--dsw-alias-bg-layer-1);
+      }
+      .gg-analysis-note { flex: 1; min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 10.5px; line-height: 1.45; }
+      .gg-analysis-actions { display: flex; gap: 7px; flex: none; }
       .gg-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
       .gg-field label { font-size: 11px; color: var(--dsw-alias-label-secondary); }
       .gg-field input, .gg-field textarea, .gg-field select {
@@ -1741,6 +1926,8 @@ window.__ModuleLoader__.load({
         .gg-header { flex-wrap: wrap; gap: 6px 8px; padding: 8px 12px; }
         .gg-header > :is(.gg-title-icon, .gg-title-block, .gg-icon-button) { order: -1; }
         .gg-title-block { flex: 1 1 calc(100% - 74px); }
+        .gg-analysis-footer { flex-direction: column; align-items: stretch; }
+        .gg-analysis-actions { justify-content: flex-end; }
       }
       @media (prefers-reduced-motion: reduce) {
         .gg-spinner { animation: none; }
@@ -2033,6 +2220,164 @@ window.__ModuleLoader__.load({
             onClick: onConfirm,
           }, confirmLabel ?? t('confirm')))),
       )
+    }
+
+    function AnalysisDialog({ loading, error, result, stale, onClose, onRetry, onViewFile }) {
+      const t = useLocale()
+      const modalRef = useRef(null)
+
+      useEffect(() => {
+        modalRef.current?.focus()
+      }, [loading])
+
+      const confidenceLabel = (confidence) => {
+        if (confidence === 'high') return t('aiConfidenceHigh')
+        if (confidence === 'low') return t('aiConfidenceLow')
+        return t('aiConfidenceMedium')
+      }
+
+      const analysis = result?.analysis ?? null
+      const coverage = result?.coverage ?? null
+      const coverageWarnings = []
+      if (coverage?.fileListTruncated) {
+        coverageWarnings.push(t('aiFileListTruncated', { count: coverage.fileListIncluded }))
+      }
+      if ((coverage?.diffsOmitted ?? 0) > 0) {
+        coverageWarnings.push(t('aiDiffsOmitted', { count: coverage.diffsOmitted }))
+      }
+      if (coverage?.diffTruncated) {
+        coverageWarnings.push(t('aiDiffTruncated'))
+      }
+      const limitLines = [...(analysis?.limits ?? []), ...coverageWarnings]
+      const modelLabel = result === null
+        ? ''
+        : [result.provider, result.model].filter(Boolean).join(' / ')
+      const meta = result === null
+        ? ''
+        : [
+          t('aiSubtitle', {
+            count: result.coverage?.changedFiles ?? result.counts?.total ?? 0,
+            model: modelLabel,
+          }),
+          result.analyzedAt ? formatDate(result.analyzedAt, false) : '',
+        ].filter(Boolean).join(' · ')
+
+      const section = (title, count, content) => h('section', { className: 'gg-analysis-section' },
+        h('div', { className: 'gg-analysis-section-title' },
+          h('span', null, title),
+          count === undefined ? null : h('span', { className: 'gg-count-badge' }, String(count))),
+        content)
+
+      let body = null
+      if (loading) {
+        body = h('div', { className: 'gg-analysis-loading', role: 'status', 'aria-live': 'polite' },
+          h('div', { className: 'gg-spinner' }),
+          h('strong', null, t('aiLoadingTitle')),
+          h('span', null, t('aiLoadingBody')))
+      } else if (error !== null) {
+        body = h('div', { className: 'gg-analysis-error', role: 'alert' }, error)
+      } else if (result !== null) {
+        const featureCards = (analysis?.features ?? []).map((feature, index) => h('article', {
+          key: `feature-${index}`,
+          className: 'gg-analysis-feature',
+        },
+        h('div', { className: 'gg-analysis-feature-head' },
+          h('div', { className: 'gg-analysis-feature-name' }, feature.name),
+          h('span', {
+            className: 'gg-analysis-confidence',
+            'data-confidence': feature.confidence,
+            title: t('aiConfidence'),
+          }, confidenceLabel(feature.confidence))),
+        feature.change === '' ? null : h('p', { className: 'gg-analysis-feature-change' }, feature.change),
+        feature.files.length === 0 ? null : h('div', { className: 'gg-analysis-files' },
+          feature.files.map((file) => h('button', {
+            key: file,
+            type: 'button',
+            className: 'gg-analysis-file',
+            title: t('aiViewFileHint', { file }),
+            disabled: typeof onViewFile !== 'function',
+            onClick: () => onViewFile?.(file),
+          }, h('span', null, file))))))
+
+        const features = featureCards.length > 0
+          ? featureCards
+          : h('p', { className: 'gg-analysis-summary' }, t('aiNoFeatures'))
+
+        body = h(Fragment, null,
+          stale ? h('div', { className: 'gg-analysis-warning', role: 'status' }, t('aiStale')) : null,
+          analysis?.summary
+            ? section(t('aiSummary'), undefined, h('p', { className: 'gg-analysis-summary' }, analysis.summary))
+            : null,
+          analysis === null ? h(Fragment, null,
+            h('div', { className: 'gg-analysis-warning' }, t('aiUnstructured')),
+            h('pre', { className: 'gg-analysis-raw' }, result.raw ?? '')) : null,
+          analysis === null ? null : section(t('aiFeatures'), analysis.features.length, features),
+          analysis?.otherChanges?.length > 0
+            ? section(t('aiOtherChanges'), analysis.otherChanges.length,
+              h('ul', { className: 'gg-analysis-list' },
+                analysis.otherChanges.map((item, index) => h('li', { key: `other-${index}` }, item))))
+            : null,
+          limitLines.length > 0
+            ? section(t('aiLimits'), limitLines.length,
+              h('div', { className: 'gg-analysis-warning' },
+                h('ul', { className: 'gg-analysis-list' },
+                  limitLines.map((item, index) => h('li', { key: `limit-${index}` }, item)))))
+            : null)
+      }
+
+      const footerButtons = []
+      if (loading) {
+        footerButtons.push(h('button', {
+          key: 'cancel',
+          type: 'button',
+          className: 'gg-btn',
+          onClick: onClose,
+        }, t('cancel')))
+      } else {
+        footerButtons.push(h('button', {
+          key: 'close',
+          type: 'button',
+          className: 'gg-btn',
+          onClick: onClose,
+        }, t('close')))
+        footerButtons.push(h('button', {
+          key: 'retry',
+          type: 'button',
+          className: 'gg-btn primary',
+          onClick: onRetry,
+        }, t('aiReanalyze')))
+      }
+
+      return h('div', {
+        className: 'gg-modal-backdrop',
+        onMouseDown: (event) => {
+          if (event.target === event.currentTarget) onClose()
+        },
+      }, h('div', {
+        ref: modalRef,
+        className: 'gg-modal gg-analysis-modal',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-labelledby': 'gg-analysis-title',
+        tabIndex: -1,
+        onMouseDown: (event) => event.stopPropagation(),
+      },
+      h('div', { className: 'gg-analysis-head' },
+        h('span', { className: 'gg-ai-mark', 'aria-hidden': true }, 'AI'),
+        h('div', { className: 'gg-analysis-headtext' },
+          h('div', { id: 'gg-analysis-title', className: 'gg-modal-title' }, t('aiTitle')),
+          meta === '' ? null : h('div', { className: 'gg-analysis-meta', title: meta }, meta)),
+        h('button', {
+          type: 'button',
+          className: 'gg-diff-close',
+          title: t('close'),
+          'aria-label': t('close'),
+          onClick: onClose,
+        }, h(Icon, { name: 'close', size: 14 }))),
+      h('div', { className: 'gg-analysis-body', 'aria-busy': loading ? 'true' : undefined }, body),
+      h('div', { className: 'gg-analysis-footer' },
+        h('div', { className: 'gg-analysis-note' }, t('aiSnapshotNote')),
+        h('div', { className: 'gg-analysis-actions' }, footerButtons))))
     }
 
     function TagDialog({ initialName = '', initialMessage = '', busy, onCancel, onConfirm }) {
@@ -2537,13 +2882,18 @@ window.__ModuleLoader__.load({
       if (code === 'not-found') return t('errorNotFound')
       if (code === 'detached') return t('errorDetached')
       if (code === 'git-failed') return t('errorGitFailed', { message })
+      if (code === 'ai-no-changes') return t('aiNoChanges')
+      if (code === 'ai-unavailable') return t('aiUnavailable')
+      if (code === 'ai-timeout') return t('aiTimeout')
+      if (code === 'ai-failed') return t('aiFailed', { message })
+      if (code === 'ai-aborted') return t('errorUnknown')
       return message || t('errorUnknown')
     }
 
     /** Left-hand Source Control column: commit box + staged / unstaged groups. */
     function ScmColumn({ status, working, workingLoading, message, onMessage, onCommit,
       onStage, onUnstage, onStageAll, onUnstageAll, onDiscard, onSelectFile,
-      selectedFile, busy, t, collapsed, onToggleCollapsed }) {
+      selectedFile, busy, t, collapsed, onToggleCollapsed, analysisLoading = false, onAnalyze }) {
       const [collapsedGroups, setCollapsedGroups] = useState({ staged: false, unstaged: false })
       const messageRef = useRef(null)
       useEffect(() => {
@@ -2561,6 +2911,7 @@ window.__ModuleLoader__.load({
       const files = working?.files ?? status?.files ?? []
       const staged = files.filter((file) => file.staged)
       const unstaged = files.filter((file) => !file.staged)
+      const canAnalyze = counts.total > 0 && !busy && !analysisLoading
 
       if (collapsed) {
         return h('aside', { className: 'gg-scm gg-scm-collapsed' },
@@ -2649,6 +3000,19 @@ window.__ModuleLoader__.load({
             'aria-expanded': true,
             onClick: onToggleCollapsed,
           }, h(Icon, { name: 'chevron', size: 14, className: 'gg-scm-toggle-icon' }))),
+        h('div', { className: 'gg-scm-ai-bar' },
+          h('button', {
+            type: 'button',
+            className: 'gg-scm-ai',
+            disabled: !canAnalyze,
+            title: counts.total === 0 ? t('aiNoChanges') : t('aiAnalyzeHint'),
+            onClick: onAnalyze,
+          }, analysisLoading ? t('aiAnalyzing') : t('aiAnalyze')),
+          h('span', {
+            className: 'gg-scm-ai-prompt',
+            title: counts.total === 0 ? t('aiNoChanges') : t('aiPrompt'),
+            'aria-live': 'polite',
+          }, analysisLoading ? t('aiAnalyzing') : counts.total === 0 ? t('aiNoChanges') : t('aiPrompt'))),
         h('div', { className: 'gg-scm-commit' },
           h('textarea', {
             ref: messageRef,
@@ -2724,8 +3088,14 @@ window.__ModuleLoader__.load({
       const [dataVersion, setDataVersion] = useState(0)
       const [commitMessage, setCommitMessage] = useState('')
       const [scmActiveFile, setScmActiveFile] = useState(null)
+      const [analysisOpen, setAnalysisOpen] = useState(false)
+      const [analysisResult, setAnalysisResult] = useState(null)
+      const [analysisLoading, setAnalysisLoading] = useState(false)
+      const [analysisError, setAnalysisError] = useState(null)
       const loadSeq = useRef(0)
       const fileSeq = useRef(0)
+      const analysisSeq = useRef(0)
+      const analysisAbort = useRef(null)
       const openFile = useRef(null)
       const lastDiffRefresh = useRef(0)
       const busyRef = useRef(false)
@@ -2740,6 +3110,10 @@ window.__ModuleLoader__.load({
       const backdropRef = useRef(null)
       const linkedPath = selected?.startsWith('worktree:') ? selected.slice('worktree:'.length) : undefined
       const workingSelected = selected === 'WORKTREE' || linkedPath !== undefined
+      const workingSignature = useMemo(
+        () => JSON.stringify((working?.files ?? []).map((file) => [file.path, file.xy ?? '', file.originalPath ?? ''])),
+        [working],
+      )
 
       const pushToast = useCallback((text, kind = 'success') => {
         const id = `${Date.now()}-${Math.random()}`
@@ -2752,6 +3126,11 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         dialogRef.current?.focus()
+      }, [])
+
+      useEffect(() => () => {
+        analysisSeq.current += 1
+        analysisAbort.current?.abort()
       }, [])
 
       useEffect(() => {
@@ -2775,21 +3154,22 @@ window.__ModuleLoader__.load({
         }
         const first = nodes[0]
         const last = nodes[nodes.length - 1]
-        if (document.activeElement === dialogRef.current) {
+        const active = document.activeElement
+        if (active === dialogRef.current || (scope.contains(active) && !nodes.includes(active))) {
           event.preventDefault()
           const target = event.shiftKey ? last : first
           target.focus()
           return
         }
-        if (!scope.contains(document.activeElement)) {
+        if (!scope.contains(active)) {
           event.preventDefault()
           first.focus()
           return
         }
-        if (event.shiftKey && document.activeElement === first) {
+        if (event.shiftKey && active === first) {
           event.preventDefault()
           last.focus()
-        } else if (!event.shiftKey && document.activeElement === last) {
+        } else if (!event.shiftKey && active === last) {
           event.preventDefault()
           first.focus()
         }
@@ -3108,6 +3488,55 @@ window.__ModuleLoader__.load({
         }, { danger: true })
       }
 
+      const closeAnalysis = useCallback(() => {
+        analysisAbort.current?.abort()
+        analysisAbort.current = null
+        analysisSeq.current += 1
+        setAnalysisOpen(false)
+        setAnalysisLoading(false)
+        setAnalysisError(null)
+      }, [])
+
+      const runAnalysis = useCallback(() => {
+        if (analysisLoading) return
+        const controller = new AbortController()
+        analysisAbort.current?.abort()
+        analysisAbort.current = controller
+        const seq = ++analysisSeq.current
+        const signature = workingSignature
+        setAnalysisOpen(true)
+        setAnalysisLoading(true)
+        setAnalysisError(null)
+        setAnalysisResult(null)
+        call('analyzeWorking', {
+          path: cwd,
+          sessionId,
+          locale: activeLocale(),
+        }, { signal: controller.signal })
+          .then((value) => {
+            if (seq !== analysisSeq.current) return
+            setAnalysisResult({ ...value, workingSignature: signature })
+          })
+          .catch((reason) => {
+            if (seq !== analysisSeq.current || reason?.code === 'aborted' || controller.signal.aborted) return
+            setAnalysisError(describeError(reason, t))
+          })
+          .finally(() => {
+            if (seq !== analysisSeq.current) return
+            analysisAbort.current = null
+            setAnalysisLoading(false)
+          })
+      }, [analysisLoading, cwd, sessionId, t, workingSignature])
+
+      const openAnalysis = useCallback(() => {
+        if (analysisLoading) return
+        if (analysisResult !== null) {
+          setAnalysisOpen(true)
+          return
+        }
+        runAnalysis()
+      }, [analysisLoading, analysisResult, runAnalysis])
+
       const menuAt = (event, items) => {
         event.preventDefault()
         event.stopPropagation()
@@ -3315,6 +3744,9 @@ window.__ModuleLoader__.load({
             } else if (dialog !== null) {
               event.preventDefault()
               if (!busy) setDialog(null)
+            } else if (analysisOpen) {
+              event.preventDefault()
+              closeAnalysis()
             } else if (settingsOpen) {
               event.preventDefault()
               setSettingsOpen(false)
@@ -3346,7 +3778,7 @@ window.__ModuleLoader__.load({
         }
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
-      }, [busy, dialog, load, menu, onClose, searchOpen, settingsOpen, trapTab, worktreesOpen])
+      }, [analysisOpen, busy, closeAnalysis, dialog, load, menu, onClose, searchOpen, settingsOpen, trapTab, worktreesOpen])
 
       const rowsInfo = useMemo(() => computeLanes(graphData?.commits ?? []), [graphData])
       const visibleRows = useMemo(() => {
@@ -3653,6 +4085,8 @@ window.__ModuleLoader__.load({
               busy,
               collapsed: settings.scmCollapsed === true,
               onToggleCollapsed: () => setSetting('scmCollapsed', settings.scmCollapsed !== true),
+              analysisLoading,
+              onAnalyze: openAnalysis,
               t,
             }),
             h('div', { className: 'gg-main' },
@@ -3918,6 +4352,18 @@ window.__ModuleLoader__.load({
               onConfirm: dialog.onConfirm,
               key: `confirm:${dialog.title}:${dialog.body}`,
             }),
+        analysisOpen ? h(AnalysisDialog, {
+          loading: analysisLoading,
+          error: analysisError,
+          result: analysisResult,
+          stale: analysisResult !== null && analysisResult.workingSignature !== workingSignature,
+          onClose: closeAnalysis,
+          onRetry: runAnalysis,
+          onViewFile: (file) => {
+            closeAnalysis()
+            scmSelectFile(file)
+          },
+        }) : null,
         h(ToastStack, { toasts }),
       ))
     }

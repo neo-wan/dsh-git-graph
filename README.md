@@ -20,6 +20,13 @@ branches, tags, remotes, commit details, changed files and unified diffs.
   diverged (or local-less) remote keeps Git’s `origin/master` spelling.
 - The Source Control column beside the graph has collapsible staged / changes
   sections and can itself collapse to a slim vertical rail and expand again.
+- **AI analysis** in the Source Control column groups the current checkout's
+  uncommitted changes (staged, unstaged and untracked) into the product
+  features they appear to affect. It uses the conversation's selected model,
+  falls back to the deployment default, and runs only when clicked. The result
+  includes evidence files, confidence and explicit limits for large,
+  truncated or incomplete diffs. It is read-only, keeps the analysis as a
+  snapshot, and sends the changed diffs to that model.
 - **Worktrees** lists the repository's checkouts and locates their `HEAD` in
   the graph. A checkout with pending changes has a dashed row above its commit.
   Expand that row to see its staged, unstaged, and untracked files and diffs.
