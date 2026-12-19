@@ -10,14 +10,23 @@ branches, tags, remotes, commit details, changed files and unified diffs.
 
 - Commit graph across local branches, remote-tracking branches, tags and HEAD,
   with colored lanes, merge edges, ref chips and search.
-- Branch / tag / remote sidebar with filtering, and per-ref actions: checkout,
-  merge into the current branch, rebase the current branch, rename and delete.
-- Commit details: author, committer, dates, parents, refs, message body,
-  changed files and unified diff; working-tree changes appear as a dedicated
-  first row.
-- Commit actions: checkout (detached), create branch, merge, rebase,
-  cherry-pick, revert, reset (soft / mixed / hard), tag, copy hash and compare
-  two commits with Ctrl/Cmd-click.
+- Branch selection in a top dropdown (all refs, local branches, remote branches
+  and tags), a “Show remote branches” checkbox, and search / settings / refresh
+  controls on the right of the top bar. Ref actions (checkout, merge, rebase,
+  rename, delete) remain available from commit and ref context menus.
+- Branch chips carry the supplied `branch.svg` glyph and tag chips carry
+  `tag_line.svg`, both tinted with the commit lane color. A remote branch whose
+  tip matches its same-named local branch renders as `origin|master`; a
+  diverged (or local-less) remote keeps Git’s `origin/master` spelling.
+- The Source Control column beside the graph has collapsible staged / changes
+  sections and can itself collapse to a slim vertical rail and expand again.
+- Clicking a commit (or the working-tree row) expands its details inline
+  beneath that row: hash, parents, author, committer, date, refs, message,
+  changed files with per-file added / deleted line counts and unified diff.
+  Clicking it again collapses it.
+- Commit actions live in the row’s right-click menu: checkout (detached),
+  create branch, merge, rebase, cherry-pick, revert, reset (soft / mixed /
+  hard), tag, copy hash and compare two commits with Ctrl/Cmd-click.
 - Repository actions: fetch, fast-forward pull, push (with upstream setup on
   the first push), refresh and auto-refresh on focus.
 
