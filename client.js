@@ -3934,7 +3934,7 @@ window.__ModuleLoader__.load({
      * entry icon (worktree state) and the branch label.
      */
     function useCheckoutContext(props) {
-      const [contextInfo, setContextInfo] = useState(null)
+      const [checkout, setCheckout] = useState(null)
       const cwd = props.useSessions((state) => (state?.byId?.[props.sessionId]?.cwd))
       // The header path above is the immutable original project directory.
       // Follow the durable workingDirectory projection for host moves, such
@@ -3945,37 +3945,33 @@ window.__ModuleLoader__.load({
         return typeof value === 'string' && value !== '' ? value : null
       })
       const sessionId = props.sessionId
-      const refresh = useCallback(() => {
-        const path = liveCwd ?? cwd
-        if (typeof path !== 'string' || path === '') { setContextInfo(null); return }
-        // Ask the backend for the session's live directory first; fall back to
-        // the projection/header path and finally to the legacy overview action.
-        call('sessionContext', { sessionId, path })
-          .then((value) => setContextInfo(value))
-          .catch(() => {
-            call('context', { path })
-              .then((value) => setContextInfo(value))
-              .catch(() => {
-                call('overview', { path })
-                  .then((value) => setContextInfo({
-                    branch: typeof value?.branch === 'string' && value.branch !== '' ? value.branch : null,
-                    detached: value?.detached === true,
-                    isWorktree: false, worktreeName: null, cwd: path,
-                  }))
-                  .catch(() => setContextInfo(null))
-              })
-          })
-      }, [cwd, liveCwd, sessionId])
-      useEffect(() => { refresh() }, [refresh])
+      const path = liveCwd ?? cwd
       useEffect(() => {
+        if (typeof path !== 'string' || path === '') return
+        let latest = 0
+        const refresh = async () => {
+          const request = ++latest
+          const contextInfo = await call('sessionContext', { sessionId, path })
+            .catch(() => call('context', { path }))
+            .catch(() => call('overview', { path }).then((value) => ({
+              branch: value?.branch || null,
+              detached: value?.detached === true,
+              isWorktree: false,
+            })))
+            .catch(() => null)
+          if (request === latest) setCheckout({ sessionId, path, contextInfo })
+        }
+        void refresh()
         window.addEventListener(CHANGED_EVENT, refresh)
         window.addEventListener('focus', refresh)
         return () => {
+          latest += 1
           window.removeEventListener(CHANGED_EVENT, refresh)
           window.removeEventListener('focus', refresh)
         }
-      }, [refresh])
-      return { contextInfo, cwd }
+      }, [path, sessionId])
+      const current = checkout?.sessionId === sessionId && checkout?.path === path ? checkout : null
+      return { contextInfo: current?.contextInfo, panelCwd: current?.contextInfo?.cwd ?? liveCwd ?? (current ? path : null), path }
     }
 
     /** Title-adjacent branch label, shown after the agent preset. */
@@ -4017,10 +4013,10 @@ window.__ModuleLoader__.load({
       const [open, setOpen] = useState(false)
       const [copied, setCopied] = useState(false)
       const sessionId = props.sessionId
-      const { contextInfo, cwd } = useCheckoutContext(props)
-      const hasCwd = typeof cwd === 'string' && cwd !== ''
+      const { contextInfo, panelCwd, path } = useCheckoutContext(props)
+      const hasCwd = typeof path === 'string' && path !== ''
       const isWorktree = contextInfo?.isWorktree === true
-      const worktreePath = isWorktree ? (contextInfo?.cwd ?? cwd ?? '') : ''
+      const worktreePath = isWorktree ? panelCwd ?? '' : ''
       const Portal = typeof props.useDocumentPortal === 'function' ? props.useDocumentPortal() : null
       const close = useCallback(() => setOpen(false), [])
       const buttonRef = useRef(null)
@@ -4056,11 +4052,10 @@ window.__ModuleLoader__.load({
         window.dispatchEvent(new Event(CHANGED_EVENT))
       }, [])
 
-      const panel = open && typeof cwd === 'string' && cwd !== ''
-        ? (typeof Portal === 'function'
-          ? h(Portal, null, h(GraphApp, { cwd, sessionId, onClose: close, onChanged }))
-          : h(GraphApp, { cwd, sessionId, onClose: close, onChanged }))
+      const graph = open && panelCwd
+        ? h(GraphApp, { key: `${sessionId}:${panelCwd}`, cwd: panelCwd, sessionId, onClose: close, onChanged })
         : null
+      const panel = graph !== null && typeof Portal === 'function' ? h(Portal, null, graph) : graph
 
       // The session header chrome is hidden for blank conversations; the
       // leading entry covers that state instead.
