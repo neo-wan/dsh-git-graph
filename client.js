@@ -1975,7 +1975,9 @@ window.__ModuleLoader__.load({
               ...(onRefClick === undefined ? {} : { cursor: 'pointer' }),
             },
           },
-          h(RefIcon, { kind: ref.type === 'tag' ? 'tagLine' : 'branch' }),
+          ref.worktree === true
+            ? h(WorktreeIcon, { size: 11, className: 'gg-ref-chip-icon' })
+            : h(RefIcon, { kind: ref.type === 'tag' ? 'tagLine' : 'branch' }),
           h('span', { className: 'gg-ref-label' }, label))
         }),
         refs.length > max ? h('span', {
@@ -3857,12 +3859,20 @@ window.__ModuleLoader__.load({
       const detailAnchorOid = compare.length === 2 ? (selected ?? compare[0]) : selected
       const detailRowInfo = rowsInfo.rows.find((row) => row.commit.oid === detailAnchorOid)
       const detailLaneColor = detailRowInfo === undefined ? undefined : laneColor(detailRowInfo.nodeLane)
+      // A linked worktree's checked-out branch is still a local ref, but the
+      // chip should mark the checkout as a worktree even when it is clean and
+      // has no dashed working row above its commit.
+      const linkedWorktreeBranches = new Set((worktrees ?? [])
+        .filter((item) => item.main === false && typeof item.branch === 'string' && item.branch !== '')
+        .map((item) => item.branch))
+      const markWorktreeRefs = (list) => list.map((ref) =>
+        ref.type === 'local' && linkedWorktreeBranches.has(ref.name) ? { ...ref, worktree: true } : ref)
       const detailProps = {
         status,
         refColor: detailLaneColor,
         detail: detail === null || workingSelected || detail.oid !== selected
           ? null
-          : { ...detail, refs: resolveDecorations(detail.refs, refs).filter(keepRef) },
+          : { ...detail, refs: markWorktreeRefs(resolveDecorations(detail.refs, refs).filter(keepRef)) },
         detailLoading,
         working,
         workingLoading,
@@ -3999,8 +4009,8 @@ window.__ModuleLoader__.load({
         const { commit } = row
         const { items, lanes } = worktreesByHead.get(commit.oid) ?? { items: [], lanes: [] }
         const displayedBranches = new Set(items.filter((item) => item.branch !== null).map((item) => item.branch))
-        const commitRefs = resolveDecorations(commit.refs, refs).filter((ref) =>
-          keepRef(ref) && !(ref.type === 'local' && displayedBranches.has(ref.name)))
+        const commitRefs = markWorktreeRefs(resolveDecorations(commit.refs, refs).filter((ref) =>
+          keepRef(ref) && !(ref.type === 'local' && displayedBranches.has(ref.name))))
         const rowButton = h('button', {
           type: 'button',
           className: 'gg-row',

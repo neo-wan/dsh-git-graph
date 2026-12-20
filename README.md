@@ -17,7 +17,9 @@ branches, tags, remotes, commit details, changed files and unified diffs.
 - Branch chips carry the supplied `branch.svg` glyph and tag chips carry
   `tag_line.svg`, both tinted with the commit lane color. A remote branch whose
   tip matches its same-named local branch renders as `origin|master`; a
-  diverged (or local-less) remote keeps Git’s `origin/master` spelling.
+  diverged (or local-less) remote keeps Git’s `origin/master` spelling. A local
+  branch checked out in a linked worktree uses the worktree glyph instead,
+  even when that worktree is clean.
 - The Source Control column beside the graph has collapsible staged / changes
   sections and can itself collapse to a slim vertical rail and expand again.
 - **AI analysis** in the Source Control column groups the current checkout's
