@@ -3546,7 +3546,12 @@ window.__ModuleLoader__.load({
             show: settings.showGraph,
           })),
           h('span', { className: 'gg-row-main' }, h('span', { className: 'gg-row-title' },
-            h('span', { className: 'gg-ref-chip', 'data-type': 'local', style: lane === undefined ? undefined : { '--gg-ref-color': laneColor(lane) } },
+             h('span', {
+               className: 'gg-ref-chip',
+               'data-type': 'local',
+               'data-current': item.current ? 'true' : undefined,
+               style: lane === undefined ? undefined : { '--gg-ref-color': laneColor(lane) },
+             },
               h(WorktreeIcon, { size: 13 }),
               h('span', { className: 'gg-ref-label' }, worktreeLabel(item))),
             item.main === null ? null : h('span', { className: 'gg-worktree-row-kind' }, t(item.main ? 'mainWorktree' : 'linkedWorktree')),
