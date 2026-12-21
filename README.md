@@ -47,7 +47,9 @@ branches, tags, remotes, commit details, changed files and unified diffs.
   expanded detail header also show the creating DSH branch (session title)
   resolved from that log. A conversation button at the right of the row
   targets the unarchived DSH conversations bound to that checkout through a
-  creation record or a working directory inside it. With one bound conversation
+  creation record or its working directory, attributed to the most specific
+  worktree that contains it (a session in a nested linked worktree is not also
+  listed under the main checkout). With one bound conversation
   it opens directly; with several it opens a centered dialog showing each
   conversation's title, session id, creation time, working directory and how
   it is linked to the checkout. Archived conversations are excluded from the

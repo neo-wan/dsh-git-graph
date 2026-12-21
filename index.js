@@ -691,11 +691,22 @@ async function collectWorktreeBoundSessions(ctx, worktrees) {
 
     const matched = new Map()
     if (typeof cwd === 'string' && cwd !== '') {
+      // A linked worktree may live inside the main checkout (the default pool
+      // is <root>/.agents/worktrees). Containment would then match every
+      // ancestor worktree too, so bind the Session only to the most specific
+      // checkout that contains its directory.
+      let owner
+      let ownerLength = -1
       for (const [key, worktree] of worktreeByPath) {
         if (!withinDirectory(worktree.path, cwd)) continue
-        const info = matched.get(key) ?? { workingDirectory: false, creation: false }
-        info.workingDirectory = true
-        matched.set(key, info)
+        const length = normalizeForCompare(worktree.path).length
+        if (length > ownerLength) {
+          owner = key
+          ownerLength = length
+        }
+      }
+      if (owner !== undefined) {
+        matched.set(owner, { workingDirectory: true, creation: false })
       }
     }
     for (const entry of creations) {
