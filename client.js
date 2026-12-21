@@ -94,7 +94,14 @@ window.__ModuleLoader__.load({
       'worktreeConversationArchived': '对话已归档，不能直接打开；请先在会话列表中取消归档',
       'deleteWorktree': '删除工作树…',
       'deleteWorktreeTitle': '删除工作树',
-      'deleteWorktreeBody': '将删除工作树目录 {path}。分支 {branch} 及其提交会保留；目录中的已忽略文件也会一并删除。此操作无法撤销。',
+      'deleteWorktreeLead': '将永久删除以下工作树目录：',
+      'deleteWorktreePath': '工作树路径',
+      'deleteWorktreeBranch': '所在分支',
+      'deleteWorktreeRemove': '删除：',
+      'deleteWorktreeRemoveValue': '工作树目录及其中的已忽略文件',
+      'deleteWorktreeKeep': '保留：',
+      'deleteWorktreeKeepValue': '分支 {branch} 及其提交',
+      'deleteWorktreeIrreversible': '此操作无法撤销。',
       'deleteWorktreeCheck': '我确认删除此工作树（分支保留）',
       'deleteWorktreeConfirm': '删除工作树',
       'worktreeDeleted': '已删除工作树：{name}',
@@ -204,8 +211,7 @@ window.__ModuleLoader__.load({
       'errorWorktreeCurrent': '不能删除当前对话正在使用的工作树。',
       'errorWorktreeLocked': '该工作树已被 Git 锁定，请先在 Git 中解锁。',
       'errorWorktreeDetached': '该工作树不在分支上（分离 HEAD），已拒绝删除以避免丢失提交。',
-      'errorWorktreeReferenced': '仍有未归档的 DSH 会话引用该工作树，不能删除。',
-      'errorWorktreeReferencesUnknown': '无法确认是否仍有 DSH 会话引用该工作树，已拒绝删除。',
+      'errorWorktreeUnmerged': '该工作树的分支尚未完全合并到其他本地分支或其上游分支，不能删除。',
       'errorWorktreeDirty': '该工作树存在未提交改动或未跟踪文件，不能删除。',
       'actionDone': '操作完成',
       'switched': '已检出 {name}',
@@ -402,7 +408,14 @@ window.__ModuleLoader__.load({
       'worktreeConversationArchived': 'Conversation archived; unarchive it in the session list to open it',
       'deleteWorktree': 'Delete worktree…',
       'deleteWorktreeTitle': 'Delete worktree',
-      'deleteWorktreeBody': 'This deletes the worktree directory {path}. The branch {branch} and its commits are kept; ignored files in the directory are also removed. This cannot be undone.',
+      'deleteWorktreeLead': 'This permanently deletes the following worktree directory:',
+      'deleteWorktreePath': 'Worktree path',
+      'deleteWorktreeBranch': 'Branch',
+      'deleteWorktreeRemove': 'Removed: ',
+      'deleteWorktreeRemoveValue': 'The worktree directory and ignored files inside it',
+      'deleteWorktreeKeep': 'Kept: ',
+      'deleteWorktreeKeepValue': 'Branch {branch} and its commits',
+      'deleteWorktreeIrreversible': 'This cannot be undone.',
       'deleteWorktreeCheck': 'I understand this removes the worktree and keeps the branch',
       'deleteWorktreeConfirm': 'Delete worktree',
       'worktreeDeleted': 'Deleted worktree: {name}',
@@ -512,8 +525,7 @@ window.__ModuleLoader__.load({
       'errorWorktreeCurrent': 'The worktree this conversation is using cannot be deleted.',
       'errorWorktreeLocked': 'The worktree is locked; unlock it in Git first.',
       'errorWorktreeDetached': 'The worktree is detached; refusing to delete it to avoid losing commits.',
-      'errorWorktreeReferenced': 'An unarchived DSH session still references this worktree; it cannot be deleted.',
-      'errorWorktreeReferencesUnknown': 'Could not verify whether a DSH session still references this worktree; refusing to delete it.',
+      'errorWorktreeUnmerged': 'The worktree branch is not fully merged into another local branch or its upstream branch; it cannot be deleted.',
       'errorWorktreeDirty': 'The worktree has uncommitted changes or untracked files; it cannot be deleted.',
       'actionDone': 'Done',
       'switched': 'Checked out {name}',
@@ -2082,6 +2094,52 @@ window.__ModuleLoader__.load({
       .gg-modal-title { font-size: 14px; font-weight: 650; margin-bottom: 6px; }
       .gg-modal-body { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.55; margin-bottom: 14px; white-space: pre-line; }
       .gg-modal-body strong { color: var(--dsw-alias-label-primary); font-weight: 600; }
+      .gg-modal-body.gg-worktree-delete-body { margin-bottom: 0; white-space: normal; }
+      .gg-worktree-delete-lead { margin: 0 0 10px; font-size: 12px; line-height: 1.55; }
+      .gg-worktree-delete-card {
+        margin-bottom: 10px; overflow: hidden; border: 1px solid var(--dsw-alias-border-l1);
+        border-radius: 9px; background: var(--dsw-alias-bg-base);
+      }
+      .gg-worktree-delete-row {
+        display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px;
+        align-items: start; padding: 8px 10px; font-size: 11.5px; line-height: 1.45;
+      }
+      .gg-worktree-delete-row + .gg-worktree-delete-row { border-top: 1px solid var(--dsw-alias-border-l1); }
+      .gg-worktree-delete-label { color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+      .gg-worktree-delete-path {
+        min-width: 0; color: var(--dsw-alias-label-primary); overflow-wrap: anywhere; user-select: all;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px;
+      }
+      .gg-worktree-delete-branch {
+        display: inline-flex; align-items: center; max-width: 100%; padding: 1px 7px; border-radius: 999px;
+        overflow-wrap: anywhere; color: var(--dsw-alias-brand-primary);
+        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);
+        border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 28%, transparent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px;
+      }
+      .gg-worktree-delete-effects { display: grid; gap: 6px; margin-bottom: 10px; }
+      .gg-worktree-delete-effect {
+        display: flex; align-items: flex-start; gap: 7px; font-size: 11.5px; line-height: 1.45;
+      }
+      .gg-worktree-delete-effect-icon { flex: none; margin-top: 1px; }
+      .gg-worktree-delete-effect.remove .gg-worktree-delete-effect-icon { color: var(--dsw-alias-state-error-primary); }
+      .gg-worktree-delete-effect.keep .gg-worktree-delete-effect-icon { color: var(--dsw-alias-state-success-primary); }
+      .gg-worktree-delete-notice {
+        display: flex; align-items: flex-start; gap: 7px; padding: 8px 10px; border-radius: 8px;
+        font-size: 11.5px; line-height: 1.45;
+      }
+      .gg-worktree-delete-notice + .gg-worktree-delete-notice { margin-top: 6px; }
+      .gg-worktree-delete-notice.warn {
+        color: var(--dsw-alias-label-primary);
+        background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 7%, var(--dsw-alias-bg-base));
+        border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 28%, var(--dsw-alias-border-l1));
+      }
+      .gg-worktree-delete-notice.danger {
+        color: var(--dsw-alias-state-error-primary);
+        background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 9%, var(--dsw-alias-bg-base));
+        border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 34%, var(--dsw-alias-border-l1));
+      }
+      .gg-worktree-delete-notice svg { flex: none; margin-top: 1px; }
       .gg-modal.gg-analysis-modal {
         width: min(720px, 92vw); max-height: min(86vh, 860px); padding: 0;
         display: flex; flex-direction: column; overflow: hidden;
@@ -2820,8 +2878,40 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function DeleteWorktreeDialogBody({ path, branch, workspace, t }) {
+      return h('div', { className: 'gg-worktree-delete' },
+        h('p', { className: 'gg-worktree-delete-lead' }, t('deleteWorktreeLead')),
+        h('div', { className: 'gg-worktree-delete-card' },
+          h('div', { className: 'gg-worktree-delete-row' },
+            h('span', { className: 'gg-worktree-delete-label' }, t('deleteWorktreePath')),
+            h('span', { className: 'gg-worktree-delete-path', title: path }, path)),
+          h('div', { className: 'gg-worktree-delete-row' },
+            h('span', { className: 'gg-worktree-delete-label' }, t('deleteWorktreeBranch')),
+            h('span', { className: 'gg-worktree-delete-value' },
+              h('code', { className: 'gg-worktree-delete-branch', title: branch }, branch)))),
+        h('div', { className: 'gg-worktree-delete-effects' },
+          h('div', { className: 'gg-worktree-delete-effect remove' },
+            h(Icon, { name: 'trash', size: 13, className: 'gg-worktree-delete-effect-icon' }),
+            h('span', null,
+              h('strong', null, t('deleteWorktreeRemove')),
+              t('deleteWorktreeRemoveValue'))),
+          h('div', { className: 'gg-worktree-delete-effect keep' },
+            h(Icon, { name: 'check', size: 13, className: 'gg-worktree-delete-effect-icon' }),
+            h('span', null,
+              h('strong', null, t('deleteWorktreeKeep')),
+              t('deleteWorktreeKeepValue', { branch })))),
+        workspace
+          ? h('div', { className: 'gg-worktree-delete-notice warn' },
+            h(Icon, { name: 'alert', size: 13 }),
+            h('span', null, t('deleteWorktreeWorkspaceNote')))
+          : null,
+        h('div', { className: 'gg-worktree-delete-notice danger' },
+          h(Icon, { name: 'alert', size: 13 }),
+          h('span', null, t('deleteWorktreeIrreversible'))))
+    }
+
     function ConfirmDialog({
-      title, body, confirmLabel, danger = false, busy = false, requireCheck = false, checkLabel,
+      title, body, bodyClassName = '', confirmLabel, danger = false, busy = false, requireCheck = false, checkLabel,
       onCancel, onConfirm,
     }) {
       const t = useLocale()
@@ -2852,7 +2942,7 @@ window.__ModuleLoader__.load({
         onMouseDown: (event) => event.stopPropagation(),
       },
         h('div', { className: 'gg-modal-title' }, title),
-        h('div', { className: 'gg-modal-body' }, body),
+        h('div', { className: classNames('gg-modal-body', bodyClassName) }, body),
         requireCheck ? h('label', { className: 'gg-check-line' },
           h('input', { type: 'checkbox', checked, onChange: (event) => setChecked(event.target.checked) }),
           h('span', null, checkLabel ?? t('danger'))) : null,
@@ -3778,8 +3868,7 @@ window.__ModuleLoader__.load({
       if (code === 'worktree-current') return t('errorWorktreeCurrent')
       if (code === 'worktree-locked') return t('errorWorktreeLocked')
       if (code === 'worktree-detached') return t('errorWorktreeDetached')
-      if (code === 'worktree-referenced') return t('errorWorktreeReferenced')
-      if (code === 'worktree-references-unknown') return t('errorWorktreeReferencesUnknown')
+      if (code === 'worktree-unmerged') return t('errorWorktreeUnmerged')
       if (code === 'worktree-dirty') return t('errorWorktreeDirty')
       if (code === 'ai-no-changes') return t('aiNoChanges')
       if (code === 'ai-unavailable') return t('aiUnavailable')
@@ -4673,17 +4762,20 @@ window.__ModuleLoader__.load({
             worktree: worktreePath,
             checkOnly: true,
           })
-          const body = t('deleteWorktreeBody', {
+          const body = h(DeleteWorktreeDialogBody, {
             path: typeof checked?.path === 'string' && checked.path !== '' ? checked.path : worktreePath,
             branch: typeof checked?.branch === 'string' && checked.branch !== ''
               ? checked.branch
               : (item?.branch || t('detached')),
-          }) + (checked?.workspace === true ? `\n\n${t('deleteWorktreeWorkspaceNote')}` : '')
+            workspace: checked?.workspace === true,
+            t,
+          })
           confirmDialog(
             t('deleteWorktreeTitle'),
             body,
             () => { void removeWorktree(item) },
             {
+              bodyClassName: 'gg-worktree-delete-body',
               danger: true,
               requireCheck: true,
               checkLabel: t('deleteWorktreeCheck'),
@@ -4737,6 +4829,7 @@ window.__ModuleLoader__.load({
           kind: 'confirm',
           title,
           body,
+          bodyClassName: options.bodyClassName ?? '',
           confirmLabel: options.confirmLabel ?? t('confirm'),
           danger: options.danger === true,
           requireCheck: options.requireCheck === true,
@@ -5548,6 +5641,7 @@ window.__ModuleLoader__.load({
             : h(ConfirmDialog, {
               title: dialog.title,
               body: dialog.body,
+              bodyClassName: dialog.bodyClassName,
               confirmLabel: dialog.confirmLabel,
               danger: dialog.danger,
               requireCheck: dialog.requireCheck,
