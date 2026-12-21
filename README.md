@@ -61,12 +61,13 @@ branches, tags, remotes, commit details, changed files and unified diffs.
   prunable worktree disables this action.
   The same menu offers Delete worktree. It first refuses the main worktree,
   the checkout this conversation is using, a locked or detached worktree,
-  a worktree referenced by any unarchived DSH session (through its working
-  directory or a creation record), and a worktree with staged, unstaged or
-  untracked changes, then shows a danger confirmation with a check box and
+  a worktree with staged, unstaged or untracked changes, and a worktree whose
+  branch is not fully merged into another local branch or its upstream
+  tracking branch, then shows a danger confirmation with a check box and
   removes the directory without `--force`; if the checkout is also a registered
   DSH workspace, that registration is removed after the directory is gone.
-  The branch and its commits stay.
+  The branch and its commits stay; unarchived conversations bound to the
+  checkout do not block deletion.
   Checkouts outside registered DSH workspaces show their location and branch.
 - Clicking a commit expands its details inline
   beneath that row: hash, parents, author, committer, date, refs, message,

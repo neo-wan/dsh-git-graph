@@ -921,62 +921,43 @@ async function createWorktreeSession(ctx, workspace, requested) {
 }
 
 /**
- * Whether an unarchived DSH Session still refers to the checkout, by a
- * recorded creation (owned or inherited) or by a working directory inside it.
- * A Session whose read or reference check fails blocks deletion conservatively.
+ * A worktree branch may be removed only when its commits are already contained
+ * in another local branch or in the branch's configured upstream. The branch
+ * itself is kept, but reporting an unmerged branch prevents treating a
+ * worktree as finished while it still holds unintegrated work.
  */
-async function worktreeReferencedBySessions(ctx, target) {
-  const unavailable = () => new GitError(
-    'worktree-references-unknown',
-    'Could not verify whether a DSH session still references this worktree.',
-  )
-  const sessionQuery = typeof ctx.get === 'function' ? ctx.get('sessionQuery') : undefined
-  if (sessionQuery === undefined || sessionQuery === null
-    || typeof sessionQuery.listSessions !== 'function' || typeof sessionQuery.observeSession !== 'function') {
-    throw unavailable()
+async function worktreeBranchFullyMerged(root, worktree, mainOid) {
+  if (worktree.oid === null) return true
+  if (typeof worktree.branch !== 'string' || worktree.branch === '') return false
+
+  const ownRef = `refs/heads/${worktree.branch}`
+  const [containingResult, upstreamResult] = await Promise.all([
+    mustGit(root, [
+      'for-each-ref',
+      '--contains',
+      worktree.oid,
+      '--format=%(refname)%1f%(objectname)',
+      'refs/heads',
+      'refs/remotes',
+    ]),
+    mustGit(root, ['for-each-ref', '--format=%(upstream)', ownRef]),
+  ])
+  const upstream = upstreamResult.stdout.trim()
+  for (const line of containingResult.stdout.split('\n')) {
+    const [refname] = line.split('\x1f')
+    if (!refname || refname === ownRef) continue
+    if (refname.startsWith('refs/heads/')) return true
+    if (upstream !== '' && refname === upstream) return true
   }
-  const archived = new Set(ctx.workspaceRegistry.archivedSessionIds ?? [])
-  const records = await sessionQuery.listSessions()
-  if (!Array.isArray(records)) throw unavailable()
-  const headers = new Map()
-  for (const record of records) {
-    const header = record?.header
-    if (typeof header?.id === 'string' && header.id !== '') headers.set(header.id, header)
-  }
-  for (const record of records) {
-    const header = record?.header
-    const id = header?.id
-    if (typeof id !== 'string' || id === '') continue
-    if (archived.has(id) || sessionAncestorArchived(header, headers, archived)) continue
-    let observation
-    let cwd = null
-    let creations = []
-    try {
-      observation = await sessionQuery.observeSession(id)
-      const values = observation?.projections?.values
-      if (values === undefined) throw unavailable()
-      if (typeof values?.workingDirectory === 'string' && values.workingDirectory !== '') {
-        cwd = values.workingDirectory
-      }
-      if (Array.isArray(values?.worktree)) creations = values.worktree
-    } catch {
-      throw unavailable()
-    } finally {
-      releaseObservation(observation)
-    }
-    const live = typeof ctx.sessions?.get === 'function' ? ctx.sessions.get(id) : undefined
-    if (live !== undefined && typeof ctx.workingDirectory?.get === 'function') {
-      const liveCwd = ctx.workingDirectory.get(live)
-      if (typeof liveCwd === 'string' && liveCwd !== '') cwd = liveCwd
-    }
-    if (typeof cwd === 'string' && withinDirectory(target, cwd)) return true
-    if (creations.some((entry) => samePath(entry?.worktree?.path, target))) return true
+  if (typeof mainOid === 'string' && mainOid !== '') {
+    const ancestor = await runGit(root, ['merge-base', '--is-ancestor', worktree.oid, mainOid])
+    if (ancestor.code === 0) return true
   }
   return false
 }
 
 async function worktreeDeletionCheck(ctx, workspace, requested) {
-  const { target, worktree } = await repositoryWorktree(workspace.root, requested)
+  const { target, worktree, worktrees } = await repositoryWorktree(workspace.root, requested)
   if (worktree.main) throw new GitError('worktree-main', 'The main worktree cannot be deleted.')
   if (samePath(workspace.path, target)) {
     throw new GitError('worktree-current', 'The worktree this conversation is using cannot be deleted.')
@@ -985,13 +966,14 @@ async function worktreeDeletionCheck(ctx, workspace, requested) {
   if (typeof worktree.branch !== 'string' || worktree.branch === '') {
     throw new GitError('worktree-detached', 'The worktree is detached; refusing to delete it to avoid losing commits.')
   }
-  if (await worktreeReferencedBySessions(ctx, target)) {
-    throw new GitError('worktree-referenced', 'An unarchived DSH session still references this worktree.')
-  }
   const status = await runGit(target, ['status', '--porcelain=v1', '-z', '--untracked-files=all'])
   if (status.code !== 0) throw new GitError('git-failed', (status.stderr || 'git status failed').trim())
   if (status.stdout !== '') {
     throw new GitError('worktree-dirty', 'The worktree has uncommitted changes or untracked files.')
+  }
+  const main = worktrees.find((item) => item.main)
+  if (!(await worktreeBranchFullyMerged(workspace.root, worktree, main?.oid ?? null))) {
+    throw new GitError('worktree-unmerged', 'The worktree branch is not fully merged into another branch.')
   }
   const registered = ctx.workspaceRegistry.list().filter((workspace) => samePath(workspace.path, target))
   return { worktree, registered }
