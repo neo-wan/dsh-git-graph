@@ -6,6 +6,21 @@ the same icon also appears in the composer dock until the first message starts
 the session. Either entry opens a full-screen graph with commit lanes,
 branches, tags, remotes, commit details, changed files and unified diffs.
 
+## Install
+
+Requires DSH 0.3.0-rc.2 or newer and Git on `PATH` (`git.exe` on Windows). The
+plugin is a Web UI bundle, so it runs in both the browser Web GUI and the DSH
+Desktop app on macOS and Windows.
+
+```sh
+dsh plugin --profile web add @neo_wan/dsh-git-graph
+```
+
+Replace `web` with the profile you run (for example `desktop`). You can also
+install `@neo_wan/dsh-git-graph` from the Plugin Manager. If the Git Graph
+entry or its API does not appear after installing, quit and restart DSH
+completely.
+
 ## What it does
 
 - Commit graph across local branches, remote-tracking branches, tags and HEAD,
@@ -93,3 +108,8 @@ The interface icons and the plugin card mark use geometry from
 [Lucide](https://lucide.dev) (`lucide-static` v1.93.0), not hand-drawn paths.
 Lucide is distributed under the ISC license; the required notice and the
 Feather-derived MIT notice are in [NOTICE.md](NOTICE.md).
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE) for the full text. Third-party icon notices
+are in [NOTICE.md](NOTICE.md).

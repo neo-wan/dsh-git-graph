@@ -1,9 +1,27 @@
 {
-  "name": "@local/dsh-git-graph",
+  "name": "@neo_wan/dsh-git-graph",
   "version": "1.0.0",
-  "private": true,
   "type": "module",
   "description": "A full Git Graph panel for the DSH Web GUI: commit lanes, refs, commit details, diffs, and Git actions in the top-right session header.",
+  "license": "Apache-2.0",
+  "author": "neo_wan",
+  "homepage": "https://github.com/neo-wan/dsh-git-graph#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/neo-wan/dsh-git-graph.git"
+  },
+  "bugs": {
+    "url": "https://github.com/neo-wan/dsh-git-graph/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "git",
+    "git-graph",
+    "worktree",
+    "web-ui"
+  ],
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -17,13 +35,17 @@
     "locale/*.json",
     "icon.svg",
     "README.md",
-    "NOTICE.md"
+    "NOTICE.md",
+    "LICENSE"
   ],
   "icon": "icon.svg",
+  "engines": {
+    "dsh": ">=0.3.0-rc.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "dsh": {
-    "engines": {
-      "dsh": ">=0.3.0-rc.2"
-    },
     "bundle": {
       "patch": "./cordis.patch.yml"
     },

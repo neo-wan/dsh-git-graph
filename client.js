@@ -8,7 +8,7 @@
  * the sidebar) for new/blank conversations whose header chrome is hidden.
  */
 window.__ModuleLoader__.load({
-  id: '@local/dsh-git-graph',
+  id: '@neo_wan/dsh-git-graph',
   factory(require) {
     const React = require('react')
     const h = React.createElement
