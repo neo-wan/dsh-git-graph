@@ -1,6 +1,6 @@
 {
   "name": "@neo_wan/dsh-git-graph",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "A full Git Graph panel for the DSH Web GUI: commit lanes, refs, commit details, diffs, and Git actions in the top-right session header.",
   "license": "Apache-2.0",
