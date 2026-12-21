@@ -23,7 +23,7 @@ const MAX_AI_DIFF_FILES = 80
 const MAX_AI_FILE_PATCH = 12_000
 const MAX_AI_PATCH = 96_000
 const MAX_AI_UNTRACKED_BYTES = 256 * 1024
-const AI_MAX_TOKENS = 1600
+const AI_MAX_TOKENS = 2400
 const AI_TIMEOUT_MS = 120_000
 
 function json(res, status, body) {
@@ -469,8 +469,150 @@ async function listWorktrees(root) {
       branch: fields.get('branch')?.replace(/^refs\/heads\//, '') ?? null,
       main: index === 0,
       prunable: fields.has('prunable'),
+      locked: fields.has('locked'),
     }]
   })
+}
+
+const WORKTREE_CREATED_RECORD = 'plugin:worktree/created'
+const WORKTREE_CREATOR_TTL_MS = 60_000
+const worktreeCreatorCache = new Map()
+
+function worktreeCreatorKey(path, branch) {
+  return `${normalizeForCompare(String(path ?? ''))}\u0000${String(branch ?? '')}`
+}
+
+function releaseObservation(observation) {
+  try {
+    if (observation !== null && observation !== undefined && typeof observation[Symbol.dispose] === 'function') {
+      observation[Symbol.dispose]()
+    }
+  } catch {
+    // Releasing the observation lease is best effort.
+  }
+}
+
+/**
+ * Find the DSH Session (or session branch) that created each worktree. DSH
+ * writes `plugin:worktree/created` into the creating Session's own log; a
+ * fork inherits that record with `owned: false`, so only owned projection
+ * entries identify the creator. Titles come from the session-title fold.
+ */
+async function collectWorktreeCreators(sessionQuery, wanted) {
+  const sessions = await sessionQuery.listSessions()
+  const candidates = []
+  for (const record of Array.isArray(sessions) ? sessions : []) {
+    const sessionId = record?.header?.id
+    if (typeof sessionId !== 'string' || sessionId === '') continue
+    let observation
+    try {
+      observation = await sessionQuery.observeSession(sessionId)
+      const creations = observation?.projections?.values?.worktree
+      if (!Array.isArray(creations)) continue
+      if (creations.some((entry) => entry?.owned === true
+        && wanted.has(worktreeCreatorKey(entry.worktree?.path, entry.worktree?.branch)))) {
+        candidates.push(sessionId)
+      }
+    } catch {
+      // An unreadable session cannot contribute a creator for this list.
+    } finally {
+      releaseObservation(observation)
+    }
+  }
+
+  const latest = new Map()
+  for (const sessionId of candidates) {
+    let snapshot
+    try {
+      snapshot = await sessionQuery.readSession(sessionId)
+    } catch {
+      continue
+    }
+    const inherited = typeof snapshot?.inheritedEventCount === 'number' ? snapshot.inheritedEventCount : 0
+    const events = Array.isArray(snapshot?.events) ? snapshot.events : []
+    for (const event of events) {
+      if (event === null || typeof event !== 'object' || event.type !== WORKTREE_CREATED_RECORD) continue
+      const seq = typeof event.seq === 'number' ? event.seq : Number.MAX_SAFE_INTEGER
+      if (seq < inherited) continue
+      const data = event.data
+      if (data === null || typeof data !== 'object'
+        || typeof data.path !== 'string' || typeof data.branch !== 'string') continue
+      const key = worktreeCreatorKey(data.path, data.branch)
+      if (!wanted.has(key)) continue
+      const time = typeof event.time === 'number' ? event.time : 0
+      const previous = latest.get(key)
+      if (previous !== undefined && (time < previous.time || (time === previous.time && seq < previous.seq))) continue
+      latest.set(key, {
+        sessionId,
+        time,
+        seq,
+        isBranch: snapshot?.session?.isSeeded === true && snapshot?.session?.origin === undefined,
+      })
+    }
+  }
+
+  const titleIds = [...new Set([...latest.values()].map((entry) => entry.sessionId))]
+  const titles = new Map()
+  if (titleIds.length > 0) {
+    try {
+      const results = await sessionQuery.readTitleSnapshots(titleIds)
+      for (const result of Array.isArray(results) ? results : []) {
+        if (result?.status !== 'fulfilled') continue
+        const title = result.value?.title?.title
+        if (typeof title === 'string' && title.trim() !== '') titles.set(result.sessionId, title.trim())
+      }
+    } catch {
+      // The session id still identifies the creator when its title cannot be folded.
+    }
+  }
+
+  const found = new Map()
+  for (const [key, entry] of latest) {
+    found.set(key, {
+      sessionId: entry.sessionId,
+      title: titles.get(entry.sessionId) ?? '',
+      isBranch: entry.isBranch,
+    })
+  }
+  return found
+}
+
+async function worktreeCreators(ctx, root, worktrees) {
+  const wanted = new Map()
+  for (const worktree of worktrees) {
+    wanted.set(worktreeCreatorKey(worktree.path, worktree.branch), worktree)
+  }
+  if (wanted.size === 0) return new Map()
+
+  const cacheKey = normalizeForCompare(root)
+  const now = Date.now()
+  const cached = worktreeCreatorCache.get(cacheKey)
+  const complete = cached !== undefined
+    && now - cached.at < WORKTREE_CREATOR_TTL_MS
+    && [...wanted.keys()].every((key) => cached.entries.has(key))
+  let entries = cached?.entries
+  if (!complete) {
+    const sessionQuery = typeof ctx.get === 'function' ? ctx.get('sessionQuery') : undefined
+    if (sessionQuery !== undefined && sessionQuery !== null) {
+      try {
+        const found = await collectWorktreeCreators(sessionQuery, wanted)
+        entries = new Map()
+        for (const key of wanted.keys()) entries.set(key, found.get(key) ?? null)
+        worktreeCreatorCache.set(cacheKey, { at: now, entries })
+      } catch {
+        // Creator attribution is best-effort; the worktree list remains usable.
+      }
+    }
+  }
+
+  const result = new Map()
+  if (entries !== undefined) {
+    for (const key of wanted.keys()) {
+      const creator = entries.get(key)
+      if (creator) result.set(key, creator)
+    }
+  }
+  return result
 }
 
 async function commonGitDir(root) {
@@ -491,17 +633,25 @@ async function resolveLinkedWorktree(ctx, worktree, commonDir) {
 
 async function worktreeOverview(ctx, root) {
   const [worktrees, commonDir] = await Promise.all([listWorktrees(root), commonGitDir(root)])
+  const creators = await worktreeCreators(ctx, root, worktrees)
   const result = []
   for (let offset = 0; offset < worktrees.length; offset += 8) {
     const batch = worktrees.slice(offset, offset + 8)
     result.push(...await Promise.all(batch.map(async (worktree) => {
       const current = normalizeForCompare(worktree.path) === normalizeForCompare(root)
-      if (worktree.prunable) return { ...worktree, current, counts: null }
+      const creator = creators.get(worktreeCreatorKey(worktree.path, worktree.branch)) ?? null
+      if (worktree.prunable) return { ...worktree, current, counts: null, createdBy: creator }
       try {
         const target = current ? root : await resolveLinkedWorktree(ctx, worktree, commonDir)
-        return { ...worktree, current, counts: (await workingDetail(target)).counts }
+        return { ...worktree, current, counts: (await workingDetail(target)).counts, createdBy: creator }
       } catch (error) {
-        return { ...worktree, current, counts: null, unregistered: error.code === 'worktree-unregistered' }
+        return {
+          ...worktree,
+          current,
+          counts: null,
+          unregistered: error.code === 'worktree-unregistered',
+          createdBy: creator,
+        }
       }
     })))
   }
@@ -513,6 +663,207 @@ async function worktreeTarget(ctx, root, path) {
   const worktree = (await listWorktrees(root)).find((item) => item.path === path && !item.prunable)
   if (worktree === undefined) throw new GitError('workspace-unknown', 'The worktree is no longer registered by Git.')
   return resolveLinkedWorktree(ctx, worktree, await commonGitDir(root))
+}
+
+function samePath(a, b) {
+  return typeof a === 'string' && typeof b === 'string'
+    && normalizeForCompare(a) === normalizeForCompare(b)
+}
+
+function withinDirectory(root, candidate) {
+  return isInside(normalizeForCompare(root), normalizeForCompare(candidate))
+}
+
+function sessionAncestorArchived(header, headers, archived) {
+  const visited = new Set([header.id])
+  let current = header
+  while (current.origin === 'subagent' && current.parentSession !== undefined
+    && !visited.has(current.parentSession)) {
+    if (archived.has(current.parentSession)) return true
+    visited.add(current.parentSession)
+    const parent = headers.get(current.parentSession)
+    if (parent === undefined) return false
+    current = parent
+  }
+  return false
+}
+
+async function repositoryWorktree(root, requested) {
+  if (typeof requested !== 'string' || requested.trim() === '') {
+    throw new GitError('workspace-unknown', 'A worktree path is required.')
+  }
+  const target = await canonical(requested)
+  if (target === null) throw new GitError('workspace-unknown', 'The worktree path does not resolve on disk.')
+  const worktrees = await listWorktrees(root)
+  const worktree = worktrees.find((item) => samePath(item.path, target))
+  if (worktree === undefined) throw new GitError('workspace-unknown', 'The path is not a worktree of this repository.')
+  if (worktree.prunable) throw new GitError('workspace-unknown', 'The worktree is no longer available.')
+  return { target, worktree, worktrees }
+}
+
+function containingWorkspace(workspaces, path) {
+  let found
+  for (const workspace of workspaces) {
+    if (!withinDirectory(workspace.path, path)) continue
+    if (found === undefined
+      || normalizeForCompare(workspace.path).length > normalizeForCompare(found.path).length) {
+      found = workspace
+    }
+  }
+  return found
+}
+
+/**
+ * Start a DSH conversation in a worktree of this repository. The Session is
+ * created in the workspace that corresponds to the repository, then moved
+ * into the worktree, so it stays grouped under that project.
+ */
+async function createWorktreeSession(ctx, workspace, requested) {
+  const { target, worktrees } = await repositoryWorktree(workspace.root, requested)
+  const controller = typeof ctx.get === 'function' ? ctx.get('sessionController') : undefined
+  if (controller === undefined || controller === null || typeof controller.create !== 'function') {
+    throw new GitError('session-unavailable', 'The DSH session controller is not available.')
+  }
+  const workspaces = ctx.workspaceRegistry.list()
+  const exact = workspaces.find((entry) => samePath(entry.path, target))
+  const main = worktrees.find((item) => item.main) ?? worktrees[0]
+  const project = containingWorkspace(workspaces, main?.path ?? target)
+    ?? containingWorkspace(workspaces, target)
+    ?? containingWorkspace(workspaces, workspace.path)
+  const grouping = exact ?? project
+  const created = grouping === undefined
+    ? await controller.create({ cwd: target })
+    : await controller.create({ workspaceId: grouping.id })
+  const sessionId = created?.sessionId
+  if (typeof sessionId !== 'string' || sessionId === '') {
+    throw new GitError('session-create', 'The DSH session controller returned no session.')
+  }
+  if (grouping !== undefined && !samePath(grouping.path, target)) {
+    let resolved
+    try {
+      resolved = await controller.resolveAgent(sessionId)
+      if (resolved === undefined || resolved === null || resolved.error !== undefined || resolved.agent === undefined) {
+        throw new Error('the created session could not be resolved')
+      }
+      if (ctx.workingDirectory === undefined || typeof ctx.workingDirectory.set !== 'function') {
+        throw new Error('the DSH working-directory service is not available')
+      }
+      await ctx.workingDirectory.set(resolved.agent, target)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      throw new GitError('session-cwd', `The session was created but could not enter the worktree: ${message}`)
+    }
+  }
+  return { sessionId }
+}
+
+/**
+ * Whether an unarchived DSH Session still refers to the checkout, by a
+ * recorded creation (owned or inherited) or by a working directory inside it.
+ * A Session whose read or reference check fails blocks deletion conservatively.
+ */
+async function worktreeReferencedBySessions(ctx, target) {
+  const unavailable = () => new GitError(
+    'worktree-references-unknown',
+    'Could not verify whether a DSH session still references this worktree.',
+  )
+  const sessionQuery = typeof ctx.get === 'function' ? ctx.get('sessionQuery') : undefined
+  if (sessionQuery === undefined || sessionQuery === null
+    || typeof sessionQuery.listSessions !== 'function' || typeof sessionQuery.observeSession !== 'function') {
+    throw unavailable()
+  }
+  const archived = new Set(ctx.workspaceRegistry.archivedSessionIds ?? [])
+  const records = await sessionQuery.listSessions()
+  if (!Array.isArray(records)) throw unavailable()
+  const headers = new Map()
+  for (const record of records) {
+    const header = record?.header
+    if (typeof header?.id === 'string' && header.id !== '') headers.set(header.id, header)
+  }
+  for (const record of records) {
+    const header = record?.header
+    const id = header?.id
+    if (typeof id !== 'string' || id === '') continue
+    if (archived.has(id) || sessionAncestorArchived(header, headers, archived)) continue
+    let observation
+    let cwd = null
+    let creations = []
+    try {
+      observation = await sessionQuery.observeSession(id)
+      const values = observation?.projections?.values
+      if (values === undefined) throw unavailable()
+      if (typeof values?.workingDirectory === 'string' && values.workingDirectory !== '') {
+        cwd = values.workingDirectory
+      }
+      if (Array.isArray(values?.worktree)) creations = values.worktree
+    } catch {
+      throw unavailable()
+    } finally {
+      releaseObservation(observation)
+    }
+    const live = typeof ctx.sessions?.get === 'function' ? ctx.sessions.get(id) : undefined
+    if (live !== undefined && typeof ctx.workingDirectory?.get === 'function') {
+      const liveCwd = ctx.workingDirectory.get(live)
+      if (typeof liveCwd === 'string' && liveCwd !== '') cwd = liveCwd
+    }
+    if (typeof cwd === 'string' && withinDirectory(target, cwd)) return true
+    if (creations.some((entry) => samePath(entry?.worktree?.path, target))) return true
+  }
+  return false
+}
+
+async function worktreeDeletionCheck(ctx, workspace, requested) {
+  const { target, worktree } = await repositoryWorktree(workspace.root, requested)
+  if (worktree.main) throw new GitError('worktree-main', 'The main worktree cannot be deleted.')
+  if (samePath(workspace.path, target)) {
+    throw new GitError('worktree-current', 'The worktree this conversation is using cannot be deleted.')
+  }
+  if (worktree.locked) throw new GitError('worktree-locked', 'The worktree is locked; unlock it in Git first.')
+  if (typeof worktree.branch !== 'string' || worktree.branch === '') {
+    throw new GitError('worktree-detached', 'The worktree is detached; refusing to delete it to avoid losing commits.')
+  }
+  if (await worktreeReferencedBySessions(ctx, target)) {
+    throw new GitError('worktree-referenced', 'An unarchived DSH session still references this worktree.')
+  }
+  const status = await runGit(target, ['status', '--porcelain=v1', '-z', '--untracked-files=all'])
+  if (status.code !== 0) throw new GitError('git-failed', (status.stderr || 'git status failed').trim())
+  if (status.stdout !== '') {
+    throw new GitError('worktree-dirty', 'The worktree has uncommitted changes or untracked files.')
+  }
+  const registered = ctx.workspaceRegistry.list().filter((workspace) => samePath(workspace.path, target))
+  return { worktree, registered }
+}
+
+async function deleteWorktree(ctx, workspace, requested, checkOnly) {
+  const { worktree, registered } = await worktreeDeletionCheck(ctx, workspace, requested)
+  if (checkOnly === true) {
+    return {
+      path: worktree.path,
+      branch: worktree.branch,
+      removed: false,
+      workspace: registered.length > 0,
+    }
+  }
+  const result = await runGit(workspace.root, ['worktree', 'remove', '--', worktree.path], 120_000)
+  if (result.code !== 0) {
+    throw new GitError('git-failed', (result.stderr || result.stdout || 'git worktree remove failed').trim())
+  }
+  let workspaceRemovalWarning = null
+  for (const entry of registered) {
+    try {
+      await ctx.workspaceRegistry.delete(entry.id)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      workspaceRemovalWarning = message
+      ctx.logger?.warn?.(`dsh-git-graph: could not remove DSH workspace ${entry.id} after deleting a worktree: ${message}`)
+    }
+  }
+  return {
+    path: worktree.path,
+    branch: worktree.branch,
+    removed: true,
+    ...(workspaceRemovalWarning === null ? {} : { workspaceRemovalWarning }),
+  }
 }
 
 async function graphView(root, ref, limit, options = {}) {
@@ -868,24 +1219,8 @@ function aiSystemPrompt(language) {
   ].join('\n')
 }
 
-function parseAnalysis(text, knownFiles) {
-  const trimmed = String(text ?? '').trim()
-  let candidate = trimmed
-  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(trimmed)
-  if (fenced !== null) candidate = fenced[1].trim()
-  else if (!candidate.startsWith('{')) {
-    const start = candidate.indexOf('{')
-    const end = candidate.lastIndexOf('}')
-    if (start >= 0 && end > start) candidate = candidate.slice(start, end + 1)
-  }
-  let value
-  try {
-    value = JSON.parse(candidate)
-  } catch {
-    return null
-  }
+function normalizeAnalysis(value, knownFiles) {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
-
   const clean = (item, max) => typeof item === 'string' ? item.trim().slice(0, max) : ''
   const cleanList = (items, maxItems, maxChars) => Array.isArray(items)
     ? items.map((item) => clean(item, maxChars)).filter(Boolean).slice(0, maxItems)
@@ -908,6 +1243,70 @@ function parseAnalysis(text, knownFiles) {
   const limits = cleanList(value.limits, 8, 600)
   if (summary === '' && features.length === 0 && otherChanges.length === 0) return null
   return { summary, features, otherChanges, limits }
+}
+
+/**
+ * Models do not always return a clean JSON document: they append trailing
+ * placeholders or prose after a complete object, or the stream stops while a
+ * container is still open. This scans from an opening brace, tries every
+ * closing bracket as an endpoint by closing the containers still open there,
+ * and keeps the longest prefix that parses into an accepted analysis object.
+ */
+function parseAnalysisObjectPrefix(text, start, accept) {
+  const stack = []
+  let inString = false
+  let escaped = false
+  let best = null
+  for (let index = start; index < text.length; index++) {
+    const char = text[index]
+    if (inString) {
+      if (escaped) escaped = false
+      else if (char === '\\') escaped = true
+      else if (char === '"') inString = false
+      continue
+    }
+    if (char === '"') {
+      inString = true
+    } else if (char === '{') {
+      stack.push('}')
+    } else if (char === '[') {
+      stack.push(']')
+    } else if (char === '}' || char === ']') {
+      if (stack.length === 0 || stack[stack.length - 1] !== char) break
+      stack.pop()
+      let value
+      try {
+        value = JSON.parse(text.slice(start, index + 1) + stack.slice().reverse().join(''))
+      } catch {
+        value = undefined
+      }
+      if (value !== undefined) {
+        const accepted = accept(value)
+        if (accepted !== null) best = accepted
+      }
+      if (stack.length === 0) break
+    }
+  }
+  return best
+}
+
+function parseAnalysis(text, knownFiles) {
+  const trimmed = String(text ?? '').trim()
+  const blocks = []
+  for (const match of trimmed.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)) blocks.push(match[1].trim())
+  blocks.push(trimmed)
+  const accept = (value) => normalizeAnalysis(value, knownFiles)
+  for (const block of blocks) {
+    let offset = 0
+    for (let attempts = 0; attempts < 200; attempts++) {
+      const start = block.indexOf('{', offset)
+      if (start < 0) break
+      const parsed = parseAnalysisObjectPrefix(block, start, accept)
+      if (parsed !== null) return parsed
+      offset = start + 1
+    }
+  }
+  return null
 }
 
 async function requestAnalysis(ctx, route, snapshot, locale, signal) {
@@ -973,6 +1372,7 @@ async function analyzeWorking(ctx, root, payload, signal) {
   const analysis = parseAnalysis(response.text, knownFiles)
   return {
     analyzedAt: Math.floor(Date.now() / 1000),
+    worktree: root,
     provider: response.provider,
     model: response.model,
     counts: detail.counts,
@@ -997,9 +1397,15 @@ async function ensureRefFormat(root, name, kind) {
 }
 
 async function action(ctx, workspace, payload) {
-  const { root } = workspace
+  let { root } = workspace
   const type = payload.op
   if (root === null) throw new GitError('not-a-repo', 'This workspace is not a Git repository.')
+  if (typeof payload.worktree === 'string' && payload.worktree !== '') {
+    if (!['stage', 'unstage', 'discard', 'commit'].includes(type)) {
+      throw new GitError('bad-action', 'A worktree target is only supported for Source Control actions.')
+    }
+    root = await worktreeTarget(ctx, workspace.root, payload.worktree)
+  }
 
   const run = async (args, timeout) => {
     const result = await runGit(root, args, timeout)
@@ -1067,6 +1473,12 @@ async function action(ctx, workspace, payload) {
       return run(['switch', '--detach', '--no-guess', oid])
     }
     case 'createBranch': {
+      const name = checkRefName(payload.name)
+      await ensureRefFormat(root, name, 'branch')
+      const start = typeof payload.startPoint === 'string' && payload.startPoint !== '' ? checkRefName(payload.startPoint) : null
+      return run(start === null ? ['branch', name] : ['branch', name, start])
+    }
+    case 'createBranchCheckout': {
       const name = checkRefName(payload.name)
       await ensureRefFormat(root, name, 'branch')
       const start = typeof payload.startPoint === 'string' && payload.startPoint !== '' ? checkRefName(payload.startPoint) : null
@@ -1216,6 +1628,18 @@ export function apply(ctx) {
         case 'worktrees':
           json(res, 200, { ok: true, value: await worktreeOverview(ctx, workspace.root) })
           return
+        case 'createWorktreeSession':
+          json(res, 200, {
+            ok: true,
+            value: await createWorktreeSession(ctx, workspace, payload.worktree),
+          })
+          return
+        case 'deleteWorktree':
+          json(res, 200, {
+            ok: true,
+            value: await deleteWorktree(ctx, workspace, payload.worktree, payload.checkOnly === true),
+          })
+          return
         case 'working':
           json(res, 200, { ok: true, value: await workingDetail(await worktreeTarget(ctx, workspace.root, payload.worktree)) })
           return
@@ -1229,9 +1653,10 @@ export function apply(ctx) {
           res.on('close', () => {
             if (!res.writableEnded) abort.abort()
           })
+          const root = await worktreeTarget(ctx, workspace.root, payload.worktree)
           json(res, 200, {
             ok: true,
-            value: await analyzeWorking(ctx, workspace.root, payload, abort.signal),
+            value: await analyzeWorking(ctx, root, payload, abort.signal),
           })
           return
         }
@@ -1239,7 +1664,7 @@ export function apply(ctx) {
           json(res, 200, { ok: true, value: await action(ctx, workspace, payload) })
           return
         default:
-          fail(res, 'bad-action', 'Unknown Git Graph request.')
+          fail(res, 'unknown-request', 'Unknown Git Graph request.')
       }
     } catch (error) {
       const code = error instanceof GitError ? error.code : 'internal'

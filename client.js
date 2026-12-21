@@ -13,7 +13,7 @@ window.__ModuleLoader__.load({
     const React = require('react')
     const h = React.createElement
     const Fragment = React.Fragment
-    const { useState, useEffect, useMemo, useRef, useCallback } = React
+    const { useState, useEffect, useMemo, useRef, useCallback, useSyncExternalStore } = React
 
     const API = 'dsh-git-graph/api'
     const STORE_KEY = 'dsh-git-graph:settings:v1'
@@ -40,6 +40,8 @@ window.__ModuleLoader__.load({
       'allBranches': '全部分支',
       'branches': '分支',
       'showAll': '显示全部',
+      'branchFilterPlaceholder': '输入以筛选分支…',
+      'branchFilterEmpty': '没有匹配的分支',
       'currentBranch': '当前分支',
       'localBranches': '本地分支',
       'remoteBranches': '远程分支',
@@ -48,6 +50,8 @@ window.__ModuleLoader__.load({
       'newBranch': '新建分支',
       'newTag': '新建标签',
       'loading': '正在读取仓库…',
+      'loadingCommit': '正在读取提交详情…',
+      'loadingChanges': '正在读取未提交更改…',
       'loadingGraph': '正在读取提交…',
       'notRepo': '当前工作区不是 Git 仓库',
       'notRepoHint': '在终端中运行 git init，或切换到一个 Git 工作区。',
@@ -72,7 +76,22 @@ window.__ModuleLoader__.load({
       'worktreeUnregistered': '将此目录添加为 DSH 工作区后可查看改动',
       'worktreesLoadError': '无法读取工作树：{reason}',
       'worktreesHostRestart': '当前 DSH 服务尚未加载工作树接口。请完整退出并重新启动 DeepSeek Harness。',
-      'worktreeLocateError': '无法定位此工作树，请刷新后重试。',
+      'worktreeCreatorBranch': 'DSH 分支',
+      'worktreeCreatorSession': 'DSH 会话',
+      'openWorktreeConversation': '打开对话',
+      'newWorktreeConversation': '新建对话',
+      'worktreeConversationCreateFailed': '新建对话失败：{reason}',
+      'worktreeConversationArchived': '对话已归档，不能直接打开；请先在会话列表中取消归档',
+      'deleteWorktree': '删除工作树…',
+      'deleteWorktreeTitle': '删除工作树',
+      'deleteWorktreeBody': '将删除工作树目录 {path}。分支 {branch} 及其提交会保留；目录中的已忽略文件也会一并删除。此操作无法撤销。',
+      'deleteWorktreeCheck': '我确认删除此工作树（分支保留）',
+      'deleteWorktreeConfirm': '删除工作树',
+      'worktreeDeleted': '已删除工作树：{name}',
+      'deleteWorktreeWorkspaceNote': '该工作树是已注册的 DSH 工作区，其工作区登记也会一并移除。',
+      'worktreeWorkspaceCleanupFailed': '工作树已删除，但 DSH 工作区登记移除失败：{reason}',
+      'repositories': '仓库',
+      'worktreeHere': '本对话',
       'author': '作者',
       'committer': '提交者',
       'date': '时间',
@@ -92,7 +111,9 @@ window.__ModuleLoader__.load({
       'checkoutCommit': '检出此提交（分离 HEAD）',
       'checkoutRef': '检出 {name}',
       'createBranchHere': '在此新建分支…',
+      'createBranchCheckoutHere': '在此新建并检出分支…',
       'createBranch': '新建并检出分支',
+      'checkoutAfterCreate': '创建后检出',
       'branchName': '分支名',
       'branchNamePlaceholder': '例如 feature/git-graph',
       'startPoint': '起点',
@@ -165,9 +186,21 @@ window.__ModuleLoader__.load({
       'errorNotFound': '目标不存在或已被移动。',
       'errorDetached': '当前处于分离 HEAD 状态，无法执行该操作。',
       'errorGitFailed': 'Git 命令失败：{message}',
+      'hostRestart': '当前 DSH 服务尚未加载新版 Git Graph 接口。请完整退出并重新启动 DeepSeek Harness。',
+      'errorSessionUnavailable': 'DSH 会话服务不可用。',
+      'errorSessionCreate': 'DSH 未能创建新会话。',
+      'errorSessionCwd': '会话已创建，但未能将其工作目录切换到该工作树。',
+      'errorWorktreeMain': '不能删除主工作区。',
+      'errorWorktreeCurrent': '不能删除当前对话正在使用的工作树。',
+      'errorWorktreeLocked': '该工作树已被 Git 锁定，请先在 Git 中解锁。',
+      'errorWorktreeDetached': '该工作树不在分支上（分离 HEAD），已拒绝删除以避免丢失提交。',
+      'errorWorktreeReferenced': '仍有未归档的 DSH 会话引用该工作树，不能删除。',
+      'errorWorktreeReferencesUnknown': '无法确认是否仍有 DSH 会话引用该工作树，已拒绝删除。',
+      'errorWorktreeDirty': '该工作树存在未提交改动或未跟踪文件，不能删除。',
       'actionDone': '操作完成',
       'switched': '已检出 {name}',
       'branchCreated': '已创建分支 {name}',
+      'branchCreatedCheckout': '已新建并检出分支 {name}',
       'branchDeleted': '已删除分支 {name}',
       'branchRenamed': '已重命名分支',
       'tagCreated': '已创建标签 {name}',
@@ -233,7 +266,7 @@ window.__ModuleLoader__.load({
       'aborted': '已中止进行中的操作',
       'scm': '源代码管理',
       'commitMessage': '提交消息（Ctrl+Enter 提交）',
-      'commitMessagePlaceholder': '提交说明…',
+      'commitMessagePlaceholder': 'commit message',
       'commitEmpty': '请输入提交消息',
       'stageAll': '暂存全部更改',
       'unstageAll': '取消全部暂存',
@@ -252,12 +285,14 @@ window.__ModuleLoader__.load({
       'expandScm': '展开源代码管理',
       'aiAnalyze': 'AI 分析',
       'aiAnalyzing': '分析中…',
+      'aiAnalyzeWorktree': '分析 {name} 的未提交改动',
       'aiPrompt': '这些改动涉及哪些功能？',
       'aiAnalyzeHint': '使用当前对话的模型分析未提交的改动（已暂存、未暂存和未跟踪）。会发送改动差异，且不会修改文件。',
       'aiNoChanges': '没有可分析的未提交改动。',
       'aiUnavailable': '当前没有可用的 AI 模型，请先在模型选择中选择一个模型。',
       'aiTimeout': 'AI 分析超时，请重试。',
       'aiFailed': 'AI 分析失败：{message}',
+      'aiHostRestart': '当前 DSH 服务尚未加载 AI 分析接口。请完整退出并重新启动 DeepSeek Harness。',
       'aiTitle': 'AI 分析',
       'aiSubtitle': '{count} 个文件 · {model}',
       'aiSummary': '概要',
@@ -303,6 +338,8 @@ window.__ModuleLoader__.load({
       'allBranches': 'All branches',
       'branches': 'Branches',
       'showAll': 'Show All',
+      'branchFilterPlaceholder': 'Type to filter branches…',
+      'branchFilterEmpty': 'No matching branches',
       'currentBranch': 'Current branch',
       'localBranches': 'Local branches',
       'remoteBranches': 'Remote branches',
@@ -311,6 +348,8 @@ window.__ModuleLoader__.load({
       'newBranch': 'New branch',
       'newTag': 'New tag',
       'loading': 'Reading repository…',
+      'loadingCommit': 'Reading commit details…',
+      'loadingChanges': 'Reading uncommitted changes…',
       'loadingGraph': 'Reading commits…',
       'notRepo': 'This workspace is not a Git repository',
       'notRepoHint': 'Run git init in a terminal, or switch to a Git workspace.',
@@ -335,7 +374,22 @@ window.__ModuleLoader__.load({
       'worktreeUnregistered': 'Add this folder as a DSH workspace to view changes',
       'worktreesLoadError': 'Could not load worktrees: {reason}',
       'worktreesHostRestart': 'The running DSH service has not loaded the worktree API. Quit and restart DeepSeek Harness.',
-      'worktreeLocateError': 'Could not locate this worktree. Refresh to try again.',
+      'worktreeCreatorBranch': 'DSH branch',
+      'worktreeCreatorSession': 'DSH session',
+      'openWorktreeConversation': 'Open conversation',
+      'newWorktreeConversation': 'New conversation',
+      'worktreeConversationCreateFailed': 'Could not create a conversation: {reason}',
+      'worktreeConversationArchived': 'Conversation archived; unarchive it in the session list to open it',
+      'deleteWorktree': 'Delete worktree…',
+      'deleteWorktreeTitle': 'Delete worktree',
+      'deleteWorktreeBody': 'This deletes the worktree directory {path}. The branch {branch} and its commits are kept; ignored files in the directory are also removed. This cannot be undone.',
+      'deleteWorktreeCheck': 'I understand this removes the worktree and keeps the branch',
+      'deleteWorktreeConfirm': 'Delete worktree',
+      'worktreeDeleted': 'Deleted worktree: {name}',
+      'deleteWorktreeWorkspaceNote': 'This worktree is a registered DSH workspace; its workspace registration is also removed.',
+      'worktreeWorkspaceCleanupFailed': 'The worktree was deleted, but removing its DSH workspace registration failed: {reason}',
+      'repositories': 'Repositories',
+      'worktreeHere': 'This chat',
       'author': 'Author',
       'committer': 'Committer',
       'date': 'Date',
@@ -355,7 +409,9 @@ window.__ModuleLoader__.load({
       'checkoutCommit': 'Checkout this commit (detached HEAD)',
       'checkoutRef': 'Checkout {name}',
       'createBranchHere': 'Create branch here…',
+      'createBranchCheckoutHere': 'Create and checkout branch here…',
       'createBranch': 'Create and checkout branch',
+      'checkoutAfterCreate': 'Checkout after creating',
       'branchName': 'Branch name',
       'branchNamePlaceholder': 'For example, feature/git-graph',
       'startPoint': 'Start point',
@@ -428,9 +484,21 @@ window.__ModuleLoader__.load({
       'errorNotFound': 'The target no longer exists or was moved.',
       'errorDetached': 'Cannot run that action on a detached HEAD.',
       'errorGitFailed': 'Git failed: {message}',
+      'hostRestart': 'The running DSH service has not loaded the new Git Graph API. Quit and restart DeepSeek Harness.',
+      'errorSessionUnavailable': 'The DSH session service is not available.',
+      'errorSessionCreate': 'DSH could not create a new session.',
+      'errorSessionCwd': 'The session was created but could not be moved to that worktree.',
+      'errorWorktreeMain': 'The main worktree cannot be deleted.',
+      'errorWorktreeCurrent': 'The worktree this conversation is using cannot be deleted.',
+      'errorWorktreeLocked': 'The worktree is locked; unlock it in Git first.',
+      'errorWorktreeDetached': 'The worktree is detached; refusing to delete it to avoid losing commits.',
+      'errorWorktreeReferenced': 'An unarchived DSH session still references this worktree; it cannot be deleted.',
+      'errorWorktreeReferencesUnknown': 'Could not verify whether a DSH session still references this worktree; refusing to delete it.',
+      'errorWorktreeDirty': 'The worktree has uncommitted changes or untracked files; it cannot be deleted.',
       'actionDone': 'Done',
       'switched': 'Checked out {name}',
       'branchCreated': 'Created branch {name}',
+      'branchCreatedCheckout': 'Created and checked out branch {name}',
       'branchDeleted': 'Deleted branch {name}',
       'branchRenamed': 'Renamed branch',
       'tagCreated': 'Created tag {name}',
@@ -496,7 +564,7 @@ window.__ModuleLoader__.load({
       'aborted': 'Aborted the operation in progress',
       'scm': 'Source Control',
       'commitMessage': 'Message (Ctrl+Enter to commit)',
-      'commitMessagePlaceholder': 'Commit message…',
+      'commitMessagePlaceholder': 'commit message',
       'commitEmpty': 'Enter a commit message',
       'stageAll': 'Stage all changes',
       'unstageAll': 'Unstage all changes',
@@ -515,12 +583,14 @@ window.__ModuleLoader__.load({
       'expandScm': 'Expand Source Control',
       'aiAnalyze': 'AI Analyze',
       'aiAnalyzing': 'Analyzing…',
+      'aiAnalyzeWorktree': 'Analyze uncommitted changes in {name}',
       'aiPrompt': 'Which features do these changes touch?',
       'aiAnalyzeHint': 'Use the current conversation model to analyze uncommitted changes (staged, unstaged, and untracked). Diffs are sent to the model, and files are not modified.',
       'aiNoChanges': 'There are no uncommitted changes to analyze.',
       'aiUnavailable': 'No AI model is available. Select a model first.',
       'aiTimeout': 'AI analysis timed out. Try again.',
       'aiFailed': 'AI analysis failed: {message}',
+      'aiHostRestart': 'The running DSH service has not loaded the AI analysis endpoint. Fully quit and restart DeepSeek Harness.',
       'aiTitle': 'AI analysis',
       'aiSubtitle': '{count} files · {model}',
       'aiSummary': 'Summary',
@@ -545,6 +615,8 @@ window.__ModuleLoader__.load({
     }
 
     let localeService = null
+    let uiWorkspaceService = null
+    let workspacesService = null
     function activeLocale() {
       try {
         return String(localeService?.getLocale?.().active ?? 'zh')
@@ -570,6 +642,21 @@ window.__ModuleLoader__.load({
         return unsubscribe
       }, [])
       return translate
+    }
+
+    const NO_ARCHIVED_SESSIONS = []
+
+    /** Archived session ids from the Workspace list snapshot, shared across rows. */
+    function useArchivedSessionIds() {
+      const subscribe = useCallback((listener) => {
+        const list = workspacesService?.list
+        return typeof list?.subscribe === 'function' ? list.subscribe(listener) : () => {}
+      }, [])
+      const getSnapshot = useCallback(() => {
+        const archived = workspacesService?.list?.getSnapshot?.()?.archivedSessionIds
+        return Array.isArray(archived) ? archived : NO_ARCHIVED_SESSIONS
+      }, [])
+      return useSyncExternalStore(subscribe, getSnapshot)
     }
 
     /**
@@ -707,6 +794,16 @@ window.__ModuleLoader__.load({
         ['path', { d: 'M9 14 4 9l5-5' }],
         ['path', { d: 'M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11' }],
       ],
+      trash: [
+        ['path', { d: 'M3 6h18' }],
+        ['path', { d: 'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6' }],
+        ['path', { d: 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' }],
+        ['path', { d: 'M10 11v6' }],
+        ['path', { d: 'M14 11v6' }],
+      ],
+      conversation: [
+        ['path', { d: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' }],
+      ],
     }
 
     function Icon({ name, size = 16, className }) {
@@ -737,6 +834,24 @@ window.__ModuleLoader__.load({
       },
       h('path', { d: 'M256 128a128 128 0 0 1 42.688 248.768V512a212.352 212.352 0 0 1 79.616-37.12l36.096 80.384a128 128 0 0 0-111.232 93.696 128 128 0 1 1-89.856-1.664V376.768A128 128 0 0 1 256 128z m0 597.376a42.688 42.688 0 1 0 0 85.312 42.688 42.688 0 0 0 0-85.312z m0-512a42.688 42.688 0 1 0 0 85.312 42.688 42.688 0 0 0 0-85.312zM703.68 128a128 128 0 0 1 35.52 249.792 213.376 213.376 0 0 1-128.576 160.64L575.36 460.672a128 128 0 0 0 77.184-85.632 128 128 0 0 1 51.2-247.04z m-4.032 85.312a42.688 42.688 0 1 0 0 85.376 42.688 42.688 0 0 0 0-85.376z' }),
       h('path', { d: 'M613.888 667.712h118.912l-61.568-61.568 60.352-60.352L896 710.272l-164.48 164.416-60.288-60.352 61.248-61.312H586.368a42.688 42.688 0 0 1-38.912-25.088l-99.2-219.712 77.76-35.136 87.872 194.624z' }))
+    }
+
+    // Supplied AI summary glyph (AI总结.svg, 1024 grid, filled paths).
+    const AI_SUMMARY_PATHS = [
+      'M725.76 9.344H185.770667q-61.994667 0-105.813334 43.818667T36.181333 158.976v706.048q0 61.994667 43.818667 105.813333t105.813333 43.818667h234.154667q17.237333 0 29.44-12.202667 12.202667-12.202667 12.202667-29.44 0-17.237333-12.202667-29.44-12.202667-12.202667-29.44-12.202666H185.813333q-66.346667 0-66.346666-66.346667V158.976q0-66.346667 66.346666-66.346667h539.904q66.346667 0 66.346667 66.346667v329.088q0 17.28 12.202667 29.44 12.202667 12.202667 29.44 12.202667 17.237333 0 29.44-12.16 12.202667-12.202667 12.202666-29.44V158.933333q0-61.994667-43.818666-105.813333T725.717333 9.344z m-37.290667 274.944q0 18.986667-13.44 32.426667-13.397333 13.397333-32.341333 13.397333H268.885333q-18.986667 0-32.426666-13.44-13.354667-13.397333-13.354667-32.384 0-18.944 13.397333-32.384 13.397333-13.397333 32.384-13.397333h373.76q18.986667 0 32.426667 13.397333 13.397333 13.44 13.397333 32.426667z m-207.658666 232.789333q0 18.944-13.397334 32.384-13.44 13.397333-32.426666 13.397334H268.928q-18.986667 0-32.384-13.397334-13.397333-13.44-13.397333-32.426666 0-18.944 13.397333-32.341334 13.397333-13.44 32.384-13.44h166.144q18.944 0 32.384 13.44 13.397333 13.397333 13.397333 32.384z',
+      'M526.677333 1010.346667h85.973334l29.824-108.885334h136.96l29.866666 108.928h89.386667l-135.850667-424.746666h-100.309333l-135.850667 424.746666z m134.101334-174.805334l12.629333-46.421333c12.629333-44.16 24.661333-92.288 36.096-138.709333h2.304c12.629333 45.269333 24.064 94.549333 37.248 138.666666l12.629333 46.506667h-100.906666z m237.909333 174.848h84.821333v-424.746666h-84.821333v424.746666z',
+    ]
+
+    function AiSummaryIcon({ size = 16, className }) {
+      return h('svg', {
+        className: classNames('gg-ai-icon', className),
+        width: size,
+        height: size,
+        viewBox: '0 0 1024 1024',
+        fill: 'currentColor',
+        'aria-hidden': true,
+        focusable: 'false',
+      }, AI_SUMMARY_PATHS.map((d, index) => h('path', { key: index, d })))
     }
 
     const LANE_COLORS = ['#3b82f6', '#f59e0b', '#22c55e', '#a855f7', '#ec4899', '#06b6d4', '#eab308', '#ef4444']
@@ -820,6 +935,51 @@ window.__ModuleLoader__.load({
 
     function classNames(...values) {
       return values.filter(Boolean).join(' ')
+    }
+
+    const FUZZY_BOUNDARY = /[\s/_.|-]/
+
+    /**
+     * Case-insensitive fuzzy match used by the branch combobox. Contiguous
+     * matches rank above subsequence matches, and word-boundary hits get a
+     * boost. Returns `{ score, indices }` in the original text, or null.
+     */
+    function fuzzyMatch(query, text) {
+      const needle = String(query ?? '').trim().toLowerCase()
+      if (needle === '') return { score: 0, indices: [] }
+      const raw = String(text ?? '')
+      const haystack = raw.toLowerCase()
+      if (haystack === '') return null
+      const direct = haystack.indexOf(needle)
+      if (direct !== -1) {
+        const indices = Array.from({ length: needle.length }, (_, index) => direct + index)
+        if (direct === 0) {
+          return { score: 3000 - Math.min(haystack.length, 120), indices }
+        }
+        const boundary = FUZZY_BOUNDARY.test(haystack[direct - 1])
+        return {
+          score: (boundary ? 2200 : 1800) - Math.min(direct, 100) * 3 - Math.min(haystack.length, 120),
+          indices,
+        }
+      }
+      let score = 0
+      let from = 0
+      let previous = -1
+      const indices = []
+      for (let index = 0; index < needle.length; index += 1) {
+        const position = haystack.indexOf(needle[index], from)
+        if (position === -1) return null
+        const gap = previous === -1 ? position : position - previous - 1
+        const boundary = position === 0 || FUZZY_BOUNDARY.test(haystack[position - 1])
+        score += 40 + (boundary ? 28 : 0) - Math.min(gap, 16) * 3
+        indices.push(position)
+        previous = position
+        from = position + 1
+      }
+      return {
+        score: 500 + score - Math.min(haystack.length, 120) * 0.5,
+        indices,
+      }
     }
 
     function diffHeaderPath(raw) {
@@ -1306,6 +1466,39 @@ window.__ModuleLoader__.load({
       .gg-select:hover { border-color: var(--dsw-alias-border-l2); }
       .gg-select:focus-visible { border-color: var(--dsw-alias-brand-primary); outline: 1px solid var(--dsw-alias-brand-primary); }
       .gg-select-caret { position: absolute; right: 8px; color: var(--dsw-alias-label-secondary); pointer-events: none; }
+      .gg-combo { position: relative; display: inline-flex; align-items: center; min-width: 0; }
+      .gg-combo-input { width: 190px; cursor: text; text-overflow: ellipsis; }
+      .gg-combo-input::placeholder { color: var(--dsw-alias-label-secondary); opacity: 0.85; }
+      .gg-combo-popover {
+        position: absolute; top: calc(100% + 5px); left: 0; z-index: 40;
+        width: 310px; min-width: 100%; max-width: min(360px, calc(100vw - 80px));
+        max-height: 300px; overflow-y: auto; overscroll-behavior: contain;
+        padding: 5px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px;
+        background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+      }
+      .gg-combo-group {
+        padding: 6px 8px 3px; font-size: 10px; font-weight: 650; letter-spacing: 0.06em;
+        text-transform: uppercase; color: var(--dsw-alias-label-secondary); user-select: none;
+      }
+      .gg-combo-option {
+        display: flex; align-items: center; gap: 7px; min-height: 30px; padding: 5px 8px;
+        border-radius: 6px; cursor: pointer; font-size: 12px; line-height: 1.35;
+        color: var(--dsw-alias-label-primary); user-select: none;
+      }
+      .gg-combo-option[data-active="true"] { background: var(--dsw-alias-bg-layer-2); }
+      .gg-combo-option[data-selected="true"] { color: var(--dsw-alias-brand-primary); font-weight: 600; }
+      .gg-combo-option-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .gg-combo-option-kind { flex: none; font-size: 10.5px; font-weight: 400; color: var(--dsw-alias-label-secondary); }
+      .gg-combo-option-check {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 15px; height: 15px; flex: none; color: var(--dsw-alias-brand-primary);
+      }
+      .gg-combo-match { padding: 0; background: transparent; color: inherit; font-weight: 700; }
+      .gg-combo-empty {
+        padding: 14px 10px; text-align: center; font-size: 12px;
+        color: var(--dsw-alias-label-secondary);
+      }
       .gg-check {
         display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
         color: var(--dsw-alias-label-primary); cursor: pointer; user-select: none; white-space: nowrap;
@@ -1349,23 +1542,82 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-label-secondary);
       }
       .gg-scm-title { font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.07em; flex: 1; }
-      .gg-scm-ai-bar { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 14px 10px; flex: none; }
-      .gg-scm-ai {
-        display: inline-flex; align-items: center; justify-content: center; height: 26px; padding: 0 9px;
-        flex: none; border-radius: 7px; cursor: pointer; font: inherit; font-size: 11.5px; font-weight: 650;
-        white-space: nowrap; color: var(--dsw-alias-brand-primary);
-        border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 40%, var(--dsw-alias-border-l1));
-        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, var(--dsw-alias-bg-base));
+      .gg-scm-repos {
+        flex: none; min-height: 0; max-height: 220px; padding: 0 8px 8px;
+        display: flex; flex-direction: column; border-bottom: 1px solid var(--dsw-alias-border-l1);
       }
-      .gg-scm-ai:hover:not(:disabled) {
-        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, var(--dsw-alias-bg-base));
+      .gg-scm-repos-head { display: flex; align-items: center; padding: 6px 4px 4px; flex: none; }
+      .gg-scm-repos-toggle {
+        display: inline-flex; align-items: center; gap: 6px; flex: 1; min-width: 0; padding: 0;
+        border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left;
       }
-      .gg-scm-ai:disabled { opacity: 0.45; cursor: default; }
-      .gg-scm-ai:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
-      .gg-scm-ai-prompt {
-        flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-        color: var(--dsw-alias-label-secondary); font-size: 10.5px;
+      .gg-scm-repos-toggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; border-radius: 4px; }
+      .gg-scm-repos-toggle .gg-count-badge { margin-left: auto; }
+      .gg-scm-repos-toggle[aria-expanded="false"] .gg-scm-chevron { transform: rotate(-90deg); }
+      .gg-scm-repos-title { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+      .gg-scm-worktree-list { display: grid; gap: 1px; min-height: 0; overflow: auto; }
+      .gg-scm-worktree-row {
+        display: flex; align-items: center; gap: 2px; min-width: 0; border-radius: 6px;
       }
+      .gg-scm-worktree-row > .gg-scm-repo-root,
+      .gg-scm-worktree-row > .gg-scm-worktree-child { flex: 1 1 auto; width: auto; }
+      .gg-scm-repo-root, .gg-scm-worktree-child {
+        display: flex; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; min-width: 0; min-height: 28px;
+        padding: 4px 6px; border: 0; border-radius: 6px; background: transparent;
+        color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; text-align: left; cursor: pointer;
+      }
+      .gg-scm-worktree-child { padding-left: 24px; }
+      .gg-scm-repo-root:hover:not(:disabled), .gg-scm-worktree-child:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+      }
+      .gg-scm-repo-root:focus-visible, .gg-scm-worktree-child:focus-visible {
+        outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px;
+      }
+      .gg-scm-repo-root:disabled, .gg-scm-worktree-child:disabled { opacity: 0.45; cursor: default; }
+      .gg-scm-worktree-row[data-active="true"] {
+        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent);
+      }
+      .gg-scm-worktree-row[data-current="true"] {
+        box-shadow: inset 2px 0 0 var(--dsw-alias-brand-primary);
+      }
+      .gg-scm-worktree-row[data-current="true"] > .gg-scm-repo-root,
+      .gg-scm-worktree-row[data-current="true"] > .gg-scm-worktree-child {
+        color: var(--dsw-alias-brand-primary); font-weight: 600;
+      }
+      .gg-scm-worktree-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .gg-scm-worktree-branch {
+        flex: 0 1 auto; min-width: 0; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        font-size: 11px; font-weight: 400; color: var(--dsw-alias-label-secondary);
+      }
+      .gg-scm-worktree-row[data-current="true"] .gg-scm-worktree-branch { color: inherit; opacity: 0.8; }
+      .gg-scm-worktree-conversation {
+        flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px;
+        background: transparent; color: var(--dsw-alias-label-secondary);
+        display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+      }
+      .gg-scm-worktree-conversation:hover {
+        color: var(--dsw-alias-brand-primary);
+        background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+      }
+      .gg-scm-worktree-conversation[aria-disabled="true"] {
+        cursor: default; opacity: 0.4;
+      }
+      .gg-scm-worktree-conversation[aria-disabled="true"]:hover {
+        color: var(--dsw-alias-label-secondary); background: transparent;
+      }
+      .gg-scm-worktree-conversation:focus-visible {
+        outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px;
+      }
+      .gg-scm-worktree-here {
+        flex: none; padding: 0 5px; line-height: 16px; border-radius: 999px; white-space: nowrap;
+        font-size: 10px; font-weight: 600; color: var(--dsw-alias-brand-primary);
+        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);
+        border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 24%, transparent);
+      }
+      .gg-scm-worktrees-empty, .gg-scm-worktrees-error {
+        padding: 6px 6px 2px; font-size: 11.5px; line-height: 1.45; color: var(--dsw-alias-label-secondary);
+      }
+      .gg-scm-worktrees-error { color: var(--dsw-alias-state-error-primary); }
       .gg-scm.gg-scm-collapsed {
         width: 40px; align-items: center; padding: 10px 0; gap: 10px; overflow: hidden;
       }
@@ -1440,6 +1692,10 @@ window.__ModuleLoader__.load({
       .gg-scm-mini:disabled { opacity: 0.4; cursor: default; }
       .gg-scm-mini:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); }
       .gg-scm-empty { padding: 6px 20px 10px; font-size: 11.5px; color: var(--dsw-alias-label-secondary); }
+      .gg-scm-error {
+        padding: 12px; font-size: 12px; line-height: 1.5;
+        color: var(--dsw-alias-state-error-primary);
+      }
       .gg-grow { flex: 1; }
       .gg-main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; background: var(--dsw-alias-bg-base); }
       .gg-banner {
@@ -1547,25 +1803,31 @@ window.__ModuleLoader__.load({
       .gg-working-row .gg-lane-placeholder { border-style: dashed; border-color: var(--dsw-alias-state-warn-primary); }
       .gg-working-row .gg-subject { color: var(--dsw-alias-state-warn-primary); }
       .gg-working-row .gg-ref-chip { flex: 0 1 auto; min-width: 0; }
+      .gg-ai-button {
+        display: inline-flex; align-items: center; justify-content: center; flex: none;
+        width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; cursor: pointer;
+        color: var(--dsw-alias-brand-primary);
+        background: transparent;
+      }
+      .gg-ai-button:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
+      }
+      .gg-ai-button:disabled { opacity: 0.45; cursor: default; }
+      .gg-ai-button:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+      .gg-ai-button[data-active="true"] {
+        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);
+      }
+      .gg-ai-icon { display: block; flex: none; }
+      .gg-section-head-action .gg-section-title { flex: none; }
+      .gg-ai-spinner {
+        width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%;
+        border: 2px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 24%, transparent);
+        border-top-color: var(--dsw-alias-brand-primary); animation: gg-spin 0.8s linear infinite;
+      }
       .gg-worktree-row-kind { flex: none; white-space: nowrap; color: var(--dsw-alias-label-secondary); font-size: 11.5px; }
-      .gg-worktrees-panel {
-        max-height: 218px; overflow: auto; flex: 0 0 auto;
-        padding: 0 16px; background: var(--dsw-alias-bg-layer-1);
-        border-bottom: 1px solid var(--dsw-alias-border-l1);
+      .gg-worktree-item-creator {
+        color: var(--dsw-alias-label-secondary); font-size: 11.5px;
       }
-      .gg-worktree-item {
-        width: 100%; min-height: 52px; padding: 6px 8px; border: 0;
-        display: flex; align-items: center; gap: 10px; text-align: left;
-        color: inherit; background: transparent; font: inherit; cursor: pointer;
-      }
-      .gg-worktree-item + .gg-worktree-item { border-top: 1px solid var(--dsw-alias-border-l1); }
-      .gg-worktree-item:hover:not(:disabled), .gg-worktree-item:active:not(:disabled) { background: var(--dsw-alias-bg-layer-2); }
-      .gg-worktree-item:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }
-      .gg-worktree-item:disabled { cursor: default; }
-      .gg-worktree-item-name { min-width: 0; flex: 1; display: grid; gap: 3px; }
-      .gg-worktree-item-name > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-      .gg-worktree-item-path, .gg-worktree-item-state { color: var(--dsw-alias-label-secondary); font-size: 12px; }
-      .gg-worktree-item-state { text-align: right; }
       .gg-inline-detail {
         display: grid; grid-template-columns: var(--gg-lane-width, 60px) minmax(0, 1fr);
         border-bottom: 1px solid var(--dsw-alias-border-l1);
@@ -1621,6 +1883,46 @@ window.__ModuleLoader__.load({
       .gg-inline-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
       .gg-inline-block { min-width: 0; }
       .gg-inline-center { min-height: 110px; padding: 18px; }
+      .gg-skeleton { pointer-events: none; }
+      .gg-skeleton-bar, .gg-skeleton-box {
+        display: block; flex: none; border-radius: 4px;
+        background: linear-gradient(90deg,
+          color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent) 20%,
+          color-mix(in srgb, var(--dsw-alias-label-primary) 13%, transparent) 40%,
+          color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent) 60%);
+        background-size: 300% 100%;
+        animation: gg-skeleton-shimmer 1.4s ease-in-out infinite;
+      }
+      .gg-skeleton-bar { height: 10px; }
+      .gg-skeleton-box { width: 16px; height: 16px; }
+      @keyframes gg-skeleton-shimmer {
+        from { background-position: 100% 0; }
+        to { background-position: 0 0; }
+      }
+      .gg-skeleton-meta {
+        display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 3px 10px; align-items: center;
+      }
+      .gg-skeleton-meta .gg-skeleton-bar { height: 14px; }
+      .gg-skeleton-message {
+        display: flex; flex-direction: column; gap: 7px; margin-top: 9px; padding: 8px 10px;
+        border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px;
+        background: var(--dsw-alias-bg-base);
+      }
+      .gg-skeleton-message .gg-skeleton-bar { height: 11px; }
+      .gg-skeleton-section-head {
+        display: flex; align-items: center; gap: 6px; height: 16px; margin-bottom: 6px;
+      }
+      .gg-skeleton-section-head .gg-skeleton-bar { width: 84px; height: 11px; }
+      .gg-skeleton-section-head .gg-skeleton-box { width: 18px; height: 16px; border-radius: 8px; }
+      .gg-skeleton-file-row {
+        display: flex; align-items: center; gap: 7px; min-height: 28px; padding: 3px 8px;
+        border-bottom: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1) 60%, transparent);
+      }
+      .gg-skeleton-file-row:last-child { border-bottom: 0; }
+      .gg-skeleton-file-main { display: flex; align-items: center; flex: 1; min-width: 0; }
+      .gg-skeleton-file-main .gg-skeleton-bar { height: 10px; max-width: 100%; }
+      .gg-skeleton-file-row .gg-skeleton-stat { flex: none; width: 34px; height: 8px; }
+      .gg-skeleton-empty { display: flex; align-items: center; justify-content: center; min-height: 79px; }
       .gg-inline-detail .gg-body-text { margin-top: 9px; padding: 8px 10px; background: var(--dsw-alias-bg-base); }
       .gg-inline-detail .gg-empty-detail { padding: 16px; }
       .gg-inline-oid { word-break: break-all; }
@@ -1771,6 +2073,10 @@ window.__ModuleLoader__.load({
       .gg-analysis-headtext { flex: 1; min-width: 0; display: grid; gap: 3px; }
       .gg-analysis-headtext .gg-modal-title { margin: 0; }
       .gg-analysis-meta {
+        color: var(--dsw-alias-label-secondary); font-size: 11px;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
+      .gg-analysis-target {
         color: var(--dsw-alias-label-secondary); font-size: 11px;
         overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       }
@@ -1930,7 +2236,7 @@ window.__ModuleLoader__.load({
         .gg-analysis-actions { justify-content: flex-end; }
       }
       @media (prefers-reduced-motion: reduce) {
-        .gg-spinner { animation: none; }
+        .gg-spinner, .gg-ai-spinner, .gg-skeleton-bar, .gg-skeleton-box { animation: none; }
         .gg-ref-chip[data-current="true"]::after { animation: none; }
       }
     `
@@ -1951,6 +2257,245 @@ window.__ModuleLoader__.load({
         disabled,
         onClick,
       }, icon === undefined ? null : h(Icon, { name: icon, size: 15 }), children)
+    }
+
+    let branchComboSeq = 0
+
+    function renderHighlightedText(text, indices) {
+      if (!Array.isArray(indices) || indices.length === 0) return text
+      const matched = new Set(indices)
+      const parts = []
+      let start = 0
+      let inMatch = false
+      for (let index = 0; index <= text.length; index += 1) {
+        const nextMatch = index < text.length && matched.has(index)
+        if (index === text.length || nextMatch !== inMatch) {
+          if (index > start) {
+            const chunk = text.slice(start, index)
+            parts.push(inMatch
+              ? h('mark', { key: `${start}-${index}`, className: 'gg-combo-match' }, chunk)
+              : chunk)
+          }
+          start = index
+          inMatch = nextMatch
+        }
+      }
+      if (parts.length === 1) return parts[0]
+      return h(Fragment, null, parts)
+    }
+
+    /**
+     * Searchable branch/ref selector. The closed field shows the current
+     * selection; focusing clears it into a search input while the dropdown
+     * lists fuzzy matches and supports full keyboard navigation.
+     */
+    function BranchCombobox({
+      prefix, ariaLabel, value, displayLabel, options, placeholder, emptyLabel, onChange,
+    }) {
+      const [open, setOpen] = useState(false)
+      const [query, setQuery] = useState('')
+      const [activeIndex, setActiveIndex] = useState(0)
+      const rootRef = useRef(null)
+      const inputRef = useRef(null)
+      const listRef = useRef(null)
+      const listIdRef = useRef(null)
+      if (listIdRef.current === null) {
+        branchComboSeq += 1
+        listIdRef.current = `gg-branch-combo-${branchComboSeq}`
+      }
+      const listId = listIdRef.current
+      const trimmed = query.trim()
+
+      const entries = useMemo(() => {
+        const source = options.map((option, index) => ({ option, order: index }))
+        if (trimmed === '') {
+          return source.map((entry) => ({ ...entry, score: 0, indices: [] }))
+        }
+        const matches = []
+        for (const entry of source) {
+          let match = fuzzyMatch(trimmed, entry.option.label)
+          let indices = match?.indices ?? []
+          if (match === null && entry.option.searchText) {
+            const alternate = fuzzyMatch(trimmed, entry.option.searchText)
+            if (alternate !== null) {
+              match = { score: alternate.score - 60, indices: [] }
+              indices = []
+            }
+          }
+          if (match === null) continue
+          matches.push({ ...entry, score: match.score, indices })
+        }
+        matches.sort((left, right) => right.score - left.score || left.order - right.order)
+        return matches
+      }, [options, trimmed])
+
+      const active = entries.length === 0 ? -1 : Math.min(Math.max(activeIndex, 0), entries.length - 1)
+      const activeEntry = active === -1 ? null : entries[active]
+
+      useEffect(() => {
+        if (open) return
+        if (document.activeElement === inputRef.current) inputRef.current?.select()
+      }, [open, value])
+
+      useEffect(() => {
+        if (!open) return
+        const node = listRef.current?.querySelector('[data-active="true"]')
+        node?.scrollIntoView({ block: 'nearest' })
+      }, [open, active, trimmed])
+
+      useEffect(() => {
+        if (!open) return undefined
+        const onMouseDown = (event) => {
+          if (rootRef.current !== null && !rootRef.current.contains(event.target)) {
+            setOpen(false)
+            setQuery('')
+          }
+        }
+        document.addEventListener('mousedown', onMouseDown)
+        return () => document.removeEventListener('mousedown', onMouseDown)
+      }, [open])
+
+      const openList = () => {
+        const selectedIndex = options.findIndex((option) => option.value === value)
+        setQuery('')
+        setActiveIndex(selectedIndex >= 0 ? selectedIndex : 0)
+        setOpen(true)
+      }
+
+      const closeList = () => {
+        setOpen(false)
+        setQuery('')
+        setActiveIndex(0)
+      }
+
+      const choose = (option) => {
+        onChange(option.value)
+        closeList()
+      }
+
+      const moveActive = (delta) => {
+        if (entries.length === 0) return
+        setActiveIndex(Math.min(entries.length - 1, Math.max(0, active + delta)))
+      }
+
+      const onKeyDown = (event) => {
+        if (event.key === 'ArrowDown') {
+          event.preventDefault()
+          if (!open) openList()
+          else moveActive(1)
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault()
+          if (!open) openList()
+          else moveActive(-1)
+        } else if (event.key === 'Enter') {
+          if (!open) {
+            event.preventDefault()
+            openList()
+            return
+          }
+          event.preventDefault()
+          if (activeEntry !== null) choose(activeEntry.option)
+        } else if (event.key === 'Escape') {
+          if (open) {
+            event.preventDefault()
+            event.stopPropagation()
+            closeList()
+          }
+        } else if (event.key === 'Tab') {
+          if (open) closeList()
+        }
+      }
+
+      const renderOption = (entry, index) => {
+        const option = entry.option
+        const selected = option.value === value
+        return h('div', {
+          key: option.value,
+          id: `${listId}-option-${index}`,
+          role: 'option',
+          'aria-selected': selected,
+          className: 'gg-combo-option',
+          'data-active': index === active ? 'true' : undefined,
+          'data-selected': selected ? 'true' : undefined,
+          title: option.title ?? option.label,
+          onMouseDown: (event) => event.preventDefault(),
+          onMouseEnter: () => { if (active !== index) setActiveIndex(index) },
+          onClick: () => choose(option),
+        },
+        h('span', { className: 'gg-combo-option-label' },
+          renderHighlightedText(option.label, entry.indices)),
+        trimmed !== '' && option.group
+          ? h('span', { className: 'gg-combo-option-kind' }, option.group)
+          : null,
+        h('span', { className: 'gg-combo-option-check', 'aria-hidden': true },
+          selected ? h(Icon, { name: 'check', size: 14 }) : null))
+      }
+
+      const rendered = []
+      if (trimmed === '') {
+        let previousGroup = null
+        entries.forEach((entry, index) => {
+          const group = entry.option.group ?? null
+          if (group !== null && group !== previousGroup) {
+            rendered.push(h('div', {
+              key: `group-${group}-${index}`,
+              className: 'gg-combo-group',
+              role: 'presentation',
+            }, group))
+          }
+          previousGroup = group
+          rendered.push(renderOption(entry, index))
+        })
+      } else {
+        entries.forEach((entry, index) => {
+          rendered.push(renderOption(entry, index))
+        })
+      }
+
+      return h('div', { className: 'gg-branch-picker' },
+        prefix ? h('span', { className: 'gg-branch-picker-label' }, prefix) : null,
+        h('div', { ref: rootRef, className: 'gg-combo' },
+          h('span', { className: 'gg-select-wrap' },
+            h('input', {
+              ref: inputRef,
+              type: 'text',
+              className: 'gg-select gg-combo-input',
+              role: 'combobox',
+              value: open ? query : displayLabel,
+              placeholder,
+              title: open ? undefined : displayLabel,
+              'aria-label': ariaLabel,
+              'aria-expanded': open,
+              'aria-controls': open ? listId : undefined,
+              'aria-autocomplete': 'list',
+              'aria-activedescendant': open && activeEntry !== null ? `${listId}-option-${active}` : undefined,
+              autoComplete: 'off',
+              spellCheck: false,
+              onFocus: () => { if (!open) openList() },
+              onClick: () => { if (!open) openList() },
+              onChange: (event) => {
+                if (!open) setOpen(true)
+                setQuery(event.target.value)
+                setActiveIndex(0)
+              },
+              onKeyDown,
+            }),
+            h(Icon, { name: 'chevron', size: 13, className: 'gg-select-caret' })),
+          open
+            ? h('div', {
+              ref: listRef,
+              id: listId,
+              className: 'gg-combo-popover',
+              role: 'listbox',
+              'aria-label': ariaLabel,
+            }, h('div', {
+              className: 'gg-combo-list',
+              role: 'presentation',
+              onMouseDown: (event) => event.preventDefault(),
+            }, entries.length === 0
+              ? h('div', { className: 'gg-combo-empty' }, emptyLabel)
+              : rendered))
+            : null))
     }
 
     function RefChips({ refs, max = 4, onRefClick, color }) {
@@ -2097,6 +2642,7 @@ window.__ModuleLoader__.load({
             role: 'menuitem',
             className: classNames('gg-menu-item', item.danger && 'danger'),
             disabled: item.disabled === true,
+            title: item.title,
             onClick: () => {
               onClose()
               item.onClick?.()
@@ -2224,7 +2770,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function AnalysisDialog({ loading, error, result, stale, onClose, onRetry, onViewFile }) {
+    function AnalysisDialog({ loading, error, result, stale, target, onClose, onRetry, onViewFile }) {
       const t = useLocale()
       const modalRef = useRef(null)
 
@@ -2262,6 +2808,14 @@ window.__ModuleLoader__.load({
             model: modelLabel,
           }),
           result.analyzedAt ? formatDate(result.analyzedAt, false) : '',
+        ].filter(Boolean).join(' · ')
+      const targetText = target === null || target === undefined
+        ? ''
+        : [
+          t('worktree'),
+          target.current ? t('worktreeCurrent') : '',
+          target.label,
+          target.path,
         ].filter(Boolean).join(' · ')
 
       const section = (title, count, content) => h('section', { className: 'gg-analysis-section' },
@@ -2368,6 +2922,7 @@ window.__ModuleLoader__.load({
         h('span', { className: 'gg-ai-mark', 'aria-hidden': true }, 'AI'),
         h('div', { className: 'gg-analysis-headtext' },
           h('div', { id: 'gg-analysis-title', className: 'gg-modal-title' }, t('aiTitle')),
+          targetText === '' ? null : h('div', { className: 'gg-analysis-target', title: target.path }, targetText),
           meta === '' ? null : h('div', { className: 'gg-analysis-meta', title: meta }, meta)),
         h('button', {
           type: 'button',
@@ -2698,10 +3253,73 @@ window.__ModuleLoader__.load({
         h('div', { className: classNames('gg-meta-value', mono && 'mono') }, children))
     }
 
+    function worktreeCreatorLabel(creator, t) {
+      if (creator === null || creator === undefined) return ''
+      const name = typeof creator.title === 'string' && creator.title.trim() !== ''
+        ? creator.title.trim()
+        : String(creator.sessionId ?? '').replace(/^session-/, '').slice(0, 8)
+      if (name === '') return ''
+      return `${t(creator.isBranch === false ? 'worktreeCreatorSession' : 'worktreeCreatorBranch')}: ${name}`
+    }
+
+    const SKELETON_PATH_WIDTHS = [78, 56, 84, 62, 70, 48, 82]
+    const SKELETON_META_LABEL_WIDTHS = [36, 52, 40, 56, 32]
+    const SKELETON_META_VALUE_WIDTHS = [78, 42, 68, 72, 48]
+
+    function SkeletonFileRows({ count }) {
+      const total = Number.isFinite(count) ? Math.min(Math.max(0, count), 12) : 0
+      if (total === 0) return null
+      return h('div', { className: 'gg-file-list gg-skeleton-file-list', 'aria-hidden': true },
+        Array.from({ length: total }, (_, index) => h('div', { key: index, className: 'gg-skeleton-file-row' },
+          h('span', { className: 'gg-skeleton-box' }),
+          h('span', { className: 'gg-skeleton-file-main' },
+            h('span', {
+              className: 'gg-skeleton-bar',
+              style: { width: `${SKELETON_PATH_WIDTHS[index % SKELETON_PATH_WIDTHS.length]}%` },
+            })),
+          h('span', { className: 'gg-skeleton-bar gg-skeleton-stat' }))))
+    }
+
+    function SkeletonFileSection({ rows }) {
+      return h(Fragment, null,
+        h('div', { className: 'gg-skeleton-section-head', 'aria-hidden': true },
+          h('span', { className: 'gg-skeleton-bar' }),
+          h('span', { className: 'gg-skeleton-box' })),
+        h(SkeletonFileRows, { count: rows }))
+    }
+
+    function CommitDetailSkeleton({ rows = 4, label }) {
+      return h('div', { className: 'gg-inline-grid gg-skeleton', role: 'status', 'aria-busy': 'true' },
+        h('span', { className: 'gg-sr-only' }, label),
+        h('div', { className: 'gg-inline-meta', 'aria-hidden': true },
+          h('div', { className: 'gg-skeleton-meta' },
+            SKELETON_META_LABEL_WIDTHS.map((width, index) => h(Fragment, { key: index },
+              h('span', { className: 'gg-skeleton-bar', style: { width: `${width}px` } }),
+              h('span', {
+                className: 'gg-skeleton-bar',
+                style: { width: `${SKELETON_META_VALUE_WIDTHS[index]}%` },
+              })))),
+          h('div', { className: 'gg-skeleton-message' },
+            h('span', { className: 'gg-skeleton-bar', style: { width: '88%' } }),
+            h('span', { className: 'gg-skeleton-bar', style: { width: '54%' } }))),
+        h('div', { className: 'gg-inline-files', 'aria-hidden': true },
+          h(SkeletonFileSection, { rows })))
+    }
+
+    function WorktreeDetailSkeleton({ count, label }) {
+      return h('div', { className: 'gg-inline-block gg-skeleton', role: 'status', 'aria-busy': 'true' },
+        h('span', { className: 'gg-sr-only' }, label),
+        count > 0
+          ? h('div', { 'aria-hidden': true }, h(SkeletonFileSection, { rows: count }))
+          : h('div', { className: 'gg-skeleton-empty', 'aria-hidden': true },
+            h('span', { className: 'gg-skeleton-bar', style: { width: '118px' } })))
+    }
+
     function DetailPane({
-      status, worktree, refColor, detail, detailLoading, working, workingLoading, workingError, diff, diffLoading, activeFile,
+      status, worktree, refColor, detail, detailError = null, working, workingError, diff, diffLoading, activeFile,
       compare, compareData, compareLoading, compareError, fileStats, workingLinkLanes = [],
       onSelectFile, onSelectCommit, onCloseDiff, onCloseCompare, laneRow, lanesBefore, onContextMenu,
+      onAnalyzeWorktree, analyzeLoading = false, analyzeActive = false,
     }) {
       const t = useLocale()
 
@@ -2727,9 +3345,10 @@ window.__ModuleLoader__.load({
       h('div', { className: 'gg-inline-content' }, content))
 
       const fileSection = (files, options = {}) => h(Fragment, null,
-        h('div', { className: 'gg-section-head' },
+        h('div', { className: classNames('gg-section-head', options.action ? 'gg-section-head-action' : undefined) },
           h('div', { className: 'gg-section-title' }, t('changedFiles')),
           h('span', { className: 'gg-count-badge' }, String(files.length)),
+          options.action ?? null,
           options.stat ? h('span', { className: 'gg-file-original' }, options.stat) : null),
         h(FileList, {
           files,
@@ -2773,11 +3392,31 @@ window.__ModuleLoader__.load({
 
       if (worktree !== undefined) {
         const files = working?.files ?? []
+        const analysisButton = typeof onAnalyzeWorktree === 'function' && (worktree.counts?.total ?? 0) > 0
+          ? h('button', {
+            type: 'button',
+            className: 'gg-ai-button',
+            disabled: analyzeLoading,
+            title: analyzeLoading ? t('aiAnalyzing') : `${t('aiAnalyze')} · ${t('aiAnalyzeHint')}`,
+            'aria-label': t('aiAnalyzeWorktree', { name: worktree.branch || worktree.name || t('worktree') }),
+            'data-active': analyzeActive ? 'true' : undefined,
+            onClick: () => onAnalyzeWorktree(),
+          }, analyzeLoading
+            ? h('span', { className: 'gg-ai-spinner', 'aria-hidden': true })
+            : h(AiSummaryIcon, { size: 18 }))
+          : null
+        const creatorLabel = worktreeCreatorLabel(worktree.createdBy, t)
         const header = h('div', { className: 'gg-inline-head' },
           h('div', { className: 'gg-detail-title' }, worktree.branch || worktree.name || t('working')),
           h('div', { className: 'gg-detail-sub' },
             h('span', { title: worktree.path }, worktree.path),
             h('span', null, t('workingCount', { count: worktree.counts.total })),
+            creatorLabel === ''
+              ? null
+              : h('span', {
+                className: 'gg-worktree-item-creator',
+                title: `${creatorLabel} · ${worktree.createdBy.sessionId}`,
+              }, creatorLabel),
             worktree.current && status !== null && status.operation.length > 0
               ? h('span', { className: 'gg-ref-chip', 'data-type': 'tag', style: { '--gg-ref-color': '#b45309' } }, operationLabel(status.operation[0], t))
               : null))
@@ -2789,28 +3428,32 @@ window.__ModuleLoader__.load({
                 active: activeFile,
                 onSelect: onSelectFile,
                 working: true,
+                action: analysisButton,
               })),
               diffSection(activeFile, diff?.text, diffLoading, diff?.truncated, onCloseDiff))))
         }
+        const workingPending = working === null && workingError === null
         return panel(h(Fragment, null,
           header,
-          workingLoading ? h('div', { className: 'gg-center gg-inline-center' }, h('div', { className: 'gg-spinner' }), t('loading')) : null,
-          !workingLoading && workingError !== null ? h('div', { className: 'gg-empty-detail', role: 'status' }, workingError) : null,
-          !workingLoading && workingError === null && working !== null && files.length === 0 ? h('div', { className: 'gg-empty-detail' }, t('workingClean')) : null,
+          workingPending
+            ? h(WorktreeDetailSkeleton, {
+              count: worktree.counts?.total ?? 0,
+              label: t('loadingChanges'),
+            })
+            : null,
+          !workingPending && workingError !== null ? h('div', { className: 'gg-empty-detail', role: 'status' }, workingError) : null,
+          !workingPending && workingError === null && working !== null && files.length === 0 ? h('div', { className: 'gg-empty-detail' }, t('workingClean')) : null,
           files.length > 0 ? h('div', { className: 'gg-inline-block' }, fileSection(files, {
             onSelect: onSelectFile,
             working: true,
+            action: analysisButton,
           })) : null))
       }
 
-      if (detailLoading) {
-        return panel(h('div', { className: 'gg-center gg-inline-center' }, h('div', { className: 'gg-spinner' }), t('loading')))
-      }
-
       if (detail === null) {
-        return panel(h('div', { className: 'gg-empty-detail' },
-          h('div', { className: 'gg-empty-icon' }, h(Icon, { name: 'git', size: 21 })),
-          t('selectCommit')))
+        return panel(detailError === null
+          ? h(CommitDetailSkeleton, { label: t('loadingCommit') })
+          : h('div', { className: 'gg-empty-detail', role: 'status' }, detailError))
       }
 
       const files = detail.files ?? []
@@ -2879,11 +3522,24 @@ window.__ModuleLoader__.load({
       if (code === 'git-missing') return t('errorGitMissing')
       if (code === 'not-a-repo') return t('errorNotRepo')
       if (code === 'invalid-ref') return t('errorInvalidRef')
-      if (code === 'bad-action') return t('errorBadAction')
+      if (code === 'unknown-request') return t('hostRestart')
+      if (code === 'bad-action') {
+        return /^unknown git graph request\.$/i.test(message) ? t('hostRestart') : t('errorBadAction')
+      }
       if (code === 'bad-path') return t('errorBadPath')
       if (code === 'not-found') return t('errorNotFound')
       if (code === 'detached') return t('errorDetached')
       if (code === 'git-failed') return t('errorGitFailed', { message })
+      if (code === 'session-unavailable') return t('errorSessionUnavailable')
+      if (code === 'session-create') return t('errorSessionCreate')
+      if (code === 'session-cwd') return t('errorSessionCwd')
+      if (code === 'worktree-main') return t('errorWorktreeMain')
+      if (code === 'worktree-current') return t('errorWorktreeCurrent')
+      if (code === 'worktree-locked') return t('errorWorktreeLocked')
+      if (code === 'worktree-detached') return t('errorWorktreeDetached')
+      if (code === 'worktree-referenced') return t('errorWorktreeReferenced')
+      if (code === 'worktree-references-unknown') return t('errorWorktreeReferencesUnknown')
+      if (code === 'worktree-dirty') return t('errorWorktreeDirty')
       if (code === 'ai-no-changes') return t('aiNoChanges')
       if (code === 'ai-unavailable') return t('aiUnavailable')
       if (code === 'ai-timeout') return t('aiTimeout')
@@ -2892,11 +3548,17 @@ window.__ModuleLoader__.load({
       return message || t('errorUnknown')
     }
 
-    /** Left-hand Source Control column: commit box + staged / unstaged groups. */
-    function ScmColumn({ status, working, workingLoading, message, onMessage, onCommit,
+    /** Left-hand Source Control column: repository/worktree tree + commit box + staged / unstaged groups. */
+    function ScmColumn({ counts = { total: 0, staged: 0 }, working, workingLoading, workingError,
+      message, onMessage, onCommit,
       onStage, onUnstage, onStageAll, onUnstageAll, onDiscard, onSelectFile,
-      selectedFile, busy, t, collapsed, onToggleCollapsed, analysisLoading = false, onAnalyze }) {
+      selectedFile, busy, t, collapsed, onToggleCollapsed,
+      worktrees, worktreesError, activeWorktreePath, onSelectWorktree, onOpenConversation,
+      onWorktreeContextMenu }) {
+      const archivedSessionIds = useArchivedSessionIds()
+      const archivedSessions = useMemo(() => new Set(archivedSessionIds), [archivedSessionIds])
       const [collapsedGroups, setCollapsedGroups] = useState({ staged: false, unstaged: false })
+      const [reposOpen, setReposOpen] = useState(true)
       const messageRef = useRef(null)
       useEffect(() => {
         const field = messageRef.current
@@ -2909,11 +3571,9 @@ window.__ModuleLoader__.load({
         field.style.height = `${nextHeight}px`
         field.style.overflowY = neededHeight > maxHeight ? 'auto' : 'hidden'
       }, [message, collapsed])
-      const counts = status?.counts ?? { total: 0, staged: 0 }
-      const files = working?.files ?? status?.files ?? []
+      const files = working?.files ?? []
       const staged = files.filter((file) => file.staged)
       const unstaged = files.filter((file) => !file.staged)
-      const canAnalyze = counts.total > 0 && !busy && !analysisLoading
 
       if (collapsed) {
         return h('aside', { className: 'gg-scm gg-scm-collapsed' },
@@ -2989,6 +3649,87 @@ window.__ModuleLoader__.load({
           })))
       }
 
+      const worktreeList = worktrees ?? []
+      const mainWorktree = worktreeList.find((item) => item.main) ?? worktreeList[0] ?? null
+      const linkedWorktrees = worktreeList.filter((item) => item !== mainWorktree)
+      const renderWorktreeRow = (item, child) => {
+        const label = item.branch || (item.oid ? t('detached') : item.name)
+        const blocked = item.prunable || item.counts === null
+        const reason = item.prunable ? t('worktreeUnavailable')
+          : item.unregistered ? t('worktreeUnregistered') : t('worktreeUnavailable')
+        const creatorLabel = worktreeCreatorLabel(item.createdBy, t)
+        const creatorSuffix = creatorLabel === '' ? '' : ` · ${creatorLabel}`
+        const creatorSessionId = typeof item.createdBy?.sessionId === 'string' && item.createdBy.sessionId !== ''
+          ? item.createdBy.sessionId
+          : null
+        const conversationArchived = creatorSessionId !== null && archivedSessions.has(creatorSessionId)
+        const conversationLabel = conversationArchived
+          ? t('worktreeConversationArchived')
+          : t('openWorktreeConversation')
+        const conversationHint = creatorLabel === ''
+          ? conversationLabel
+          : `${conversationLabel} · ${creatorLabel}`
+        return h('div', {
+          key: item.path,
+          className: 'gg-scm-worktree-row',
+          'data-active': item.path === activeWorktreePath ? 'true' : undefined,
+          'data-current': item.current === true ? 'true' : undefined,
+          onContextMenu: (event) => onWorktreeContextMenu?.(event, item),
+        },
+        h('button', {
+          type: 'button',
+          className: child ? 'gg-scm-worktree-child' : 'gg-scm-repo-root',
+          title: blocked ? `${label}${creatorSuffix} · ${reason}` : `${label}${creatorSuffix} · ${item.path}`,
+          disabled: blocked,
+          onClick: () => onSelectWorktree?.(item),
+        },
+        child ? h(WorktreeIcon, { size: 14 }) : h(Icon, { name: 'git', size: 14 }),
+        h('span', { className: 'gg-scm-worktree-name' }, child ? label : item.name),
+        item.current === true ? h('span', { className: 'gg-scm-worktree-here' }, t('worktreeHere')) : null,
+        child ? null : h('span', { className: 'gg-scm-worktree-branch', title: label }, label),
+        item.counts !== null && item.counts.total > 0
+          ? h('span', { className: 'gg-count-badge' }, String(item.counts.total))
+          : null),
+        creatorSessionId === null
+          ? null
+          : h('button', {
+            type: 'button',
+            className: 'gg-scm-worktree-conversation',
+            title: conversationHint,
+            'aria-label': conversationHint,
+            'aria-disabled': conversationArchived ? 'true' : undefined,
+            onClick: (event) => {
+              event.stopPropagation()
+              if (conversationArchived) return
+              onOpenConversation?.(creatorSessionId)
+            },
+          }, h(Icon, { name: 'conversation', size: 13 })))
+      }
+      const reposSection = h('section', { className: 'gg-scm-repos', 'aria-label': t('repositories') },
+        h('div', { className: 'gg-scm-repos-head' },
+          h('button', {
+            type: 'button',
+            className: 'gg-scm-repos-toggle',
+            'aria-expanded': reposOpen,
+            title: reposOpen ? t('collapse') : t('expand'),
+            onClick: () => setReposOpen((value) => !value),
+          },
+          h(Icon, { name: 'chevron', size: 13, className: 'gg-scm-chevron' }),
+          h('span', { className: 'gg-scm-repos-title' }, t('repositories')),
+          worktrees === null ? null : h('span', { className: 'gg-count-badge' }, String(worktreeList.length)))),
+        reposOpen ? (
+          worktreesError !== null
+            ? h('div', { className: 'gg-scm-worktrees-error', role: 'status' },
+              worktreesError.code === 'bad-action'
+                ? t('worktreesHostRestart')
+                : t('worktreesLoadError', { reason: describeError(worktreesError, t) }))
+            : worktrees === null
+              ? h('div', { className: 'gg-scm-worktrees-empty' }, t('loading'))
+              : h('div', { className: 'gg-scm-worktree-list' },
+                mainWorktree === null ? null : renderWorktreeRow(mainWorktree, false),
+                linkedWorktrees.map((item) => renderWorktreeRow(item, true)))
+        ) : null)
+
       return h('aside', { className: 'gg-scm' },
         h('div', { className: 'gg-scm-head' },
           h(Icon, { name: 'git', size: 14 }),
@@ -3002,19 +3743,7 @@ window.__ModuleLoader__.load({
             'aria-expanded': true,
             onClick: onToggleCollapsed,
           }, h(Icon, { name: 'chevron', size: 14, className: 'gg-scm-toggle-icon' }))),
-        h('div', { className: 'gg-scm-ai-bar' },
-          h('button', {
-            type: 'button',
-            className: 'gg-scm-ai',
-            disabled: !canAnalyze,
-            title: counts.total === 0 ? t('aiNoChanges') : t('aiAnalyzeHint'),
-            onClick: onAnalyze,
-          }, analysisLoading ? t('aiAnalyzing') : t('aiAnalyze')),
-          h('span', {
-            className: 'gg-scm-ai-prompt',
-            title: counts.total === 0 ? t('aiNoChanges') : t('aiPrompt'),
-            'aria-live': 'polite',
-          }, analysisLoading ? t('aiAnalyzing') : counts.total === 0 ? t('aiNoChanges') : t('aiPrompt'))),
+        reposSection,
         h('div', { className: 'gg-scm-commit' },
           h('textarea', {
             ref: messageRef,
@@ -3034,15 +3763,22 @@ window.__ModuleLoader__.load({
             disabled: busy || counts.staged === 0, onClick: onCommit,
             title: counts.staged === 0 ? t('noStaged') : t('commitMessage'),
           }, h(Icon, { name: 'check', size: 14 }), h('span', null, t('commit')))),
-        workingLoading && files.length === 0
-          ? h('div', { className: 'gg-center' }, h('div', { className: 'gg-spinner' }), t('loading'))
-          : h('div', { className: 'gg-scm-groups' },
-            renderGroup(t('stagedChanges'), staged, 'staged'),
-            renderGroup(t('unstagedChanges'), unstaged, 'unstaged')))
+        workingError !== null && workingError !== undefined && workingError !== ''
+          ? h('div', { className: 'gg-scm-error', role: 'status' }, workingError)
+          : workingLoading && files.length === 0
+            ? h('div', { className: 'gg-center' }, h('div', { className: 'gg-spinner' }), t('loading'))
+            : h('div', { className: 'gg-scm-groups' },
+              renderGroup(t('stagedChanges'), staged, 'staged'),
+              renderGroup(t('unstagedChanges'), unstaged, 'unstaged')))
     }
 
-    function GraphApp({ cwd, sessionId, onClose, onChanged }) {
+    function GraphApp({ cwd, sessionId, onClose, onChanged, onOpenConversation }) {
       const t = useLocale()
+      const worktreeKey = useCallback((item) => item.current ? 'WORKTREE' : `worktree:${item.path}`, [])
+      const worktreeLabel = useCallback(
+        (item) => item.branch || (item.oid ? t('detached') : item.name),
+        [t],
+      )
       const [settings, setSettings] = useState(() => ({
         showRemotes: true,
         showTags: true,
@@ -3060,14 +3796,16 @@ window.__ModuleLoader__.load({
       const [error, setError] = useState(null)
       const [selected, setSelected] = useState(null)
       const [detail, setDetail] = useState(null)
-      const [detailLoading, setDetailLoading] = useState(false)
+      const [detailError, setDetailError] = useState(null)
       const [working, setWorking] = useState(null)
       const [worktrees, setWorktrees] = useState(null)
       const [worktreesError, setWorktreesError] = useState(null)
-      const [worktreesOpen, setWorktreesOpen] = useState(false)
       const [linkedWorking, setLinkedWorking] = useState(null)
+      const [scmWorktreePath, setScmWorktreePath] = useState(null)
+      const [scmLinkedWorking, setScmLinkedWorking] = useState(null)
+      const [scmLinkedLoading, setScmLinkedLoading] = useState(false)
+      const [scmLinkedError, setScmLinkedError] = useState(null)
       const [workingError, setWorkingError] = useState(null)
-      const [worktreeJump, setWorktreeJump] = useState(null)
       const [fileStats, setFileStats] = useState({})
       const [workingLoading, setWorkingLoading] = useState(false)
       const [activeFile, setActiveFile] = useState(null)
@@ -3091,6 +3829,7 @@ window.__ModuleLoader__.load({
       const [commitMessage, setCommitMessage] = useState('')
       const [scmActiveFile, setScmActiveFile] = useState(null)
       const [analysisOpen, setAnalysisOpen] = useState(false)
+      const [analysisTarget, setAnalysisTarget] = useState(null)
       const [analysisResult, setAnalysisResult] = useState(null)
       const [analysisLoading, setAnalysisLoading] = useState(false)
       const [analysisError, setAnalysisError] = useState(null)
@@ -3106,12 +3845,30 @@ window.__ModuleLoader__.load({
       const lastFocus = useRef(0)
       const searchRef = useRef(null)
       const listRef = useRef(null)
-      const worktreesButton = useRef(null)
       const pendingScmFile = useRef(null)
       const dialogRef = useRef(null)
       const backdropRef = useRef(null)
       const linkedPath = selected?.startsWith('worktree:') ? selected.slice('worktree:'.length) : undefined
       const workingSelected = selected === 'WORKTREE' || linkedPath !== undefined
+      const scmSelectedWorktree = worktrees === null
+        ? null
+        : (worktrees.find((item) => item.path === scmWorktreePath)
+          ?? worktrees.find((item) => item.current)
+          ?? worktrees[0]
+          ?? null)
+      const scmSelectedIsCurrent = scmSelectedWorktree === null || scmSelectedWorktree.current === true
+      const scmSelectedPath = scmSelectedWorktree?.path ?? null
+      const scmWorkingData = scmSelectedIsCurrent
+        ? working
+        : (scmLinkedWorking?.path === scmSelectedPath ? scmLinkedWorking.value : null)
+      const scmWorkingBusy = scmSelectedIsCurrent ? workingLoading : scmLinkedLoading
+      const scmWorkingErrorText = scmSelectedIsCurrent ? workingError : scmLinkedError
+      const scmCounts = scmWorkingData?.counts
+        ?? scmSelectedWorktree?.counts
+        ?? working?.counts
+        ?? status?.counts
+        ?? { total: 0, staged: 0 }
+      const scmFiles = scmWorkingData?.files ?? []
       const workingSignature = useMemo(
         () => JSON.stringify((working?.files ?? []).map((file) => [file.path, file.xy ?? '', file.originalPath ?? ''])),
         [working],
@@ -3260,6 +4017,32 @@ window.__ModuleLoader__.load({
       }, [load])
 
       useEffect(() => {
+        const targetPath = scmSelectedWorktree?.path
+        if (targetPath === undefined || targetPath === null || scmSelectedIsCurrent) {
+          setScmLinkedWorking(null)
+          setScmLinkedLoading(false)
+          setScmLinkedError(null)
+          return undefined
+        }
+        let cancelled = false
+        setScmLinkedLoading(true)
+        setScmLinkedError(null)
+        call('working', { path: cwd, worktree: targetPath })
+          .then((value) => {
+            if (!cancelled) setScmLinkedWorking({ path: targetPath, value })
+          })
+          .catch((reason) => {
+            if (cancelled) return
+            setScmLinkedWorking(null)
+            setScmLinkedError(describeError(reason, t))
+          })
+          .finally(() => {
+            if (!cancelled) setScmLinkedLoading(false)
+          })
+        return () => { cancelled = true }
+      }, [cwd, dataVersion, scmSelectedIsCurrent, scmSelectedWorktree?.path, t])
+
+      useEffect(() => {
         if (refFilter === 'all') return
         const refs = status?.refs ?? []
         const selectedRef = refs.find((ref) => ref.full === refFilter)
@@ -3296,8 +4079,8 @@ window.__ModuleLoader__.load({
         setCompareLoading(false)
         setCompareError(null)
         setDetail(null)
+        setDetailError(null)
         setFileStats({})
-        setDetailLoading(false)
         setWorkingLoading(false)
         setWorkingError(null)
         setLinkedWorking(null)
@@ -3356,11 +4139,15 @@ window.__ModuleLoader__.load({
           return () => { cancelled = true }
         }
 
-        setDetailLoading(true)
+        setDetailError(null)
         call('commit', { path: cwd, oid: selected })
           .then((value) => { if (!cancelled) setDetail(value) })
-          .catch((reason) => { if (!cancelled) pushToast(describeError(reason, t), 'error') })
-          .finally(() => { if (!cancelled) setDetailLoading(false) })
+          .catch((reason) => {
+            if (cancelled) return
+            const message = describeError(reason, t)
+            setDetailError({ oid: selected, message })
+            pushToast(message, 'error')
+          })
         call('diff', { path: cwd, oid: selected })
           .then((value) => { if (!cancelled) setFileStats(parseDiffStats(value?.text)) })
           .catch(() => { if (!cancelled) setFileStats({}) })
@@ -3401,10 +4188,10 @@ window.__ModuleLoader__.load({
       }, [cwd, dataVersion, linkedPath, pushToast, t, workingSelected])
 
       useEffect(() => {
-        if (selected !== 'WORKTREE' || pendingScmFile.current === null) return
-        const file = pendingScmFile.current
+        const pending = pendingScmFile.current
+        if (pending === null || selected !== pending.key) return
         pendingScmFile.current = null
-        handleSelectFile(file)
+        handleSelectFile(pending.file)
       }, [selected, handleSelectFile])
 
       const copyText = useCallback(async (text) => {
@@ -3456,11 +4243,14 @@ window.__ModuleLoader__.load({
       }, [cwd, load, pushToast, t, onChanged])
 
       const scmAction = async (op, payload, successKey) => {
-        if (!status || status.counts.total === 0) {
+        if (scmCounts.total === 0) {
           if (successKey === null) pushToast(t('noChanges'), 'error')
           return
         }
-        await runAction(op, payload, successKey)
+        const worktree = scmSelectedWorktree !== null && !scmSelectedIsCurrent
+          ? scmSelectedWorktree.path
+          : undefined
+        await runAction(op, worktree === undefined ? payload : { ...payload, worktree }, successKey)
         setCommitMessage('')
       }
 
@@ -3473,15 +4263,26 @@ window.__ModuleLoader__.load({
         void scmAction('commit', { message }, 'committed')
       }
 
+      const selectWorktreeFile = (key, file) => {
+        if (key === 'WORKTREE') setScmActiveFile(file)
+        if (selected === key) {
+          setCompare([])
+          handleSelectFile(file)
+        } else {
+          pendingScmFile.current = { key, file }
+          setCompare([])
+          setWorkingError(null)
+          setSelected(key)
+        }
+        const targetRow = Array.from(listRef.current?.querySelectorAll('[data-worktree-row]') ?? [])
+          .find((node) => node.getAttribute('data-worktree-row') === key)
+        targetRow?.scrollIntoView({ block: 'nearest' })
+      }
+
       const scmSelectFile = (file) => {
         setScmActiveFile(file)
-        if (selected === 'WORKTREE' && compare.length !== 2) handleSelectFile(file)
-        else {
-          pendingScmFile.current = file
-          setCompare([])
-          setSelected('WORKTREE')
-        }
-        listRef.current?.querySelector('[data-worktree-row="WORKTREE"]')?.scrollIntoView({ block: 'nearest' })
+        if (scmSelectedWorktree === null) return
+        selectWorktreeFile(worktreeKey(scmSelectedWorktree), file)
       }
 
       const scmDiscard = (paths, file) => {
@@ -3499,45 +4300,63 @@ window.__ModuleLoader__.load({
         setAnalysisError(null)
       }, [])
 
-      const runAnalysis = useCallback(() => {
-        if (analysisLoading) return
+      const worktreeAnalysisSignature = useCallback((key) => {
+        if (key === 'WORKTREE') return workingSignature
+        const item = (worktrees ?? []).find((entry) => `worktree:${entry.path}` === key)
+        return item === undefined ? '' : JSON.stringify(item.counts ?? null)
+      }, [workingSignature, worktrees])
+
+      const runAnalysis = useCallback((target) => {
+        if (analysisLoading || target === null || target === undefined) return
         const controller = new AbortController()
         analysisAbort.current?.abort()
         analysisAbort.current = controller
         const seq = ++analysisSeq.current
-        const signature = workingSignature
+        const signature = worktreeAnalysisSignature(target.key)
+        setAnalysisTarget(target)
         setAnalysisOpen(true)
         setAnalysisLoading(true)
         setAnalysisError(null)
         setAnalysisResult(null)
         call('analyzeWorking', {
           path: cwd,
+          worktree: target.worktree,
           sessionId,
           locale: activeLocale(),
         }, { signal: controller.signal })
           .then((value) => {
             if (seq !== analysisSeq.current) return
-            setAnalysisResult({ ...value, workingSignature: signature })
+            setAnalysisResult({ ...value, targetKey: target.key, workingSignature: signature })
           })
           .catch((reason) => {
             if (seq !== analysisSeq.current || reason?.code === 'aborted' || controller.signal.aborted) return
-            setAnalysisError(describeError(reason, t))
+            setAnalysisError(reason?.code === 'bad-action' ? t('aiHostRestart') : describeError(reason, t))
           })
           .finally(() => {
             if (seq !== analysisSeq.current) return
             analysisAbort.current = null
             setAnalysisLoading(false)
           })
-      }, [analysisLoading, cwd, sessionId, t, workingSignature])
+      }, [analysisLoading, cwd, sessionId, t, worktreeAnalysisSignature])
 
-      const openAnalysis = useCallback(() => {
-        if (analysisLoading) return
-        if (analysisResult !== null) {
+      const openAnalysisFor = useCallback((item) => {
+        if (analysisLoading || item === null || typeof item !== 'object') return
+        if (!(item.counts?.total > 0)) return
+        const key = worktreeKey(item)
+        const target = {
+          key,
+          worktree: item.current ? undefined : item.path,
+          label: worktreeLabel(item),
+          path: item.path,
+          current: item.current === true,
+        }
+        if (analysisResult !== null && analysisResult.targetKey === key) {
+          setAnalysisTarget(target)
           setAnalysisOpen(true)
           return
         }
-        runAnalysis()
-      }, [analysisLoading, analysisResult, runAnalysis])
+        runAnalysis(target)
+      }, [analysisLoading, analysisResult, runAnalysis, worktreeKey, worktreeLabel])
 
       const menuAt = (event, items) => {
         event.preventDefault()
@@ -3548,6 +4367,122 @@ window.__ModuleLoader__.load({
           y: event.clientY || (rect ? rect.bottom + 4 : 120),
           items,
         })
+      }
+
+      const createWorktreeConversation = async (worktreePath) => {
+        if (typeof worktreePath !== 'string' || worktreePath === '') {
+          throw new ApiError('workspace-unknown', 'A worktree path is required.')
+        }
+        const created = await call('createWorktreeSession', { path: cwd, worktree: worktreePath })
+        if (typeof created?.sessionId !== 'string' || created.sessionId === '') {
+          throw new ApiError('session-create', 'DSH returned no Session id.')
+        }
+        return created.sessionId
+      }
+
+      const removeWorktree = async (item) => {
+        if (busyRef.current) return
+        const worktreePath = typeof item?.path === 'string' ? item.path : ''
+        if (worktreePath === '') return
+        const name = item?.branch || item?.name || worktreePath
+        busyRef.current = true
+        setBusy(true)
+        setActiveAction('deleteWorktree')
+        try {
+          const result = await call('deleteWorktree', { path: cwd, worktree: worktreePath })
+          setDialog(null)
+          setMenu(null)
+          if (selected === `worktree:${worktreePath}`) {
+            setSelected(null)
+            setCompare([])
+          }
+          if (scmWorktreePath === worktreePath) {
+            setScmWorktreePath(null)
+            setScmActiveFile(null)
+            setCommitMessage('')
+          }
+          if (typeof result?.workspaceRemovalWarning === 'string' && result.workspaceRemovalWarning !== '') {
+            pushToast(t('worktreeWorkspaceCleanupFailed', { reason: result.workspaceRemovalWarning }), 'error')
+          } else {
+            pushToast(t('worktreeDeleted', { name }), 'success')
+          }
+          await load(true, {})
+          if (typeof onChanged === 'function') onChanged()
+        } catch (error) {
+          pushToast(describeError(error, t), 'error')
+        } finally {
+          busyRef.current = false
+          setBusy(false)
+          setActiveAction(null)
+        }
+      }
+
+      const askDeleteWorktree = async (item) => {
+        const worktreePath = typeof item?.path === 'string' ? item.path : ''
+        if (worktreePath === '') return
+        try {
+          const checked = await call('deleteWorktree', {
+            path: cwd,
+            worktree: worktreePath,
+            checkOnly: true,
+          })
+          const body = t('deleteWorktreeBody', {
+            path: typeof checked?.path === 'string' && checked.path !== '' ? checked.path : worktreePath,
+            branch: typeof checked?.branch === 'string' && checked.branch !== ''
+              ? checked.branch
+              : (item?.branch || t('detached')),
+          }) + (checked?.workspace === true ? `\n\n${t('deleteWorktreeWorkspaceNote')}` : '')
+          confirmDialog(
+            t('deleteWorktreeTitle'),
+            body,
+            () => { void removeWorktree(item) },
+            {
+              danger: true,
+              requireCheck: true,
+              checkLabel: t('deleteWorktreeCheck'),
+              confirmLabel: t('deleteWorktreeConfirm'),
+            },
+          )
+        } catch (error) {
+          pushToast(describeError(error, t), 'error')
+        }
+      }
+
+      const openWorktreeMenu = (event, item) => {
+        const worktreePath = typeof item?.path === 'string' ? item.path : ''
+        const label = item?.branch || item?.name || worktreePath
+        const deleteDisabled = worktreePath === '' || item?.prunable === true
+          || item?.main === true || item?.current === true
+        const deleteTitle = item?.main === true
+          ? t('errorWorktreeMain')
+          : item?.current === true ? t('errorWorktreeCurrent') : undefined
+        menuAt(event, [
+          { kind: 'head', label: label || t('worktree') },
+          {
+            label: t('newWorktreeConversation'),
+            icon: 'conversation',
+            disabled: worktreePath === '' || item?.prunable === true,
+            onClick: () => {
+              void (async () => {
+                try {
+                  const sessionId = await createWorktreeConversation(worktreePath)
+                  onOpenConversation?.(sessionId)
+                } catch (error) {
+                  pushToast(t('worktreeConversationCreateFailed', { reason: describeError(error, t) }), 'error')
+                }
+              })()
+            },
+          },
+          { kind: 'sep' },
+          {
+            label: t('deleteWorktree'),
+            icon: 'trash',
+            danger: true,
+            disabled: deleteDisabled,
+            title: deleteTitle,
+            onClick: () => { void askDeleteWorktree(item) },
+          },
+        ])
       }
 
       const confirmDialog = (title, body, onConfirm, options = {}) => {
@@ -3563,14 +4498,16 @@ window.__ModuleLoader__.load({
         })
       }
 
-      const askCreateBranch = (startPoint, initial = '') => {
+      const askCreateBranch = (startPoint, options = {}) => {
         setDialog({
           kind: 'branch',
-          title: t('createBranchHere'),
+          titleKey: options.titleKey ?? 'createBranchHere',
+          checkoutTitleKey: options.checkoutTitleKey ?? 'createBranchCheckoutHere',
           label: t('branchName'),
           placeholder: t('branchNamePlaceholder'),
-          initial,
+          initial: options.initial ?? '',
           startPoint,
+          checkout: options.checkout === true,
         })
       }
 
@@ -3632,6 +4569,7 @@ window.__ModuleLoader__.load({
           { kind: 'head', label: commit.short },
           { label: t('checkoutCommit'), icon: 'branch', onClick: () => checkoutCommit(commit) },
           { label: t('createBranchHere'), icon: 'branchPlus', onClick: () => askCreateBranch(commit.oid) },
+          { label: t('createBranchCheckoutHere'), icon: 'branchPlus', onClick: () => askCreateBranch(commit.oid, { checkout: true }) },
           { label: t('tagHere'), icon: 'tag', onClick: () => askCreateTag(commit.oid) },
           { kind: 'sep' },
           { label: t('merge'), icon: 'merge', onClick: () => {
@@ -3730,7 +4668,14 @@ window.__ModuleLoader__.load({
         if (current?.renameFrom !== undefined) {
           void runAction('renameBranch', { oldName: current.renameFrom, newName: name }, 'branchRenamed', {}, { ref: 'all' })
         } else {
-          void runAction('createBranch', { name, startPoint: current?.startPoint ?? 'HEAD' }, 'branchCreated', { name }, { ref: 'all' })
+          const checkout = current?.checkout === true
+          void runAction(
+            checkout ? 'createBranchCheckout' : 'createBranch',
+            { name, startPoint: current?.startPoint ?? 'HEAD' },
+            checkout ? 'branchCreatedCheckout' : 'branchCreated',
+            { name },
+            { ref: 'all' },
+          )
         }
       }
 
@@ -3738,7 +4683,8 @@ window.__ModuleLoader__.load({
         const onKey = (event) => {
           const target = event.target
           const inField = target instanceof HTMLElement
-            && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+            && (target.tagName === 'TEXTAREA' || target.isContentEditable
+              || (target.tagName === 'INPUT' && target.getAttribute('role') !== 'combobox'))
           if (event.key === 'Escape') {
             if (menu !== null) {
               event.preventDefault()
@@ -3752,11 +4698,6 @@ window.__ModuleLoader__.load({
             } else if (settingsOpen) {
               event.preventDefault()
               setSettingsOpen(false)
-            } else if (worktreesOpen) {
-              event.preventDefault()
-              setWorktreeJump(null)
-              setWorktreesOpen(false)
-              worktreesButton.current?.focus()
             } else if (!inField && !busy) {
               event.preventDefault()
               onClose()
@@ -3780,7 +4721,7 @@ window.__ModuleLoader__.load({
         }
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
-      }, [analysisOpen, busy, closeAnalysis, dialog, load, menu, onClose, searchOpen, settingsOpen, trapTab, worktreesOpen])
+      }, [analysisOpen, busy, closeAnalysis, dialog, load, menu, onClose, searchOpen, settingsOpen, trapTab])
 
       const rowsInfo = useMemo(() => computeLanes(graphData?.commits ?? []), [graphData])
       const visibleRows = useMemo(() => {
@@ -3793,25 +4734,6 @@ window.__ModuleLoader__.load({
           || commit.short.toLowerCase().includes(query)
           || commit.refs.some((ref) => ref.name.toLowerCase().includes(query)))
       }, [rowsInfo, search])
-
-      useEffect(() => {
-        if (worktreeJump === null || graphLoading) return
-        if (worktreeJump.ref !== undefined && graphData?.ref !== worktreeJump.ref && error === null) return
-        const { key, oid, dirty } = worktreeJump
-        const attribute = dirty ? 'data-worktree-row' : 'data-commit-row'
-        const value = dirty ? key : oid
-        const target = Array.from(listRef.current?.querySelectorAll(`[${attribute}]`) ?? [])
-          .find((row) => row.getAttribute(attribute) === value)
-        setWorktreeJump(null)
-        if (target === undefined) {
-          pushToast(t('worktreeLocateError'), 'error')
-          return
-        }
-        setWorktreesOpen(false)
-        setSelected(dirty ? key : oid)
-        target.scrollIntoView({ block: 'nearest' })
-        target.focus({ preventScroll: true })
-      }, [worktreeJump, graphLoading, graphData, visibleRows, error, pushToast, t])
 
       const refs = status?.refs ?? []
       const localRefs = refs.filter((ref) => ref.type === 'local')
@@ -3837,8 +4759,6 @@ window.__ModuleLoader__.load({
         current: true,
         main: null,
       }
-      const worktreeKey = (item) => item.current ? 'WORKTREE' : `worktree:${item.path}`
-      const worktreeLabel = (item) => item.branch || (item.oid ? t('detached') : item.name)
       const dirtyWorktrees = (worktrees ?? []).filter((item) => !item.current && item.counts?.total > 0)
       if (totalChanges > 0) dirtyWorktrees.unshift({ ...currentWorktree, counts: { total: totalChanges } })
       const worktreesByHead = new Map()
@@ -3848,7 +4768,7 @@ window.__ModuleLoader__.load({
         if (visibleByOid.has(item.oid)) {
           if (!worktreesByHead.has(item.oid)) worktreesByHead.set(item.oid, { items: [], lanes: [] })
           worktreesByHead.get(item.oid).items.push(item)
-        } else if (item.current || item.oid === null) detachedRows.push(item)
+        } else detachedRows.push(item)
       }
       let laneCount = rowsInfo.laneCount
       for (const [oid, group] of worktreesByHead) {
@@ -3873,9 +4793,8 @@ window.__ModuleLoader__.load({
         detail: detail === null || workingSelected || detail.oid !== selected
           ? null
           : { ...detail, refs: markWorktreeRefs(resolveDecorations(detail.refs, refs).filter(keepRef)) },
-        detailLoading,
+        detailError: detailError !== null && detailError.oid === selected ? detailError.message : null,
         working,
-        workingLoading,
         workingError,
         fileStats,
         diff,
@@ -3904,64 +4823,64 @@ window.__ModuleLoader__.load({
         },
       }
 
-      const locateWorktree = (item) => {
-        const dirty = item.counts?.total > 0
-        const ref = item.oid !== null && !rowsInfo.rows.some(({ commit }) => commit.oid === item.oid)
-          ? item.oid : undefined
-        setSearch('')
-        setCompare([])
-        if (ref !== undefined) setRefFilter(ref)
-        setWorktreeJump({ key: worktreeKey(item), oid: item.oid, dirty, ref })
+      const selectScmWorktree = (item) => {
+        if (item === null || item === undefined || item.prunable || item.counts === null) return
+        if (item.path !== scmSelectedPath) setCommitMessage('')
+        setScmWorktreePath(item.path)
+        setScmActiveFile(null)
       }
 
-      const worktreePanel = worktreesOpen ? h('section', { id: 'gg-worktrees', className: 'gg-worktrees-panel', 'aria-label': t('worktrees') },
-        worktreesError === null ? null : h('div', { className: 'gg-empty-detail', role: 'status' },
-          worktreesError.code === 'bad-action'
-            ? t('worktreesHostRestart')
-            : t('worktreesLoadError', { reason: describeError(worktreesError, t) })),
-        (worktrees ?? []).map((item) => h('button', {
-          key: item.path,
-          type: 'button',
-          className: 'gg-worktree-item',
-          title: item.path,
-          disabled: item.prunable || (item.oid === null && !(item.counts?.total > 0)),
-          onClick: () => locateWorktree(item),
-        }, h(WorktreeIcon, { size: 16 }),
-        h('span', { className: 'gg-worktree-item-name' },
-          h('span', null, worktreeLabel(item), item.oid ? ` · ${item.oid.slice(0, 8)}` : ''),
-          h('span', { className: 'gg-worktree-item-path' }, item.path)),
-        h('span', { className: 'gg-worktree-item-state' },
-          item.current ? `${t('worktreeCurrent')} · ` : item.main ? `${t('mainWorktree')} · ` : '',
-          item.counts === null ? t(item.unregistered ? 'worktreeUnregistered' : 'worktreeUnavailable')
-            : item.counts.total === 0 ? t('workingClean') : t('workingCount', { count: item.counts.total })),
-        h(Icon, { name: 'chevron', size: 13 })))) : null
-
-      const branchSelect = h('label', { className: 'gg-branch-picker' },
-        h('span', { className: 'gg-branch-picker-label' }, `${t('branches')}:`),
-        h('span', { className: 'gg-select-wrap' },
-          h('select', {
-            className: 'gg-select',
+      const branchOptions = [
+        { value: 'all', label: t('allBranches') },
+        ...(status?.detached ? [{ value: 'HEAD', label: t('detached') }] : []),
+        ...(/^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(refFilter)
+          ? [{
             value: refFilter,
-            'aria-label': t('branches'),
-            onChange: (event) => setRefFilter(event.target.value),
-          },
-          h('option', { value: 'all' }, t('showAll')),
-          status?.detached ? h('option', { value: 'HEAD' }, t('detached')) : null,
-          /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(refFilter)
-            ? h('option', { value: refFilter }, refFilter.slice(0, 8)) : null,
-          localRefs.length > 0
-            ? h('optgroup', { label: t('localBranches') },
-              localRefs.map((ref) => h('option', { key: ref.full, value: ref.full, title: ref.full }, ref.name)))
-            : null,
-          settings.showRemotes && remoteRefs.length > 0
-            ? h('optgroup', { label: t('remoteBranches') },
-              remoteRefs.map((ref) => h('option', { key: ref.full, value: ref.full, title: ref.full }, displayRefName(ref, refs))))
-            : null,
-          settings.showTags && tagRefs.length > 0
-            ? h('optgroup', { label: t('tags') },
-              tagRefs.map((ref) => h('option', { key: ref.full, value: ref.full, title: ref.full }, ref.name)))
-            : null),
-          h(Icon, { name: 'chevron', size: 13, className: 'gg-select-caret' })))
+            label: refFilter.slice(0, 8),
+            title: refFilter,
+            searchText: refFilter,
+            group: t('commit'),
+          }]
+          : []),
+        ...localRefs.map((ref) => ({
+          value: ref.full,
+          label: ref.name,
+          title: ref.full,
+          searchText: `${ref.name} ${ref.full}`,
+          group: t('localBranches'),
+        })),
+        ...(settings.showRemotes
+          ? remoteRefs.map((ref) => {
+            const label = displayRefName(ref, refs)
+            return {
+              value: ref.full,
+              label,
+              title: ref.full,
+              searchText: `${label} ${ref.shortName ?? ref.name ?? ''} ${ref.full}`,
+              group: t('remoteBranches'),
+            }
+          })
+          : []),
+        ...(settings.showTags
+          ? tagRefs.map((ref) => ({
+            value: ref.full,
+            label: ref.name,
+            title: ref.full,
+            searchText: `${ref.name} ${ref.full}`,
+            group: t('tags'),
+          }))
+          : []),
+      ]
+      const branchSelect = h(BranchCombobox, {
+        prefix: `${t('branches')}:`,
+        ariaLabel: t('branches'),
+        value: refFilter,
+        displayLabel: refLabel,
+        options: branchOptions,
+        placeholder: t('branchFilterPlaceholder'),
+        emptyLabel: t('branchFilterEmpty'),
+        onChange: setRefFilter,
+      })
 
       const renderWorkingRow = (item, row, activeLanes = []) => {
         const key = worktreeKey(item)
@@ -3976,7 +4895,13 @@ window.__ModuleLoader__.load({
             'aria-expanded': selected === key,
             onClick: () => {
               setCompare([])
+              setWorkingError(null)
               setSelected(selected === key ? null : key)
+              if (item.path !== scmSelectedPath) {
+                setCommitMessage('')
+                setScmWorktreePath(item.path)
+                setScmActiveFile(null)
+              }
             },
             title: item.path,
           },
@@ -3988,7 +4913,12 @@ window.__ModuleLoader__.load({
             show: settings.showGraph,
           })),
           h('span', { className: 'gg-row-main' }, h('span', { className: 'gg-row-title' },
-            h('span', { className: 'gg-ref-chip', 'data-type': 'local', style: lane === undefined ? undefined : { '--gg-ref-color': laneColor(lane) } },
+             h('span', {
+               className: 'gg-ref-chip',
+               'data-type': 'local',
+               'data-current': item.current ? 'true' : undefined,
+               style: lane === undefined ? undefined : { '--gg-ref-color': laneColor(lane) },
+             },
               h(WorktreeIcon, { size: 13 }),
               h('span', { className: 'gg-ref-label' }, worktreeLabel(item))),
             item.main === null ? null : h('span', { className: 'gg-worktree-row-kind' }, t(item.main ? 'mainWorktree' : 'linkedWorktree')),
@@ -4002,6 +4932,9 @@ window.__ModuleLoader__.load({
             working: item.current ? working : linkedWorking?.path === item.path ? linkedWorking.value : null,
             lanesBefore: settings.showGraph ? row?.before : undefined,
             workingLinkLanes: settings.showGraph ? activeLanes : [],
+            onAnalyzeWorktree: item.counts.total > 0 ? () => openAnalysisFor(item) : undefined,
+            analyzeLoading: analysisLoading && analysisTarget?.key === key,
+            analyzeActive: analysisOpen && analysisTarget?.key === key,
           }) : null)
       }
 
@@ -4067,26 +5000,29 @@ window.__ModuleLoader__.load({
           onClick: () => { void load(false) },
           style: { marginTop: '4px' },
         }, t('retry')))
+      const analysisStale = analysisResult !== null
+        && analysisResult.workingSignature !== worktreeAnalysisSignature(analysisResult.targetKey)
       const body = errorView !== null
         ? errorView
         : loading && status === null
           ? h('div', { className: 'gg-center' }, h('div', { className: 'gg-spinner' }), t('loading'))
           : h(Fragment, null,
             h(ScmColumn, {
-              status,
-              working,
-              workingLoading,
+              counts: scmCounts,
+              working: scmWorkingData,
+              workingLoading: scmWorkingBusy,
+              workingError: scmWorkingErrorText,
               message: commitMessage,
               onMessage: setCommitMessage,
               onCommit: scmCommit,
               onStage: (paths) => { void scmAction('stage', { paths }, 'staged') },
               onUnstage: (paths) => { void scmAction('unstage', { paths }, 'unstaged') },
               onStageAll: () => {
-                const paths = (working?.files ?? []).filter((file) => !file.staged).map((file) => file.path)
+                const paths = scmFiles.filter((file) => !file.staged).map((file) => file.path)
                 if (paths.length > 0) { void scmAction('stage', { paths }, 'staged') }
               },
               onUnstageAll: () => {
-                const paths = (working?.files ?? []).filter((file) => file.staged).map((file) => file.path)
+                const paths = scmFiles.filter((file) => file.staged).map((file) => file.path)
                 if (paths.length > 0) { void scmAction('unstage', { paths }, 'unstaged') }
               },
               onDiscard: scmDiscard,
@@ -4095,8 +5031,12 @@ window.__ModuleLoader__.load({
               busy,
               collapsed: settings.scmCollapsed === true,
               onToggleCollapsed: () => setSetting('scmCollapsed', settings.scmCollapsed !== true),
-              analysisLoading,
-              onAnalyze: openAnalysis,
+              worktrees,
+              worktreesError,
+              activeWorktreePath: scmSelectedPath,
+              onSelectWorktree: selectScmWorktree,
+              onOpenConversation,
+              onWorktreeContextMenu: openWorktreeMenu,
               t,
             }),
             h('div', { className: 'gg-main' },
@@ -4216,7 +5156,7 @@ window.__ModuleLoader__.load({
               icon: 'branchPlus',
               label: t('newBranch'),
               disabled: busy || status === null,
-              onClick: () => askCreateBranch('HEAD'),
+              onClick: () => askCreateBranch('HEAD', { titleKey: 'newBranch', checkoutTitleKey: 'createBranch' }),
             }),
             h(ToolButton, {
               icon: 'tagPlus',
@@ -4234,18 +5174,6 @@ window.__ModuleLoader__.load({
           }, h(Icon, { name: 'close', size: 16 }))),
         h('div', { className: 'gg-toolbar' },
           branchSelect,
-          h(ToolButton, {
-            label: t('worktrees'),
-            active: worktreesOpen,
-            buttonRef: worktreesButton,
-            expanded: worktreesOpen,
-            controls: worktreesOpen ? 'gg-worktrees' : undefined,
-            disabled: status === null,
-            onClick: () => {
-              setWorktreeJump(null)
-              setWorktreesOpen((value) => !value)
-            },
-          }, h(WorktreeIcon, { size: 15 }), `${t('worktrees')}${worktrees === null ? '' : ` (${worktrees.length})`}`),
           h('label', { className: 'gg-check' },
             h('input', {
               type: 'checkbox',
@@ -4321,7 +5249,6 @@ window.__ModuleLoader__.load({
           h('label', { className: 'gg-setting-row' },
             h('input', { type: 'checkbox', checked: settings.showGraph, onChange: (event) => setSetting('showGraph', event.target.checked) }),
             h('span', null, t('showGraph'))) ) : null,
-        worktreePanel,
         h('div', { className: 'gg-body' }, body)),
         menu === null ? null : h(Menu, {
           x: menu.x,
@@ -4331,16 +5258,33 @@ window.__ModuleLoader__.load({
         }),
         dialog === null ? null : dialog.kind === 'branch'
           ? h(PromptDialog, {
-            title: dialog.title,
+            title: dialog.renameFrom === undefined
+              ? t(dialog.checkout === true ? dialog.checkoutTitleKey : dialog.titleKey)
+              : dialog.title,
             label: dialog.label,
             placeholder: dialog.placeholder,
             initial: dialog.initial,
-            confirmLabel: dialog.renameFrom === undefined ? t('create') : t('rename'),
+            confirmLabel: dialog.renameFrom !== undefined
+              ? t('rename')
+              : dialog.checkout === true ? t('createBranch') : t('create'),
             busy,
-              onCancel: () => { if (!busy) setDialog(null) },
-              onConfirm: handleBranchConfirm,
-              key: `branch:${dialog.initial}:${dialog.startPoint}:${dialog.renameFrom ?? ''}`,
-          })
+            onCancel: () => { if (!busy) setDialog(null) },
+            onConfirm: handleBranchConfirm,
+            key: `branch:${dialog.initial}:${dialog.startPoint}:${dialog.renameFrom ?? ''}`,
+          }, dialog.renameFrom === undefined
+            ? h('label', { className: 'gg-check-line' },
+              h('input', {
+                type: 'checkbox',
+                checked: dialog.checkout === true,
+                onChange: (event) => {
+                  const checkout = event.target.checked
+                  setDialog((current) => current === null || current.kind !== 'branch'
+                    ? current
+                    : { ...current, checkout })
+                },
+              }),
+              h('span', null, t('checkoutAfterCreate')))
+            : null)
           : dialog.kind === 'tag'
             ? h(TagDialog, {
               initialName: '',
@@ -4366,12 +5310,15 @@ window.__ModuleLoader__.load({
           loading: analysisLoading,
           error: analysisError,
           result: analysisResult,
-          stale: analysisResult !== null && analysisResult.workingSignature !== workingSignature,
+          stale: analysisStale,
+          target: analysisTarget,
           onClose: closeAnalysis,
-          onRetry: runAnalysis,
+          onRetry: () => { if (analysisTarget !== null) runAnalysis(analysisTarget) },
           onViewFile: (file) => {
+            if (analysisTarget === null) return
+            const key = analysisTarget.key
             closeAnalysis()
-            scmSelectFile(file)
+            selectWorktreeFile(key, file)
           },
         }) : null,
         h(ToastStack, { toasts }),
@@ -4385,7 +5332,7 @@ window.__ModuleLoader__.load({
      * entry icon (worktree state) and the branch label.
      */
     function useCheckoutContext(props) {
-      const [contextInfo, setContextInfo] = useState(null)
+      const [checkout, setCheckout] = useState(null)
       const cwd = props.useSessions((state) => (state?.byId?.[props.sessionId]?.cwd))
       // The header path above is the immutable original project directory.
       // Follow the durable workingDirectory projection for host moves, such
@@ -4396,37 +5343,33 @@ window.__ModuleLoader__.load({
         return typeof value === 'string' && value !== '' ? value : null
       })
       const sessionId = props.sessionId
-      const refresh = useCallback(() => {
-        const path = liveCwd ?? cwd
-        if (typeof path !== 'string' || path === '') { setContextInfo(null); return }
-        // Ask the backend for the session's live directory first; fall back to
-        // the projection/header path and finally to the legacy overview action.
-        call('sessionContext', { sessionId, path })
-          .then((value) => setContextInfo(value))
-          .catch(() => {
-            call('context', { path })
-              .then((value) => setContextInfo(value))
-              .catch(() => {
-                call('overview', { path })
-                  .then((value) => setContextInfo({
-                    branch: typeof value?.branch === 'string' && value.branch !== '' ? value.branch : null,
-                    detached: value?.detached === true,
-                    isWorktree: false, worktreeName: null, cwd: path,
-                  }))
-                  .catch(() => setContextInfo(null))
-              })
-          })
-      }, [cwd, liveCwd, sessionId])
-      useEffect(() => { refresh() }, [refresh])
+      const path = liveCwd ?? cwd
       useEffect(() => {
+        if (typeof path !== 'string' || path === '') return
+        let latest = 0
+        const refresh = async () => {
+          const request = ++latest
+          const contextInfo = await call('sessionContext', { sessionId, path })
+            .catch(() => call('context', { path }))
+            .catch(() => call('overview', { path }).then((value) => ({
+              branch: value?.branch || null,
+              detached: value?.detached === true,
+              isWorktree: false,
+            })))
+            .catch(() => null)
+          if (request === latest) setCheckout({ sessionId, path, contextInfo })
+        }
+        void refresh()
         window.addEventListener(CHANGED_EVENT, refresh)
         window.addEventListener('focus', refresh)
         return () => {
+          latest += 1
           window.removeEventListener(CHANGED_EVENT, refresh)
           window.removeEventListener('focus', refresh)
         }
-      }, [refresh])
-      return { contextInfo, cwd }
+      }, [path, sessionId])
+      const current = checkout?.sessionId === sessionId && checkout?.path === path ? checkout : null
+      return { contextInfo: current?.contextInfo, panelCwd: current?.contextInfo?.cwd ?? liveCwd ?? (current ? path : null), path }
     }
 
     /** Title-adjacent branch label, shown after the agent preset. */
@@ -4468,10 +5411,10 @@ window.__ModuleLoader__.load({
       const [open, setOpen] = useState(false)
       const [copied, setCopied] = useState(false)
       const sessionId = props.sessionId
-      const { contextInfo, cwd } = useCheckoutContext(props)
-      const hasCwd = typeof cwd === 'string' && cwd !== ''
+      const { contextInfo, panelCwd, path } = useCheckoutContext(props)
+      const hasCwd = typeof path === 'string' && path !== ''
       const isWorktree = contextInfo?.isWorktree === true
-      const worktreePath = isWorktree ? (contextInfo?.cwd ?? cwd ?? '') : ''
+      const worktreePath = isWorktree ? panelCwd ?? '' : ''
       const Portal = typeof props.useDocumentPortal === 'function' ? props.useDocumentPortal() : null
       const close = useCallback(() => setOpen(false), [])
       const buttonRef = useRef(null)
@@ -4507,11 +5450,31 @@ window.__ModuleLoader__.load({
         window.dispatchEvent(new Event(CHANGED_EVENT))
       }, [])
 
-      const panel = open && typeof cwd === 'string' && cwd !== ''
-        ? (typeof Portal === 'function'
-          ? h(Portal, null, h(GraphApp, { cwd, sessionId, onClose: close, onChanged }))
-          : h(GraphApp, { cwd, sessionId, onClose: close, onChanged }))
+      const openConversation = useCallback((targetSessionId) => {
+        if (typeof targetSessionId !== 'string' || targetSessionId === '') return
+        const service = uiWorkspaceService
+        if (service === null || typeof service.openSession !== 'function') return
+        setOpen(false)
+        try {
+          service.openSession(targetSessionId)
+        } catch (error) {
+          // A removed or refused Session must not leave the graph hidden; restore it.
+          setOpen(true)
+          console.warn('[dsh-git-graph] could not open the bound conversation', error)
+        }
+      }, [])
+
+      const graph = open && panelCwd
+        ? h(GraphApp, {
+          key: `${sessionId}:${panelCwd}`,
+          cwd: panelCwd,
+          sessionId,
+          onClose: close,
+          onChanged,
+          onOpenConversation: openConversation,
+        })
         : null
+      const panel = graph !== null && typeof Portal === 'function' ? h(Portal, null, graph) : graph
 
       // The session header chrome is hidden for blank conversations; the
       // leading entry covers that state instead.
@@ -4550,9 +5513,11 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale'],
+      inject: ['slots', 'locale', 'uiWorkspace', 'workspaces'],
       apply(ctx) {
         localeService = ctx.locale
+        uiWorkspaceService = ctx.uiWorkspace
+        workspacesService = ctx.workspaces
         // Title-adjacent entry after the agent preset ("标准模式"): Git icon
         // first, then the branch / worktree label.
         ctx.slots.inject('conversation.session.header.actions', () => ctx.slots.register({

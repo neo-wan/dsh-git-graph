@@ -11,7 +11,8 @@ branches, tags, remotes, commit details, changed files and unified diffs.
 - Commit graph across local branches, remote-tracking branches, tags and HEAD,
   with colored lanes, merge edges, ref chips and search.
 - Branch selection in a top dropdown (all refs, local branches, remote branches
-  and tags), a “Show remote branches” checkbox, and search / settings / refresh
+  and tags) that accepts typed fuzzy filtering with keyboard navigation, a
+  “Show remote branches” checkbox, and search / settings / refresh
   controls on the right of the top bar. Ref actions (checkout, merge, rebase,
   rename, delete) remain available from commit and ref context menus.
 - Branch chips carry the supplied `branch.svg` glyph and tag chips carry
@@ -20,18 +21,47 @@ branches, tags, remotes, commit details, changed files and unified diffs.
   diverged (or local-less) remote keeps Git’s `origin/master` spelling. A local
   branch checked out in a linked worktree uses the worktree glyph instead,
   even when that worktree is clean.
-- The Source Control column beside the graph has collapsible staged / changes
-  sections and can itself collapse to a slim vertical rail and expand again.
-- **AI analysis** in the Source Control column groups the current checkout's
+- The Source Control column beside the graph lists the repository and its
+  worktrees, with linked worktrees nested under the main checkout. Selecting a
+  row shows that checkout's uncommitted changes in the column, and its commit,
+  stage, unstage and discard actions target that checkout; the worktree
+  this conversation runs in is marked “This chat”. Its staged / changes
+  sections are collapsible, and the column can collapse to a slim vertical
+  rail and expand again.
+- **AI analysis** appears in the changed-files section header of any worktree
+  with uncommitted changes (the current checkout or a linked worktree) after
+  its dashed row in the graph is expanded. The analysis groups that worktree's
   uncommitted changes (staged, unstaged and untracked) into the product
   features they appear to affect. It uses the conversation's selected model,
   falls back to the deployment default, and runs only when clicked. The result
   includes evidence files, confidence and explicit limits for large,
   truncated or incomplete diffs. It is read-only, keeps the analysis as a
   snapshot, and sends the changed diffs to that model.
-- **Worktrees** lists the repository's checkouts and locates their `HEAD` in
-  the graph. A checkout with pending changes has a dashed row above its commit.
-  Expand that row to see its staged, unstaged, and untracked files and diffs.
+- **Worktrees** are selected from that Source Control column and located in
+  the graph. A checkout with pending changes has a dashed row above its commit
+  (or at the top of the graph when its commit is not shown); expand that row
+  to see its staged, unstaged, and untracked files and diffs, or use the
+  analysis icon beside the changed-files heading to analyze that worktree's
+  uncommitted changes.
+  When a DSH session log records creating the worktree, its row tooltip and
+  expanded detail header also show the creating DSH branch (session title)
+  resolved from that log, and a conversation button at the right of the row
+  closes the graph and opens that conversation. When the creating conversation
+  is archived, that button is disabled and its tooltip explains that the
+  conversation must be unarchived in the session list first. Right-clicking a
+  worktree row offers New conversation, which creates and opens a DSH
+  conversation whose working directory is that checkout. The Session is created
+  in the repository's corresponding DSH workspace (using the worktree's own
+  registered workspace when it has one) and then moved into the worktree, so it
+  stays grouped under that project; a prunable worktree disables this action.
+  The same menu offers Delete worktree. It first refuses the main worktree,
+  the checkout this conversation is using, a locked or detached worktree,
+  a worktree referenced by any unarchived DSH session (through its working
+  directory or a creation record), and a worktree with staged, unstaged or
+  untracked changes, then shows a danger confirmation with a check box and
+  removes the directory without `--force`; if the checkout is also a registered
+  DSH workspace, that registration is removed after the directory is gone.
+  The branch and its commits stay.
   Checkouts outside registered DSH workspaces show their location and branch.
 - Clicking a commit expands its details inline
   beneath that row: hash, parents, author, committer, date, refs, message,
@@ -41,8 +71,9 @@ branches, tags, remotes, commit details, changed files and unified diffs.
   is opened from a commit, the diff takes over the expanded area with the
   changed-file list kept on the left and a close button at the top right.
 - Commit actions live in the row’s right-click menu: checkout (detached),
-  create branch, merge, rebase, cherry-pick, revert, reset (soft / mixed /
-  hard), tag, copy hash and compare two commits with Ctrl/Cmd-click.
+  create branch or create and checkout a branch, merge, rebase, cherry-pick,
+  revert, reset (soft / mixed / hard), tag, copy hash and compare two commits
+  with Ctrl/Cmd-click.
 - Repository actions: fetch, fast-forward pull, push (with upstream setup on
   the first push), refresh and auto-refresh on focus.
 
