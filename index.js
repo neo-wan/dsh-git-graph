@@ -615,6 +615,153 @@ async function worktreeCreators(ctx, root, worktrees) {
   return result
 }
 
+/**
+ * Collect every unarchived DSH conversation bound to a worktree. A
+ * conversation is bound when its live or durable working directory is inside
+ * the checkout or when its log records creating that checkout. Archived
+ * conversations (including subagents of archived parents) are left out so the
+ * picker matches what can actually be opened.
+ */
+async function collectWorktreeBoundSessions(ctx, worktrees) {
+  const result = new Map()
+  const sessionQuery = typeof ctx.get === 'function' ? ctx.get('sessionQuery') : undefined
+  if (sessionQuery === undefined || sessionQuery === null
+    || typeof sessionQuery.listSessions !== 'function'
+    || typeof sessionQuery.observeSession !== 'function') {
+    return result
+  }
+
+  const worktreeByPath = new Map()
+  for (const worktree of worktrees) {
+    if (typeof worktree.path === 'string' && worktree.path !== '') {
+      worktreeByPath.set(worktreePathKey(worktree.path), worktree)
+    }
+  }
+  if (worktreeByPath.size === 0) return result
+
+  let records
+  try {
+    records = await sessionQuery.listSessions()
+  } catch {
+    return result
+  }
+  if (!Array.isArray(records)) return result
+
+  const archived = new Set(ctx.workspaceRegistry?.archivedSessionIds ?? [])
+  const headers = new Map()
+  for (const record of records) {
+    const header = record?.header
+    if (typeof header?.id === 'string' && header.id !== '') headers.set(header.id, header)
+  }
+
+  const bound = []
+  const seen = new Set()
+  for (const record of records) {
+    const header = record?.header
+    const sessionId = header?.id
+    if (typeof sessionId !== 'string' || sessionId === '' || seen.has(sessionId)) continue
+    seen.add(sessionId)
+    if (archived.has(sessionId) || sessionAncestorArchived(header, headers, archived)) continue
+
+    let observation
+    let cwd = ''
+    let creations = []
+    try {
+      observation = await sessionQuery.observeSession(sessionId)
+      const values = observation?.projections?.values
+      if (typeof values?.workingDirectory === 'string' && values.workingDirectory !== '') {
+        cwd = values.workingDirectory
+      }
+      if (Array.isArray(values?.worktree)) creations = values.worktree
+    } catch {
+      continue
+    } finally {
+      releaseObservation(observation)
+    }
+
+    try {
+      const live = typeof ctx.sessions?.get === 'function' ? ctx.sessions.get(sessionId) : undefined
+      if (live !== undefined && typeof ctx.workingDirectory?.get === 'function') {
+        const liveCwd = ctx.workingDirectory.get(live)
+        if (typeof liveCwd === 'string' && liveCwd !== '') cwd = liveCwd
+      }
+    } catch {
+      // A disposed live Agent falls back to the durable working-directory projection.
+    }
+
+    const matched = new Map()
+    if (typeof cwd === 'string' && cwd !== '') {
+      for (const [key, worktree] of worktreeByPath) {
+        if (!withinDirectory(worktree.path, cwd)) continue
+        const info = matched.get(key) ?? { workingDirectory: false, creation: false }
+        info.workingDirectory = true
+        matched.set(key, info)
+      }
+    }
+    for (const entry of creations) {
+      const path = entry?.worktree?.path
+      if (typeof path !== 'string' || path === '') continue
+      const key = worktreePathKey(path)
+      if (!worktreeByPath.has(key)) continue
+      const info = matched.get(key) ?? { workingDirectory: false, creation: false }
+      info.creation = true
+      matched.set(key, info)
+    }
+    if (matched.size === 0) continue
+    bound.push({
+      sessionId,
+      title: '',
+      createdAt: typeof header.createdAt === 'number' ? header.createdAt : 0,
+      cwd: typeof cwd === 'string' ? cwd : '',
+      live: record.live === true,
+      matched,
+    })
+  }
+  if (bound.length === 0) return result
+
+  const titles = new Map()
+  if (typeof sessionQuery.readTitleSnapshots === 'function') {
+    const ids = [...new Set(bound.map((entry) => entry.sessionId))]
+    try {
+      for (let offset = 0; offset < ids.length; offset += 100) {
+        const results = await sessionQuery.readTitleSnapshots(ids.slice(offset, offset + 100))
+        for (const item of Array.isArray(results) ? results : []) {
+          if (item?.status !== 'fulfilled') continue
+          const title = item.value?.title?.title
+          if (typeof title === 'string' && title.trim() !== '') titles.set(item.sessionId, title.trim())
+        }
+      }
+    } catch {
+      // Session ids still identify conversations when titles cannot be folded.
+    }
+  }
+
+  for (const entry of bound) {
+    const title = titles.get(entry.sessionId) ?? ''
+    for (const [key, info] of entry.matched) {
+      const session = {
+        sessionId: entry.sessionId,
+        title,
+        createdAt: entry.createdAt,
+        cwd: entry.cwd,
+        live: entry.live,
+        boundBy: {
+          workingDirectory: info.workingDirectory === true,
+          creation: info.creation === true,
+        },
+      }
+      const list = result.get(key)
+      if (list === undefined) result.set(key, [session])
+      else list.push(session)
+    }
+  }
+  return result
+}
+
+function worktreePathKey(path) {
+  return normalizeForCompare(String(path ?? ''))
+}
+
 async function commonGitDir(root) {
   const { stdout } = await mustGit(root, ['rev-parse', '--path-format=absolute', '--git-common-dir'])
   return canonical(stdout.replace(/\r?\n$/, ''))
@@ -633,17 +780,21 @@ async function resolveLinkedWorktree(ctx, worktree, commonDir) {
 
 async function worktreeOverview(ctx, root) {
   const [worktrees, commonDir] = await Promise.all([listWorktrees(root), commonGitDir(root)])
-  const creators = await worktreeCreators(ctx, root, worktrees)
+  const [creators, boundSessions] = await Promise.all([
+    worktreeCreators(ctx, root, worktrees),
+    collectWorktreeBoundSessions(ctx, worktrees).catch(() => new Map()),
+  ])
   const result = []
   for (let offset = 0; offset < worktrees.length; offset += 8) {
     const batch = worktrees.slice(offset, offset + 8)
     result.push(...await Promise.all(batch.map(async (worktree) => {
       const current = normalizeForCompare(worktree.path) === normalizeForCompare(root)
       const creator = creators.get(worktreeCreatorKey(worktree.path, worktree.branch)) ?? null
-      if (worktree.prunable) return { ...worktree, current, counts: null, createdBy: creator }
+      const sessions = boundSessions.get(worktreePathKey(worktree.path)) ?? []
+      if (worktree.prunable) return { ...worktree, current, counts: null, createdBy: creator, sessions }
       try {
         const target = current ? root : await resolveLinkedWorktree(ctx, worktree, commonDir)
-        return { ...worktree, current, counts: (await workingDetail(target)).counts, createdBy: creator }
+        return { ...worktree, current, counts: (await workingDetail(target)).counts, createdBy: creator, sessions }
       } catch (error) {
         return {
           ...worktree,
@@ -651,6 +802,7 @@ async function worktreeOverview(ctx, root) {
           counts: null,
           unregistered: error.code === 'worktree-unregistered',
           createdBy: creator,
+          sessions,
         }
       }
     })))

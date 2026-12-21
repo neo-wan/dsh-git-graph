@@ -79,6 +79,16 @@ window.__ModuleLoader__.load({
       'worktreeCreatorBranch': 'DSH 分支',
       'worktreeCreatorSession': 'DSH 会话',
       'openWorktreeConversation': '打开对话',
+      'openWorktreeConversationCount': '打开对话（{count} 个）',
+      'chooseWorktreeConversation': '选择要跳转的会话',
+      'sessionId': '会话 ID',
+      'sessionCreatedAt': '创建时间',
+      'sessionCwd': '工作目录',
+      'sessionBinding': '关联方式',
+      'sessionBindingWorkdir': '工作目录',
+      'sessionBindingCreation': '创建记录',
+      'sessionLive': '运行中',
+      'sessionOpen': '打开',
       'newWorktreeConversation': '新建对话',
       'worktreeConversationCreateFailed': '新建对话失败：{reason}',
       'worktreeConversationArchived': '对话已归档，不能直接打开；请先在会话列表中取消归档',
@@ -377,6 +387,16 @@ window.__ModuleLoader__.load({
       'worktreeCreatorBranch': 'DSH branch',
       'worktreeCreatorSession': 'DSH session',
       'openWorktreeConversation': 'Open conversation',
+      'openWorktreeConversationCount': 'Open conversation ({count})',
+      'chooseWorktreeConversation': 'Choose a conversation to open',
+      'sessionId': 'Session ID',
+      'sessionCreatedAt': 'Created',
+      'sessionCwd': 'Working directory',
+      'sessionBinding': 'Linked by',
+      'sessionBindingWorkdir': 'Working directory',
+      'sessionBindingCreation': 'Creation record',
+      'sessionLive': 'Live',
+      'sessionOpen': 'Open',
       'newWorktreeConversation': 'New conversation',
       'worktreeConversationCreateFailed': 'Could not create a conversation: {reason}',
       'worktreeConversationArchived': 'Conversation archived; unarchive it in the session list to open it',
@@ -930,6 +950,12 @@ window.__ModuleLoader__.load({
       if (hours < 24) return activeLocale().startsWith('zh') ? `${hours} 小时前` : `${hours}h ago`
       const days = Math.floor(hours / 24)
       if (days < 30) return activeLocale().startsWith('zh') ? `${days} 天前` : `${days}d ago`
+      return formatDate(seconds, false)
+    }
+
+    function formatSessionCreatedAt(value) {
+      if (!Number.isFinite(value) || value <= 0) return ''
+      const seconds = value > 100_000_000_000 ? value / 1000 : value
       return formatDate(seconds, false)
     }
 
@@ -2035,7 +2061,8 @@ window.__ModuleLoader__.load({
       .gg-menu-item:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 9%, var(--dsw-alias-bg-overlay)); }
       .gg-menu-item:disabled { opacity: 0.45; cursor: default; background: transparent; }
       .gg-menu-item.danger { color: var(--dsw-alias-state-error-primary); }
-      .gg-menu-item .gg-menu-label { flex: 1; min-width: 0; }
+      .gg-menu-item .gg-menu-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .gg-menu-item .gg-hash { flex: none; color: var(--dsw-alias-label-secondary); }
       .gg-menu-sep { height: 1px; background: var(--dsw-alias-border-l1); margin: 4px 2px; }
       .gg-menu-head { padding: 5px 8px 4px; font-size: 10px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dsw-alias-label-secondary); }
       .gg-toast-wrap { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); z-index: 1200; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
@@ -2167,6 +2194,77 @@ window.__ModuleLoader__.load({
       }
       .gg-analysis-note { flex: 1; min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 10.5px; line-height: 1.45; }
       .gg-analysis-actions { display: flex; gap: 7px; flex: none; }
+      .gg-modal.gg-sessions-modal {
+        width: min(680px, 92vw); max-height: min(82vh, 760px); padding: 0;
+        display: flex; flex-direction: column; overflow: hidden;
+      }
+      .gg-sessions-head {
+        display: flex; align-items: flex-start; gap: 10px; padding: 16px 18px 12px;
+        border-bottom: 1px solid var(--dsw-alias-border-l1); flex: none;
+      }
+      .gg-sessions-mark {
+        width: 30px; height: 30px; border-radius: 9px; flex: none;
+        display: inline-flex; align-items: center; justify-content: center;
+        color: var(--dsw-alias-brand-primary);
+        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);
+        border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 28%, transparent);
+      }
+      .gg-sessions-headtext { flex: 1; min-width: 0; display: grid; gap: 3px; }
+      .gg-sessions-headtext .gg-modal-title { margin: 0; }
+      .gg-sessions-sub {
+        color: var(--dsw-alias-label-secondary); font-size: 11.5px;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
+      .gg-sessions-list { padding: 12px 14px; overflow: auto; min-height: 0; display: grid; gap: 8px; }
+      .gg-session-card {
+        display: grid; gap: 8px; width: 100%; padding: 11px 13px;
+        border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px;
+        background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
+        cursor: pointer; font: inherit; text-align: left;
+      }
+      .gg-session-card:hover {
+        border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 48%, var(--dsw-alias-border-l1));
+        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 6%, var(--dsw-alias-bg-base));
+      }
+      .gg-session-card:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+      .gg-session-card[data-current="true"] {
+        border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 42%, var(--dsw-alias-border-l1));
+      }
+      .gg-session-card-head { display: flex; align-items: center; gap: 7px; min-width: 0; }
+      .gg-session-card-icon { flex: none; color: var(--dsw-alias-brand-primary); }
+      .gg-session-card-title {
+        flex: 1; min-width: 0; font-size: 13px; font-weight: 650; line-height: 1.4;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
+      .gg-session-card-badge {
+        flex: none; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 600; line-height: 17px;
+        color: var(--dsw-alias-brand-primary);
+        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);
+        border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 28%, transparent);
+      }
+      .gg-session-card-badge[data-kind="live"] {
+        color: var(--dsw-alias-state-success-primary);
+        background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent);
+        border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 28%, transparent);
+      }
+      .gg-session-card-open {
+        flex: none; display: inline-flex; align-items: center; gap: 4px;
+        color: var(--dsw-alias-brand-primary); font-size: 11.5px; font-weight: 600; white-space: nowrap;
+      }
+      .gg-session-meta {
+        display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 3px 10px;
+        font-size: 11.5px; line-height: 1.45;
+      }
+      .gg-session-meta-label { color: var(--dsw-alias-label-secondary); }
+      .gg-session-meta-value { min-width: 0; color: var(--dsw-alias-label-primary); overflow-wrap: anywhere; }
+      .gg-session-meta-value.gg-session-mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 10.5px; color: var(--dsw-alias-label-secondary); user-select: all;
+      }
+      .gg-sessions-foot {
+        padding: 10px 18px 12px; border-top: 1px solid var(--dsw-alias-border-l1);
+        display: flex; justify-content: flex-end; flex: none; background: var(--dsw-alias-bg-layer-1);
+      }
       .gg-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
       .gg-field label { font-size: 11px; color: var(--dsw-alias-label-secondary); }
       .gg-field input, .gg-field textarea, .gg-field select {
@@ -2770,6 +2868,109 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function WorktreeSessionsDialog({ item, sessions, currentSessionId, onClose, onOpen }) {
+      const t = useLocale()
+      const modalRef = useRef(null)
+      const closeRef = useRef(onClose)
+      closeRef.current = onClose
+
+      useEffect(() => {
+        modalRef.current?.focus()
+        const onKey = (event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            closeRef.current?.()
+          }
+        }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [])
+
+      const list = Array.isArray(sessions) ? sessions : []
+      const worktreeName = item?.branch || item?.name || t('worktree')
+      const subtitle = [worktreeName, item?.path].filter(Boolean).join(' · ')
+      const metaRows = (session) => {
+        const rows = []
+        const sessionId = typeof session?.sessionId === 'string' ? session.sessionId : ''
+        if (sessionId !== '') rows.push([t('sessionId'), sessionId, 'gg-session-mono'])
+        const created = formatSessionCreatedAt(session?.createdAt)
+        if (created !== '') rows.push([t('sessionCreatedAt'), created, ''])
+        if (typeof session?.cwd === 'string' && session.cwd !== '') {
+          rows.push([t('sessionCwd'), session.cwd, 'gg-session-mono'])
+        }
+        const boundBy = session?.boundBy
+        const kinds = []
+        if (boundBy?.workingDirectory === true) kinds.push(t('sessionBindingWorkdir'))
+        if (boundBy?.creation === true) kinds.push(t('sessionBindingCreation'))
+        if (kinds.length > 0) rows.push([t('sessionBinding'), kinds.join(' · '), ''])
+        return rows
+      }
+
+      return h('div', {
+        className: 'gg-modal-backdrop',
+        onMouseDown: (event) => {
+          if (event.target === event.currentTarget) onClose()
+        },
+      }, h('div', {
+        ref: modalRef,
+        className: 'gg-modal gg-sessions-modal',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-labelledby': 'gg-sessions-title',
+        tabIndex: -1,
+        onMouseDown: (event) => event.stopPropagation(),
+      },
+      h('div', { className: 'gg-sessions-head' },
+        h('span', { className: 'gg-sessions-mark', 'aria-hidden': true },
+          h(Icon, { name: 'conversation', size: 15 })),
+        h('div', { className: 'gg-sessions-headtext' },
+          h('div', { id: 'gg-sessions-title', className: 'gg-modal-title' }, t('chooseWorktreeConversation')),
+          subtitle === '' ? null : h('div', { className: 'gg-sessions-sub', title: subtitle }, subtitle)),
+        h('button', {
+          type: 'button',
+          className: 'gg-diff-close',
+          title: t('close'),
+          'aria-label': t('close'),
+          onClick: onClose,
+        }, h(Icon, { name: 'close', size: 14 }))),
+      h('div', { className: 'gg-sessions-list' },
+        list.map((session) => {
+          const sessionId = typeof session?.sessionId === 'string' ? session.sessionId : ''
+          const title = worktreeSessionLabel(session)
+          const isCurrent = sessionId !== '' && sessionId === currentSessionId
+          return h('button', {
+            key: sessionId,
+            type: 'button',
+            className: 'gg-session-card',
+            'data-current': isCurrent ? 'true' : undefined,
+            title: sessionId === '' ? title : `${title} · ${sessionId}`,
+            disabled: sessionId === '',
+            onClick: () => onOpen?.(sessionId),
+          },
+          h('span', { className: 'gg-session-card-head' },
+            h(Icon, { name: 'conversation', size: 14, className: 'gg-session-card-icon' }),
+            h('span', { className: 'gg-session-card-title' }, title),
+            isCurrent
+              ? h('span', { className: 'gg-session-card-badge' }, t('worktreeHere'))
+              : null,
+            session?.live === true
+              ? h('span', { className: 'gg-session-card-badge', 'data-kind': 'live' }, t('sessionLive'))
+              : null,
+            h('span', { className: 'gg-session-card-open' },
+              t('sessionOpen'),
+              h(Icon, { name: 'external', size: 12 }))),
+          h('span', { className: 'gg-session-meta' },
+            metaRows(session).map(([label, value, extra], index) => h(Fragment, { key: `${label}-${index}` },
+              h('span', { className: 'gg-session-meta-label' }, label),
+              h('span', {
+                className: extra === '' ? 'gg-session-meta-value' : `gg-session-meta-value ${extra}`,
+                title: value,
+              }, value)))))
+        })),
+      h('div', { className: 'gg-sessions-foot' },
+        h('button', { type: 'button', className: 'gg-btn', onClick: onClose }, t('close')))))
+    }
+
     function AnalysisDialog({ loading, error, result, stale, target, onClose, onRetry, onViewFile }) {
       const t = useLocale()
       const modalRef = useRef(null)
@@ -3262,6 +3463,46 @@ window.__ModuleLoader__.load({
       return `${t(creator.isBranch === false ? 'worktreeCreatorSession' : 'worktreeCreatorBranch')}: ${name}`
     }
 
+    function sessionShortId(sessionId) {
+      return String(sessionId ?? '').replace(/^session-/, '').slice(0, 8)
+    }
+
+    function worktreeSessionLabel(session) {
+      const title = typeof session?.title === 'string' ? session.title.trim() : ''
+      return title !== '' ? title : sessionShortId(session?.sessionId)
+    }
+
+    /**
+     * Unarchived conversations bound to one worktree. The host filters archived
+     * sessions too; keeping the client-side check makes an archive action in
+     * the session list take effect immediately while the graph stays open.
+     */
+    function worktreeBoundSessions(item, archivedSessions) {
+      const source = Array.isArray(item?.sessions)
+        ? item.sessions
+        : (typeof item?.createdBy?.sessionId === 'string' && item.createdBy.sessionId !== ''
+          ? [{ sessionId: item.createdBy.sessionId, title: item.createdBy.title ?? '' }]
+          : [])
+      const seen = new Set()
+      const result = []
+      for (const entry of source) {
+        const sessionId = typeof entry?.sessionId === 'string' ? entry.sessionId : ''
+        if (sessionId === '' || seen.has(sessionId) || archivedSessions.has(sessionId)) continue
+        seen.add(sessionId)
+        result.push({
+          sessionId,
+          title: typeof entry?.title === 'string' ? entry.title.trim() : '',
+          createdAt: typeof entry?.createdAt === 'number' ? entry.createdAt : 0,
+          cwd: typeof entry?.cwd === 'string' ? entry.cwd : '',
+          live: entry?.live === true,
+          boundBy: entry?.boundBy !== null && typeof entry?.boundBy === 'object'
+            ? entry.boundBy
+            : null,
+        })
+      }
+      return result
+    }
+
     const SKELETON_PATH_WIDTHS = [78, 56, 84, 62, 70, 48, 82]
     const SKELETON_META_LABEL_WIDTHS = [36, 52, 40, 56, 32]
     const SKELETON_META_VALUE_WIDTHS = [78, 42, 68, 72, 48]
@@ -3554,7 +3795,7 @@ window.__ModuleLoader__.load({
       onStage, onUnstage, onStageAll, onUnstageAll, onDiscard, onSelectFile,
       selectedFile, busy, t, collapsed, onToggleCollapsed,
       worktrees, worktreesError, activeWorktreePath, onSelectWorktree, onOpenConversation,
-      onWorktreeContextMenu }) {
+      onOpenWorktreeConversations, onWorktreeContextMenu }) {
       const archivedSessionIds = useArchivedSessionIds()
       const archivedSessions = useMemo(() => new Set(archivedSessionIds), [archivedSessionIds])
       const [collapsedGroups, setCollapsedGroups] = useState({ staged: false, unstaged: false })
@@ -3659,16 +3900,13 @@ window.__ModuleLoader__.load({
           : item.unregistered ? t('worktreeUnregistered') : t('worktreeUnavailable')
         const creatorLabel = worktreeCreatorLabel(item.createdBy, t)
         const creatorSuffix = creatorLabel === '' ? '' : ` · ${creatorLabel}`
-        const creatorSessionId = typeof item.createdBy?.sessionId === 'string' && item.createdBy.sessionId !== ''
-          ? item.createdBy.sessionId
-          : null
-        const conversationArchived = creatorSessionId !== null && archivedSessions.has(creatorSessionId)
-        const conversationLabel = conversationArchived
-          ? t('worktreeConversationArchived')
-          : t('openWorktreeConversation')
-        const conversationHint = creatorLabel === ''
-          ? conversationLabel
-          : `${conversationLabel} · ${creatorLabel}`
+        const boundSessions = worktreeBoundSessions(item, archivedSessions)
+        const sessionCount = boundSessions.length
+        const conversationHint = sessionCount === 0
+          ? ''
+          : sessionCount === 1
+            ? `${t('openWorktreeConversation')} · ${worktreeSessionLabel(boundSessions[0])}`
+            : `${t('openWorktreeConversationCount', { count: sessionCount })}${creatorLabel === '' ? '' : ` · ${creatorLabel}`}`
         return h('div', {
           key: item.path,
           className: 'gg-scm-worktree-row',
@@ -3690,18 +3928,17 @@ window.__ModuleLoader__.load({
         item.counts !== null && item.counts.total > 0
           ? h('span', { className: 'gg-count-badge' }, String(item.counts.total))
           : null),
-        creatorSessionId === null
+        sessionCount === 0
           ? null
           : h('button', {
             type: 'button',
             className: 'gg-scm-worktree-conversation',
             title: conversationHint,
             'aria-label': conversationHint,
-            'aria-disabled': conversationArchived ? 'true' : undefined,
+            'aria-haspopup': sessionCount > 1 ? 'menu' : undefined,
             onClick: (event) => {
               event.stopPropagation()
-              if (conversationArchived) return
-              onOpenConversation?.(creatorSessionId)
+              onOpenWorktreeConversations?.(event, item, boundSessions)
             },
           }, h(Icon, { name: 'conversation', size: 13 })))
       }
@@ -3833,6 +4070,7 @@ window.__ModuleLoader__.load({
       const [analysisResult, setAnalysisResult] = useState(null)
       const [analysisLoading, setAnalysisLoading] = useState(false)
       const [analysisError, setAnalysisError] = useState(null)
+      const [worktreeSessionPicker, setWorktreeSessionPicker] = useState(null)
       const loadSeq = useRef(0)
       const fileSeq = useRef(0)
       const analysisSeq = useRef(0)
@@ -4369,6 +4607,15 @@ window.__ModuleLoader__.load({
         })
       }
 
+      const openWorktreeConversations = (event, item, sessions) => {
+        if (!Array.isArray(sessions) || sessions.length === 0) return
+        if (sessions.length === 1) {
+          onOpenConversation?.(sessions[0].sessionId)
+          return
+        }
+        setWorktreeSessionPicker({ item, sessions })
+      }
+
       const createWorktreeConversation = async (worktreePath) => {
         if (typeof worktreePath !== 'string' || worktreePath === '') {
           throw new ApiError('workspace-unknown', 'A worktree path is required.')
@@ -4692,6 +4939,9 @@ window.__ModuleLoader__.load({
             } else if (dialog !== null) {
               event.preventDefault()
               if (!busy) setDialog(null)
+            } else if (worktreeSessionPicker !== null) {
+              event.preventDefault()
+              setWorktreeSessionPicker(null)
             } else if (analysisOpen) {
               event.preventDefault()
               closeAnalysis()
@@ -4721,7 +4971,7 @@ window.__ModuleLoader__.load({
         }
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
-      }, [analysisOpen, busy, closeAnalysis, dialog, load, menu, onClose, searchOpen, settingsOpen, trapTab])
+      }, [analysisOpen, busy, closeAnalysis, dialog, load, menu, onClose, searchOpen, settingsOpen, trapTab, worktreeSessionPicker])
 
       const rowsInfo = useMemo(() => computeLanes(graphData?.commits ?? []), [graphData])
       const visibleRows = useMemo(() => {
@@ -5036,6 +5286,7 @@ window.__ModuleLoader__.load({
               activeWorktreePath: scmSelectedPath,
               onSelectWorktree: selectScmWorktree,
               onOpenConversation,
+              onOpenWorktreeConversations: openWorktreeConversations,
               onWorktreeContextMenu: openWorktreeMenu,
               t,
             }),
@@ -5306,6 +5557,17 @@ window.__ModuleLoader__.load({
               onConfirm: dialog.onConfirm,
               key: `confirm:${dialog.title}:${dialog.body}`,
             }),
+        worktreeSessionPicker === null ? null : h(WorktreeSessionsDialog, {
+          key: `sessions:${worktreeSessionPicker.item?.path ?? ''}`,
+          item: worktreeSessionPicker.item,
+          sessions: worktreeSessionPicker.sessions,
+          currentSessionId: sessionId,
+          onClose: () => setWorktreeSessionPicker(null),
+          onOpen: (targetSessionId) => {
+            setWorktreeSessionPicker(null)
+            onOpenConversation?.(targetSessionId)
+          },
+        }),
         analysisOpen ? h(AnalysisDialog, {
           loading: analysisLoading,
           error: analysisError,

@@ -45,15 +45,18 @@ branches, tags, remotes, commit details, changed files and unified diffs.
   uncommitted changes.
   When a DSH session log records creating the worktree, its row tooltip and
   expanded detail header also show the creating DSH branch (session title)
-  resolved from that log, and a conversation button at the right of the row
-  closes the graph and opens that conversation. When the creating conversation
-  is archived, that button is disabled and its tooltip explains that the
-  conversation must be unarchived in the session list first. Right-clicking a
-  worktree row offers New conversation, which creates and opens a DSH
-  conversation whose working directory is that checkout. The Session is created
-  in the repository's corresponding DSH workspace (using the worktree's own
-  registered workspace when it has one) and then moved into the worktree, so it
-  stays grouped under that project; a prunable worktree disables this action.
+  resolved from that log. A conversation button at the right of the row
+  targets the unarchived DSH conversations bound to that checkout through a
+  creation record or a working directory inside it. With one bound conversation
+  it opens directly; with several it opens a centered dialog showing each
+  conversation's title, session id, creation time, working directory and how
+  it is linked to the checkout. Archived conversations are excluded from the
+  count and dialog. Right-clicking a worktree row offers New conversation,
+  which creates and opens a DSH conversation whose working directory is that
+  checkout. The Session is created in the repository's corresponding DSH
+  workspace (using the worktree's own registered workspace when it has one) and
+  then moved into the worktree, so it stays grouped under that project; a
+  prunable worktree disables this action.
   The same menu offers Delete worktree. It first refuses the main worktree,
   the checkout this conversation is using, a locked or detached worktree,
   a worktree referenced by any unarchived DSH session (through its working
