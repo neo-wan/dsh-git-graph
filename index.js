@@ -492,33 +492,185 @@ function releaseObservation(observation) {
   }
 }
 
+function mapWithConcurrency(items, limit, fn) {
+  const results = new Array(items.length)
+  let next = 0
+  const workers = Array.from(
+    { length: Math.min(Math.max(1, limit), items.length) },
+    async () => {
+      while (next < items.length) {
+        const index = next
+        next += 1
+        results[index] = await fn(items[index], index)
+      }
+    },
+  )
+  return Promise.all(workers).then(() => results)
+}
+
+async function readSelectedSessionProjections(sessionQuery, sessionProjections, sessionId, keys) {
+  let observation
+  try {
+    observation = await sessionQuery.observeSession(sessionId, { projectionMode: 'none' })
+    return sessionProjections.getProjections(observation?.data, keys)?.values ?? {}
+  } finally {
+    releaseObservation(observation)
+  }
+}
+
+/**
+ * Read only the projections a worktree list needs. Cold sessions come from the
+ * projection cache without opening their logs; live sessions and uncached rows
+ * fall back to a keyed fold, and a Host without the projection registry keeps
+ * the full observation path.
+ */
+async function readSessionProjectionValues(ctx, sessionQuery, record, keys, options = {}) {
+  const header = record?.header
+  const sessionId = header?.id
+  if (typeof sessionId !== 'string' || sessionId === '') return {}
+  const sessionProjections = typeof ctx.get === 'function' ? ctx.get('sessionProjections') : undefined
+  if (sessionProjections !== undefined && sessionProjections !== null
+    && typeof sessionProjections.getProjections === 'function') {
+    if (options.fresh !== true && typeof sessionProjections.getProjectionsFromCache === 'function') {
+      let cached
+      try {
+        cached = sessionProjections.getProjectionsFromCache(header, keys)
+      } catch {
+        cached = undefined
+      }
+      if (cached !== undefined) {
+        const values = cached.values ?? {}
+        const missing = keys.filter((key) => !Object.hasOwn(values, key))
+        if (missing.length === 0) return values
+        try {
+          return { ...values, ...await readSelectedSessionProjections(sessionQuery, sessionProjections, sessionId, missing) }
+        } catch {
+          // A partial cache falls through to a complete fresh read.
+        }
+      }
+    }
+    try {
+      return await readSelectedSessionProjections(sessionQuery, sessionProjections, sessionId, keys)
+    } catch {
+      // An unavailable projection or observation falls back to the full read.
+    }
+  }
+  let observation
+  try {
+    observation = await sessionQuery.observeSession(sessionId)
+    return observation?.projections?.values ?? {}
+  } finally {
+    releaseObservation(observation)
+  }
+}
+
+const WORKTREE_SESSION_VALUES_TTL_MS = 5 * 60_000
+const WORKTREE_SESSION_VALUES_LIMIT = 4096
+const worktreeSessionValuesCache = new Map()
+const worktreeSessionReads = new Map()
+let worktreeSessionValuesGeneration = 0
+
+function worktreeSessionCacheKey(header) {
+  return `${String(header?.id ?? '')}\u0000${String(header?.createdAt ?? '')}\u0000`
+    + `${String(header?.formatVersion ?? '')}\u0000${header?.isSeeded === true ? 'seeded' : 'main'}`
+}
+
+function cachedWorktreeSessionValues(header) {
+  const key = worktreeSessionCacheKey(header)
+  const entry = worktreeSessionValuesCache.get(key)
+  if (entry === undefined) return undefined
+  if (Date.now() - entry.at >= WORKTREE_SESSION_VALUES_TTL_MS) {
+    worktreeSessionValuesCache.delete(key)
+    return undefined
+  }
+  return entry.values
+}
+
+function rememberWorktreeSessionValues(header, values) {
+  const key = worktreeSessionCacheKey(header)
+  worktreeSessionValuesCache.delete(key)
+  worktreeSessionValuesCache.set(key, { at: Date.now(), values })
+  while (worktreeSessionValuesCache.size > WORKTREE_SESSION_VALUES_LIMIT) {
+    const oldest = worktreeSessionValuesCache.keys().next().value
+    if (oldest === undefined) break
+    worktreeSessionValuesCache.delete(oldest)
+  }
+}
+
+function clearWorktreeSessionValues() {
+  worktreeSessionValuesGeneration += 1
+  worktreeSessionValuesCache.clear()
+  worktreeSessionReads.clear()
+}
+
+/**
+ * Share one projection read across the creator and bound-session scans, and
+ * reuse a cold session's values for later opens. Live sessions are never
+ * served from this cache; the session/event listener below drops cached values
+ * when a log changes either worktree or working-directory state.
+ */
+async function readWorktreeSessionValues(ctx, sessionQuery, record) {
+  const header = record?.header
+  const key = worktreeSessionCacheKey(header)
+  const live = record?.live === true
+  if (live) {
+    worktreeSessionValuesCache.delete(key)
+    const pending = worktreeSessionReads.get(key)
+    if (pending !== undefined && pending.live) return pending.promise
+  } else {
+    const cached = cachedWorktreeSessionValues(header)
+    if (cached !== undefined) return cached
+    const pending = worktreeSessionReads.get(key)
+    if (pending !== undefined) return pending.promise
+  }
+  const generation = worktreeSessionValuesGeneration
+  const read = (async () => {
+    const values = await readSessionProjectionValues(
+      ctx, sessionQuery, record, ['workingDirectory', 'worktree'], { fresh: live },
+    )
+    const picked = {}
+    for (const name of ['workingDirectory', 'worktree']) {
+      if (values !== null && values !== undefined && Object.hasOwn(values, name)) picked[name] = values[name]
+    }
+    if (!live && generation === worktreeSessionValuesGeneration) rememberWorktreeSessionValues(header, picked)
+    return picked
+  })()
+  worktreeSessionReads.set(key, { promise: read, live })
+  try {
+    return await read
+  } finally {
+    if (worktreeSessionReads.get(key)?.promise === read) worktreeSessionReads.delete(key)
+  }
+}
+
 /**
  * Find the DSH Session (or session branch) that created each worktree. DSH
  * writes `plugin:worktree/created` into the creating Session's own log; a
  * fork inherits that record with `owned: false`, so only owned projection
  * entries identify the creator. Titles come from the session-title fold.
  */
-async function collectWorktreeCreators(sessionQuery, wanted) {
+async function collectWorktreeCreators(ctx, sessionQuery, wanted) {
   const sessions = await sessionQuery.listSessions()
-  const candidates = []
-  for (const record of Array.isArray(sessions) ? sessions : []) {
-    const sessionId = record?.header?.id
-    if (typeof sessionId !== 'string' || sessionId === '') continue
-    let observation
-    try {
-      observation = await sessionQuery.observeSession(sessionId)
-      const creations = observation?.projections?.values?.worktree
-      if (!Array.isArray(creations)) continue
-      if (creations.some((entry) => entry?.owned === true
-        && wanted.has(worktreeCreatorKey(entry.worktree?.path, entry.worktree?.branch)))) {
-        candidates.push(sessionId)
+  const candidates = (await mapWithConcurrency(
+    Array.isArray(sessions) ? sessions : [],
+    4,
+    async (record) => {
+      const sessionId = record?.header?.id
+      if (typeof sessionId !== 'string' || sessionId === '') return null
+      try {
+        const values = await readWorktreeSessionValues(ctx, sessionQuery, record)
+        const creations = values?.worktree
+        if (!Array.isArray(creations)) return null
+        return creations.some((entry) => entry?.owned === true
+          && wanted.has(worktreeCreatorKey(entry.worktree?.path, entry.worktree?.branch)))
+          ? sessionId
+          : null
+      } catch {
+        // An unreadable session cannot contribute a creator for this list.
+        return null
       }
-    } catch {
-      // An unreadable session cannot contribute a creator for this list.
-    } finally {
-      releaseObservation(observation)
-    }
-  }
+    },
+  )).filter((sessionId) => typeof sessionId === 'string')
 
   const latest = new Map()
   for (const sessionId of candidates) {
@@ -595,7 +747,7 @@ async function worktreeCreators(ctx, root, worktrees) {
     const sessionQuery = typeof ctx.get === 'function' ? ctx.get('sessionQuery') : undefined
     if (sessionQuery !== undefined && sessionQuery !== null) {
       try {
-        const found = await collectWorktreeCreators(sessionQuery, wanted)
+        const found = await collectWorktreeCreators(ctx, sessionQuery, wanted)
         entries = new Map()
         for (const key of wanted.keys()) entries.set(key, found.get(key) ?? null)
         worktreeCreatorCache.set(cacheKey, { at: now, entries })
@@ -654,7 +806,7 @@ async function collectWorktreeBoundSessions(ctx, worktrees) {
     if (typeof header?.id === 'string' && header.id !== '') headers.set(header.id, header)
   }
 
-  const bound = []
+  const eligible = []
   const seen = new Set()
   for (const record of records) {
     const header = record?.header
@@ -662,21 +814,22 @@ async function collectWorktreeBoundSessions(ctx, worktrees) {
     if (typeof sessionId !== 'string' || sessionId === '' || seen.has(sessionId)) continue
     seen.add(sessionId)
     if (archived.has(sessionId) || sessionAncestorArchived(header, headers, archived)) continue
+    eligible.push(record)
+  }
 
-    let observation
+  const bound = (await mapWithConcurrency(eligible, 4, async (record) => {
+    const header = record.header
+    const sessionId = header.id
     let cwd = ''
     let creations = []
     try {
-      observation = await sessionQuery.observeSession(sessionId)
-      const values = observation?.projections?.values
+      const values = await readWorktreeSessionValues(ctx, sessionQuery, record)
       if (typeof values?.workingDirectory === 'string' && values.workingDirectory !== '') {
         cwd = values.workingDirectory
       }
       if (Array.isArray(values?.worktree)) creations = values.worktree
     } catch {
-      continue
-    } finally {
-      releaseObservation(observation)
+      return null
     }
 
     try {
@@ -718,16 +871,16 @@ async function collectWorktreeBoundSessions(ctx, worktrees) {
       info.creation = true
       matched.set(key, info)
     }
-    if (matched.size === 0) continue
-    bound.push({
+    if (matched.size === 0) return null
+    return {
       sessionId,
       title: '',
       createdAt: typeof header.createdAt === 'number' ? header.createdAt : 0,
       cwd: typeof cwd === 'string' ? cwd : '',
       live: record.live === true,
       matched,
-    })
-  }
+    }
+  })).filter((entry) => entry !== null)
   if (bound.length === 0) return result
 
   const titles = new Map()
@@ -1818,6 +1971,19 @@ export function apply(ctx) {
       if (!res.destroyed && !res.writableEnded) fail(res, code, message)
     }
   }
+
+  const clearWorktreeCaches = () => {
+    clearWorktreeSessionValues()
+    worktreeCreatorCache.clear()
+  }
+  ctx.on('session/event', (_session, event) => {
+    const type = event?.type
+    if (type === 'workspace-root/change'
+      || type === 'plugin:worktree/created'
+      || type === 'plugin:worktree/entered') {
+      clearWorktreeCaches()
+    }
+  })
 
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ROUTE, handler }), 'dsh-git-graph: API route')
 }

@@ -4161,6 +4161,7 @@ window.__ModuleLoader__.load({
       const [analysisError, setAnalysisError] = useState(null)
       const [worktreeSessionPicker, setWorktreeSessionPicker] = useState(null)
       const loadSeq = useRef(0)
+      const worktreeSeq = useRef(0)
       const fileSeq = useRef(0)
       const analysisSeq = useRef(0)
       const analysisAbort = useRef(null)
@@ -4273,6 +4274,30 @@ window.__ModuleLoader__.load({
         setSettings((current) => ({ ...current, [key]: value }))
       }
 
+      const loadWorktrees = useCallback(async () => {
+        const seq = ++worktreeSeq.current
+        try {
+          const value = await call('worktrees', { path: cwd })
+          if (seq !== worktreeSeq.current) return
+          setWorktrees(value)
+          setWorktreesError(null)
+          setSelected((previous) => {
+            if (typeof previous === 'string' && previous.startsWith('worktree:')) {
+              return Array.isArray(value)
+                && value.some((item) => `worktree:${item.path}` === previous && (item.counts?.total ?? 0) > 0)
+                ? previous
+                : null
+            }
+            return previous
+          })
+        } catch (reason) {
+          if (seq !== worktreeSeq.current) return
+          setWorktrees(null)
+          setWorktreesError(reason)
+          setSelected((previous) => (typeof previous === 'string' && previous.startsWith('worktree:') ? null : previous))
+        }
+      }, [cwd])
+
       const load = useCallback(async (quiet = false, overrides = {}) => {
         const seq = ++loadSeq.current
         const ref = overrides.ref ?? refFilter
@@ -4282,8 +4307,9 @@ window.__ModuleLoader__.load({
           setError(null)
         }
         setGraphLoading(true)
+        void loadWorktrees()
         try {
-          const [overview, graph, workingInfo, worktreeResult] = await Promise.all([
+          const [overview, graph, workingInfo] = await Promise.all([
             call('overview', { path: cwd }),
             call('graph', {
               path: cwd,
@@ -4293,18 +4319,11 @@ window.__ModuleLoader__.load({
               tags: settings.showTags,
             }),
             call('working', { path: cwd }).catch(() => null),
-            call('worktrees', { path: cwd }).then(
-              (value) => ({ value, error: null }),
-              (error) => ({ value: null, error }),
-            ),
           ])
           if (seq !== loadSeq.current) return
-          const worktreeInfo = worktreeResult.value
           setStatus(overview)
           setGraphData(graph)
           if (workingInfo !== null) setWorking(workingInfo)
-          setWorktrees(worktreeInfo)
-          setWorktreesError(worktreeResult.error)
           dataLoadedRef.current = true
           setError(null)
           setDataVersion((value) => value + 1)
@@ -4312,10 +4331,7 @@ window.__ModuleLoader__.load({
             if (previous === 'WORKTREE') {
               return (workingInfo?.counts ?? overview.counts).total > 0 ? previous : null
             }
-            if (previous?.startsWith('worktree:')) {
-              return worktreeInfo?.some((item) => `worktree:${item.path}` === previous && item.counts?.total > 0)
-                ? previous : null
-            }
+            if (typeof previous === 'string' && previous.startsWith('worktree:')) return previous
             if (typeof previous === 'string' && graph.commits.some((commit) => commit.oid === previous)) return previous
             return null
           })
@@ -4337,7 +4353,7 @@ window.__ModuleLoader__.load({
             setGraphLoading(false)
           }
         }
-      }, [cwd, refFilter, limit, pushToast, settings.showRemotes, settings.showTags, t])
+      }, [cwd, loadWorktrees, refFilter, limit, pushToast, settings.showRemotes, settings.showTags, t])
 
       useEffect(() => {
         void load(false)
@@ -4367,7 +4383,7 @@ window.__ModuleLoader__.load({
             if (!cancelled) setScmLinkedLoading(false)
           })
         return () => { cancelled = true }
-      }, [cwd, dataVersion, scmSelectedIsCurrent, scmSelectedWorktree?.path, t])
+      }, [cwd, dataVersion, scmSelectedIsCurrent, scmSelectedWorktree?.path, t, worktrees])
 
       useEffect(() => {
         if (refFilter === 'all') return
