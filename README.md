@@ -57,24 +57,41 @@ composer dock until the first message starts the session.
 
 - Commit graph across local branches, remote-tracking branches, tags and HEAD,
   with colored lanes, merge edges, ref chips and search.
-- Branch selection in a top dropdown (all refs, local branches, remote branches
-  and tags) that accepts typed fuzzy filtering with keyboard navigation, a
-  “Show remote branches” checkbox, and search / settings / refresh
-  controls on the right of the top bar. Ref actions (checkout, merge, rebase,
-  rename, delete) remain available from commit and ref context menus.
+- Branch selection in a dropdown at the top of the graph pane (to the right of
+  the Source Control column, with its own filter row instead of spanning both
+  columns) that accepts typed fuzzy filtering with keyboard navigation. Its
+  dropdown is a compact two-column menu: the left categories (“All branches”,
+  “Local branches”, “Remote branches”, “Tags”) only scroll the right list to
+  that group, while the right list still contains every option (including
+  “All branches”),
+  “Show remote branches” and “Show tags” checkboxes, and an icon-only fetch
+  button plus search / settings / refresh controls. Branch actions (pull and
+  push on the current branch, checkout, merge, rebase, rename, delete) live in
+  branch chip context menus; node actions (create branch, create tag, checkout,
+  merge, rebase, cherry-pick, revert, reset) live in commit context menus
+  rather than the title bar.
 - Branch chips carry the supplied `branch.svg` glyph and tag chips carry
-  `tag_line.svg`, both tinted with the commit lane color. A remote branch whose
-  tip matches its same-named local branch renders as `origin|master`; a
-  diverged (or local-less) remote keeps Git’s `origin/master` spelling. A local
-  branch checked out in a linked worktree uses the worktree glyph instead,
-  even when that worktree is clean.
-- The Source Control column beside the graph lists the repository and its
-  worktrees, with linked worktrees nested under the main checkout. Selecting a
-  row shows that checkout's uncommitted changes in the column, and its commit,
-  stage, unstage and discard actions target that checkout; the worktree
-  this conversation runs in is marked “This chat”. Its staged / changes
-  sections are collapsible, and the column can collapse to a slim vertical
-  rail and expand again.
+  `tag_line.svg`, both tinted with the commit lane color. A local branch and
+  its same-named remote-tracking branch at the same commit share one chip,
+  shown as `master | origin`; a diverged (or local-less) remote keeps Git’s
+  `origin/master` spelling. A local branch checked out in a linked worktree
+  uses the worktree glyph instead, even when that worktree is clean. Right-click
+  a branch chip in the graph (including the worktree row chip) for its menu.
+  The panel header shows the repository path with a copy icon that appears on
+  hover; branch/dirty badges and the commit count are not shown there.
+- The left Source Control column is split into two rounded, shadowed cards:
+  the repository card lists the repository and its worktrees (linked worktrees
+  nested under the main checkout), and the card below holds the commit box and
+  the staged / changes sections. Selecting a row shows that checkout's
+  uncommitted changes and targets its commit, stage, unstage and discard
+  actions; the worktree this conversation runs in is marked “This chat”. The
+  column has no Source Control title bar of its own; its collapse button sits
+  at the top-left of the graph pane toolbar next to the branch selector, using
+  the supplied sidebar icons to collapse the column and expand it again with a
+  smooth width, opacity and slide transition. The divider between the column
+  and the graph is a drag handle for resizing the column (200–480px, clamped to
+  keep the graph usable); the chosen width is persisted, and the handle also
+  responds to Left/Right, Home and End when focused.
 - **AI analysis** appears in the changed-files section header of any worktree
   with uncommitted changes (the current checkout or a linked worktree) after
   its dashed row in the graph is expanded. The analysis groups that worktree's
@@ -92,15 +109,18 @@ composer dock until the first message starts the session.
   uncommitted changes.
   When a DSH session log records creating the worktree, its row tooltip and
   expanded detail header also show the creating DSH branch (session title)
-  resolved from that log. A conversation button at the right of the row
-  targets the unarchived DSH conversations bound to that checkout through a
-  creation record or its working directory, attributed to the most specific
-  worktree that contains it (a session in a nested linked worktree is not also
-  listed under the main checkout). With one bound conversation
-  it opens directly; with several it opens a centered dialog showing each
+  resolved from that log. The right side of a row normally shows that
+  checkout's uncommitted-file count; hovering (or focusing) the row reveals a
+  conversation button in its place. The button targets the unarchived DSH
+  conversations bound to that checkout through a creation record or its
+  working directory, attributed to the most specific worktree that contains it
+  (a session in a nested linked worktree is not also listed under the main
+  checkout). Even with one bound conversation it opens a centered dialog, and
+  clicking a conversation in that dialog navigates to it; the dialog shows each
   conversation's title, session id, creation time, working directory and how
   it is linked to the checkout. Archived conversations are excluded from the
-  count and dialog. Right-clicking a worktree row offers New conversation,
+  count and dialog. The repository card expands and collapses with a smooth
+  height/opacity transition. Right-clicking a worktree row offers New conversation,
   which creates and opens a DSH conversation whose working directory is that
   checkout. The Session is created in the repository's corresponding DSH
   workspace (using the worktree's own registered workspace when it has one) and
@@ -127,8 +147,10 @@ composer dock until the first message starts the session.
   create branch or create and checkout a branch, merge, rebase, cherry-pick,
   revert, reset (soft / mixed / hard), tag, copy hash and compare two commits
   with Ctrl/Cmd-click.
-- Repository actions: fetch, fast-forward pull, push (with upstream setup on
-  the first push), refresh and auto-refresh on focus.
+- Repository actions: icon-only fetch in the search / settings / refresh
+  toolbar row, refresh and auto-refresh on focus. The current branch's
+  right-click menu offers fast-forward pull and push (with upstream setup on
+  the first push).
 
 The Host half runs Git only inside registered workspaces. Paths are
 canonicalized and checked against the workspace registry; action arguments are
