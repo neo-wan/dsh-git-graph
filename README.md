@@ -14,6 +14,9 @@ conversation.
   with search, branch filtering and ref chips.
 - **Commit details and diffs** — expand a commit for hash, parents, author,
   committer, date, refs, message, changed files and a side-by-side diff.
+- **Worktree row mark** — a Session that started in a newly created worktree
+  shows the branch-outline glyph at the right edge of its session-list row,
+  restoring the mark DSH 0.4 removed from the row.
 - **Source Control and worktrees** — list repositories and worktrees, inspect
   each checkout's staged, unstaged and untracked changes, and stage, unstage,
   commit or discard per worktree.
@@ -136,7 +139,9 @@ passed to Git as an argument vector, never through a shell.
 The interface icons and the plugin card mark use geometry from
 [Lucide](https://lucide.dev) (`lucide-static` v1.93.0), not hand-drawn paths.
 Lucide is distributed under the ISC license; the required notice and the
-Feather-derived MIT notice are in [NOTICE.md](NOTICE.md).
+Feather-derived MIT notice are in [NOTICE.md](NOTICE.md). The Session-row
+worktree mark uses the `branch-outline` geometry from the DSH product icons
+(MIT); its notice is in [NOTICE.md](NOTICE.md).
 
 ## License
 

@@ -6,6 +6,8 @@
  * after the agent preset) for open Sessions, and in
  * `conversation.header.leading` (top-left of the conversation area, right of
  * the sidebar) for new/blank conversations whose header chrome is hidden.
+ * The worktree glyph of a Session that started in its own worktree is
+ * restored in the session list's `sidebar.session.row.trailing` seat.
  */
 window.__ModuleLoader__.load({
   id: '@neo_wan/dsh-git-graph',
@@ -71,6 +73,7 @@ window.__ModuleLoader__.load({
       'workingCount': '{count} 个文件有未提交更改',
       'workingClean': '工作区干净',
       'worktrees': '工作树',
+      'sessionWorktreeBadge': '在自己的工作树中 · {branch}',
       'worktreeCurrent': '当前',
       'worktreeUnavailable': '无法读取改动',
       'worktreeUnregistered': '将此目录添加为 DSH 工作区后可查看改动',
@@ -385,6 +388,7 @@ window.__ModuleLoader__.load({
       'workingCount': '{count} files with uncommitted changes',
       'workingClean': 'Working tree clean',
       'worktrees': 'Worktrees',
+      'sessionWorktreeBadge': 'In its own worktree · {branch}',
       'worktreeCurrent': 'Current',
       'worktreeUnavailable': 'Changes unavailable',
       'worktreeUnregistered': 'Add this folder as a DSH workspace to view changes',
@@ -866,6 +870,28 @@ window.__ModuleLoader__.load({
       },
       h('path', { d: 'M256 128a128 128 0 0 1 42.688 248.768V512a212.352 212.352 0 0 1 79.616-37.12l36.096 80.384a128 128 0 0 0-111.232 93.696 128 128 0 1 1-89.856-1.664V376.768A128 128 0 0 1 256 128z m0 597.376a42.688 42.688 0 1 0 0 85.312 42.688 42.688 0 0 0 0-85.312z m0-512a42.688 42.688 0 1 0 0 85.312 42.688 42.688 0 0 0 0-85.312zM703.68 128a128 128 0 0 1 35.52 249.792 213.376 213.376 0 0 1-128.576 160.64L575.36 460.672a128 128 0 0 0 77.184-85.632 128 128 0 0 1 51.2-247.04z m-4.032 85.312a42.688 42.688 0 1 0 0 85.376 42.688 42.688 0 0 0 0-85.376z' }),
       h('path', { d: 'M613.888 667.712h118.912l-61.568-61.568 60.352-60.352L896 710.272l-164.48 164.416-60.288-60.352 61.248-61.312H586.368a42.688 42.688 0 0 1-38.912-25.088l-99.2-219.712 77.76-35.136 87.872 194.624z' }))
+    }
+
+    /**
+     * Branch-outline product glyph restored from the DSH 0.3 Session row
+     * worktree mark (`branch-outline`, 16-unit grid, 1px stroke).
+     */
+    function BranchOutlineIcon({ size = 13, className }) {
+      const strokeProps = { vectorEffect: 'non-scaling-stroke', stroke: 'currentColor' }
+      return h('svg', {
+        width: size,
+        height: size,
+        viewBox: '0 0 16 16',
+        fill: 'none',
+        strokeWidth: 1,
+        className,
+        'aria-hidden': true,
+        focusable: 'false',
+      },
+      h('path', { ...strokeProps, d: 'M1.01503 8.0001L5.6964 8.0001C6.41913 8.0001 6.78049 8.0001 7.12115 7.91951C7.4232 7.84804 7.71233 7.73014 7.97821 7.57C8.27809 7.38939 8.5364 7.13669 9.05303 6.63129L11.3281 4.40564' }),
+      h('path', { ...strokeProps, d: 'M1.01221 7.9999L5.6964 7.9999C6.41913 7.9999 6.78049 7.9999 7.12115 8.08049C7.4232 8.15196 7.71233 8.26986 7.97821 8.43C8.27809 8.61061 8.5364 8.86331 9.05303 9.36871L11.3281 11.5944' }),
+      h('circle', { ...strokeProps, cx: 12.4502, cy: 3.3079, r: 1.56962 }),
+      h('circle', { ...strokeProps, cx: 12.4502, cy: 12.6921, r: 1.56962 }))
     }
 
     // Supplied AI summary glyph (AI总结.svg, 1024 grid, filled paths).
@@ -5757,6 +5783,34 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * Worktree mark of a Session that works in the worktree it started in.
+     * The `sessionWorktree` projection is the Session's stored summary value,
+     * so listed Sessions need no stream to show it. DSH 0.4 removed the
+     * built-in row icon; this restores it in the trailing-icon seat.
+     */
+    function SessionWorktreeBadge(props) {
+      const t = useLocale()
+      const worktree = props.useSessions((state) =>
+        state?.byId?.[props.sessionId]?.projectionValues?.sessionWorktree ?? null)
+      if (worktree === null) return null
+      const label = t('sessionWorktreeBadge', { branch: worktree.branch ?? '' })
+      return h('span', {
+        role: 'img',
+        'aria-label': label,
+        'data-session-worktree-badge': 'true',
+        'data-worktree-branch': worktree.branch,
+        style: {
+          display: 'inline-flex',
+          flex: 'none',
+          alignItems: 'center',
+          justifyContent: 'center',
+          height: '20px',
+          color: 'var(--dsw-alias-label-tertiary)',
+        },
+      }, h(BranchOutlineIcon, { size: 13 }))
+    }
+
+    /**
      * New/blank conversations have no Session header chrome (the actions seat
      * is hidden by hideChrome), so the entry lives at the conversation header's
      * leading edge — right of the left sidebar — until a real Session is open.
@@ -5903,6 +5957,15 @@ window.__ModuleLoader__.load({
         ctx.slots.inject('conversation.header.leading', () => ctx.slots.register({
           name: 'conversation.header.leading',
         }, LeadingEntry))
+        // DSH 0.4 dropped the worktree icon from Session rows. Read the
+        // stored `sessionWorktree` summary projection and put the worktree
+        // glyph back after the row's time label while the Session still
+        // works in the worktree it started in.
+        ctx.slots.inject('sidebar.session.row.trailing', () => ctx.slots.register({
+          name: 'sidebar.session.row.trailing',
+          id: 'dsh-git-graph.worktree',
+          order: 0,
+        }, SessionWorktreeBadge))
       },
     }
   },
