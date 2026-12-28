@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Git Graph",
-    "description": "A full Git graph in the session header. Open it from the Git icon at the top right to browse commit lanes, branches, tags and remotes, inspect commits and diffs, and run common Git actions such as checkout, branch, merge, rebase, cherry-pick, revert, reset, tag, fetch, pull and push. It reads and writes only registered workspaces on the Host."
+    "description": "Git Graph panel in the DSH Web GUI. Open it from the Git icon in the session header (or the composer dock of a new session) to browse commit lanes, branches, tags and remote refs, inspect commits and side-by-side diffs, manage worktree changes and run common Git actions. AI analysis of uncommitted changes is on demand and sends the changed diffs to the conversation's selected model. Requires Git on PATH; reads and writes only registered DSH workspaces.",
+    "detail": "docs/DETAIL.md"
   }
 }

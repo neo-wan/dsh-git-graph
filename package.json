@@ -1,8 +1,8 @@
 {
   "name": "@neo_wan/dsh-git-graph",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "module",
-  "description": "A full Git Graph panel for the DSH Web GUI: commit lanes, refs, commit details, diffs, and Git actions in the top-right session header.",
+  "description": "A Git Graph panel for the DSH Web GUI: commit lanes, branches, tags and remote refs, commit details and side-by-side diffs, worktree source control, common Git actions, and on-demand AI analysis of uncommitted changes.",
   "license": "Apache-2.0",
   "author": "neo_wan",
   "homepage": "https://github.com/neo-wan/dsh-git-graph#readme",
@@ -34,13 +34,15 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
+    "docs",
+    "screenshots.json",
     "README.md",
     "NOTICE.md",
     "LICENSE"
   ],
   "icon": "icon.svg",
   "engines": {
-    "dsh": ">=0.3.0-rc.2"
+    "dsh": ">=0.3.0-rc.2 <0.4.0-0 || ^0.4.0-rc.1"
   },
   "publishConfig": {
     "access": "public"

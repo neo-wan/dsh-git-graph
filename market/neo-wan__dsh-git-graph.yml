@@ -1,0 +1,7 @@
+url: https://github.com/neo-wan/dsh-git-graph
+name: neo-wan/dsh-git-graph
+category: git
+description:
+  en: 'A Git Graph panel in the DSH Web GUI: commit lanes with branches, tags and remote refs, commit details with side-by-side diffs, worktree source control, common Git actions, and on-demand AI analysis of uncommitted changes.'
+  zh: 'DSH Web 界面的 Git 图谱面板：提交泳道、分支、标签与远程引用，提交详情与并排 diff，worktree 源代码管理，常用 Git 操作，以及按需分析未提交更改的 AI 功能。'
+icon: https://raw.githubusercontent.com/neo-wan/dsh-git-graph/master/docs/icon-180.png

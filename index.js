@@ -137,6 +137,50 @@ async function canonical(value) {
 }
 
 /**
+ * Directories a registered workspace owns. DSH 0.4 replaced the single
+ * `workspace.path` with an environment whose resources are the workspace's
+ * directories; older releases only expose `workspace.path`.
+ */
+function workspaceDirectories(ctx, workspace) {
+  const environments = ctx.workspaceRegistry?.environments
+  const environmentId = workspace?.defaultEnvironmentId
+  if (environments !== undefined && environments !== null && environmentId !== undefined) {
+    let environment
+    try {
+      environment = typeof environments.get === 'function'
+        ? environments.get(environmentId)
+        : environments.require?.(environmentId)
+    } catch {
+      environment = undefined
+    }
+    const resources = Array.isArray(environment?.resources) ? environment.resources : []
+    const directories = resources
+      .filter((resource) => resource !== null && typeof resource === 'object'
+        && (resource.kind === undefined || resource.kind === 'dir')
+        && typeof resource.path === 'string' && resource.path !== '')
+      .map((resource) => resource.path)
+    if (directories.length > 0) return directories
+  }
+  return typeof workspace?.path === 'string' && workspace.path !== '' ? [workspace.path] : []
+}
+
+/** Directory where new sessions of a registered workspace start. */
+function workspaceMainDirectory(ctx, workspace) {
+  const environments = ctx.workspaceRegistry?.environments
+  const environmentId = workspace?.defaultEnvironmentId
+  if (environments !== undefined && environments !== null
+    && environmentId !== undefined && typeof environments.mainDirectory === 'function') {
+    try {
+      const directory = environments.mainDirectory(environmentId)
+      if (typeof directory === 'string' && directory !== '') return directory
+    } catch {
+      // Fall back to the pre-0.4 shape below.
+    }
+  }
+  return typeof workspace?.path === 'string' && workspace.path !== '' ? workspace.path : null
+}
+
+/**
  * Canonicalize a requested path and prove it belongs to a registered
  * workspace. The repository root is checked too, so a workspace that is only a
  * subdirectory of a larger checkout cannot be used to reach the rest of it.
@@ -150,9 +194,16 @@ async function resolveWorkspace(ctx, requested, outsideCode = 'workspace-unknown
 
   const workspaces = ctx.workspaceRegistry.list()
   const allowed = []
+  const seen = new Set()
   for (const workspace of workspaces) {
-    const root = await canonical(workspace.path)
-    if (root !== null) allowed.push(root)
+    for (const directory of workspaceDirectories(ctx, workspace)) {
+      const root = await canonical(directory)
+      if (root === null) continue
+      const key = normalizeForCompare(root)
+      if (seen.has(key)) continue
+      seen.add(key)
+      allowed.push(root)
+    }
   }
   if (!allowed.some((root) => isInside(normalizeForCompare(root), normalizeForCompare(target)))) {
     throw new GitError(outsideCode, 'The path is not inside a registered DSH workspace.')
@@ -1017,16 +1068,24 @@ async function repositoryWorktree(root, requested) {
   return { target, worktree, worktrees }
 }
 
-function containingWorkspace(workspaces, path) {
+function containingWorkspace(ctx, workspaces, path) {
   let found
+  let foundLength = -1
   for (const workspace of workspaces) {
-    if (!withinDirectory(workspace.path, path)) continue
-    if (found === undefined
-      || normalizeForCompare(workspace.path).length > normalizeForCompare(found.path).length) {
-      found = workspace
+    for (const directory of workspaceDirectories(ctx, workspace)) {
+      if (!withinDirectory(directory, path)) continue
+      const length = normalizeForCompare(directory).length
+      if (length > foundLength) {
+        found = workspace
+        foundLength = length
+      }
     }
   }
   return found
+}
+
+function workspaceIncludesDirectory(ctx, workspace, target) {
+  return workspaceDirectories(ctx, workspace).some((directory) => samePath(directory, target))
 }
 
 /**
@@ -1041,11 +1100,12 @@ async function createWorktreeSession(ctx, workspace, requested) {
     throw new GitError('session-unavailable', 'The DSH session controller is not available.')
   }
   const workspaces = ctx.workspaceRegistry.list()
-  const exact = workspaces.find((entry) => samePath(entry.path, target))
+  const exact = workspaces.find((entry) => samePath(workspaceMainDirectory(ctx, entry), target))
+    ?? workspaces.find((entry) => workspaceIncludesDirectory(ctx, entry, target))
   const main = worktrees.find((item) => item.main) ?? worktrees[0]
-  const project = containingWorkspace(workspaces, main?.path ?? target)
-    ?? containingWorkspace(workspaces, target)
-    ?? containingWorkspace(workspaces, workspace.path)
+  const project = containingWorkspace(ctx, workspaces, main?.path ?? target)
+    ?? containingWorkspace(ctx, workspaces, target)
+    ?? containingWorkspace(ctx, workspaces, workspace.path)
   const grouping = exact ?? project
   const created = grouping === undefined
     ? await controller.create({ cwd: target })
@@ -1054,7 +1114,7 @@ async function createWorktreeSession(ctx, workspace, requested) {
   if (typeof sessionId !== 'string' || sessionId === '') {
     throw new GitError('session-create', 'The DSH session controller returned no session.')
   }
-  if (grouping !== undefined && !samePath(grouping.path, target)) {
+  if (grouping !== undefined && !samePath(workspaceMainDirectory(ctx, grouping), target)) {
     let resolved
     try {
       resolved = await controller.resolveAgent(sessionId)
@@ -1128,7 +1188,9 @@ async function worktreeDeletionCheck(ctx, workspace, requested) {
   if (!(await worktreeBranchFullyMerged(workspace.root, worktree, main?.oid ?? null))) {
     throw new GitError('worktree-unmerged', 'The worktree branch is not fully merged into another branch.')
   }
-  const registered = ctx.workspaceRegistry.list().filter((workspace) => samePath(workspace.path, target))
+  const registered = ctx.workspaceRegistry.list().filter((workspace) => (
+    samePath(workspaceMainDirectory(ctx, workspace), target)
+  ))
   return { worktree, registered }
 }
 

@@ -1,14 +1,39 @@
 # Git Graph
 
-A Git Graph panel for the DSH Web GUI. The entry button sits in the top-right
-session-header utilities. A blank session's shell hides that utility row, so
-the same icon also appears in the composer dock until the first message starts
-the session. Either entry opens a full-screen graph with commit lanes,
-branches, tags, remotes, commit details, changed files and unified diffs.
+A Git Graph panel for the DeepSeek Harness (DSH) Web GUI. Open it from the Git
+icon in the top-right session header (or the composer dock of a new session) to
+browse commit lanes, branches, tags and remote refs, inspect commits with diffs,
+manage worktree changes and run common Git actions without leaving the
+conversation.
+
+![Git Graph panel showing commit lanes, branches, tags, source control and worktree changes](docs/screenshots/overview.png)
+
+## Highlights
+
+- **Commit graph** — colored lanes for local and remote branches, tags and HEAD,
+  with search, branch filtering and ref chips.
+- **Commit details and diffs** — expand a commit for hash, parents, author,
+  committer, date, refs, message, changed files and a side-by-side diff.
+- **Source Control and worktrees** — list repositories and worktrees, inspect
+  each checkout's staged, unstaged and untracked changes, and stage, unstage,
+  commit or discard per worktree.
+- **Git actions** — checkout, branch, merge, rebase, cherry-pick, revert, reset,
+  tag, compare, fetch, fast-forward pull and push.
+- **On-demand AI analysis** — after expanding a worktree with uncommitted
+  changes, send its diff to the conversation's selected model to group changes
+  by product feature. Nothing is sent until you click.
+- **Workspace-scoped** — the Host runs Git only inside registered DSH
+  workspaces and passes arguments without a shell.
+
+## Screenshots
+
+![Commit details with a side-by-side diff](docs/screenshots/commit-diff.png)
+
+![Linked worktree changes with the AI analysis action](docs/screenshots/worktrees.png)
 
 ## Install
 
-Requires DSH 0.3.0-rc.2 or newer and Git on `PATH` (`git.exe` on Windows). The
+Requires DSH 0.3.0-rc.2+ (0.3.x) or 0.4.0-rc.1+ (0.4.x), and Git on `PATH` (`git.exe` on Windows). The
 plugin is a Web UI bundle, so it runs in both the browser Web GUI and the DSH
 Desktop app on macOS and Windows.
 
@@ -20,6 +45,10 @@ Replace `web` with the profile you run (for example `desktop`). You can also
 install `@neo_wan/dsh-git-graph` from the Plugin Manager. If the Git Graph
 entry or its API does not appear after installing, quit and restart DSH
 completely.
+
+The entry button sits in the top-right session-header utilities. A blank
+session's shell hides that utility row, so the same icon also appears in the
+composer dock until the first message starts the session.
 
 ## What it does
 
