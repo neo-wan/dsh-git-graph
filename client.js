@@ -1811,13 +1811,18 @@ window.__ModuleLoader__.load({
       .gg-dialog[data-resizing="true"] * { cursor: col-resize !important; user-select: none; }
       .gg-scm-resizer::after {
         content: ""; position: absolute; top: 12px; bottom: 12px; left: 4px; width: 2px; border-radius: 2px;
-        background: color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent);
-        transition: background 0.12s ease;
+        background: var(--dsw-alias-brand-primary);
+        opacity: 0; pointer-events: none;
+        transition: opacity 0.12s ease;
       }
-      .gg-scm-resizer:hover::after,
+      .gg-scm-resizer:hover::after {
+        opacity: 1;
+        transition-delay: 0.3s;
+      }
       .gg-scm-resizer[data-active="true"]::after,
       .gg-scm-resizer:focus-visible::after {
-        background: var(--dsw-alias-brand-primary);
+        opacity: 1;
+        transition-delay: 0s;
       }
       .gg-scm-resizer:focus-visible { outline: none; }
       .gg-scm-card {
@@ -2709,7 +2714,7 @@ window.__ModuleLoader__.load({
         .gg-toast, .gg-toast[data-leaving="true"] { animation: none; }
         .gg-repo-copy { transition: none; }
         .gg-scm-shell, .gg-scm { transition: none; }
-        .gg-scm-resizer::after { transition: none; }
+        .gg-scm-resizer::after { transition-duration: 0s; }
         .gg-scm-repos, .gg-scm-repos-head, .gg-scm-repos-body,
         .gg-scm-worktree-count, .gg-scm-worktree-conversation { transition: none; }
       }
@@ -2858,14 +2863,16 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         if (!open) return undefined
-        const onMouseDown = (event) => {
+        const onPointerDown = (event) => {
           if (rootRef.current !== null && !rootRef.current.contains(event.target)) {
             setOpen(false)
             setQuery('')
           }
         }
-        document.addEventListener('mousedown', onMouseDown)
-        return () => document.removeEventListener('mousedown', onMouseDown)
+        // Capture phase: the dialog stops mousedown propagation at its shell,
+        // which would otherwise hide outside clicks from this listener.
+        document.addEventListener('pointerdown', onPointerDown, true)
+        return () => document.removeEventListener('pointerdown', onPointerDown, true)
       }, [open])
 
       const openList = () => {
