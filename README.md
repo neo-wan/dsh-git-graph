@@ -59,11 +59,17 @@ composer dock until the first message starts the session.
   with colored lanes, merge edges, ref chips and search.
 - Branch selection in a dropdown at the top of the graph pane (to the right of
   the Source Control column, with its own filter row instead of spanning both
-  columns) that accepts typed fuzzy filtering with keyboard navigation. Its
-  dropdown is a compact two-column menu: the left categories (“All branches”,
-  “Local branches”, “Remote branches”, “Tags”) only scroll the right list to
-  that group, while the right list still contains every option (including
-  “All branches”),
+  columns) that accepts typed fuzzy filtering with keyboard navigation and
+  multi-select. Clicking an option toggles it without closing the menu; the
+  graph then shows the union of the selected refs' histories, and the field
+  and filter banner summarize every active ref (“All branches” clears the
+  selection). Its dropdown is a compact two-column menu: the left categories
+  (“All branches”, “Local branches”, “Remote branches”, “Tags”) carry distinct
+  icons, accent colors and counts, and only scroll the right list to that
+  group, while the right list still contains every option (including “All
+  branches”). Local, remote and tag rows have their own kind icon, type badge
+  and checkbox; group headings repeat the kind icon and color so the three
+  groups are easy to tell apart even when searching,
   “Show remote branches” and “Show tags” checkboxes, and an icon-only fetch
   button plus search / settings / refresh controls. Branch actions (pull and
   push on the current branch, checkout, merge, rebase, rename, delete) live in

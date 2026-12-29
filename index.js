@@ -1226,16 +1226,35 @@ async function deleteWorktree(ctx, workspace, requested, checkOnly) {
   }
 }
 
+/**
+ * Normalize the graph's ref filter. `refs` is the preferred multi-select form;
+ * the older single `ref` field stays supported so an already-open client
+ * keeps working against a newer Host. `all` means the unfiltered graph.
+ */
+function normalizeGraphRefs(ref, refs) {
+  let requested
+  if (Array.isArray(refs)) requested = refs
+  else if (typeof refs === 'string') requested = [refs]
+  else if (typeof ref === 'string') requested = [ref]
+  else requested = []
+  const selected = []
+  for (const value of requested) {
+    if (typeof value !== 'string') continue
+    const cleaned = value.trim()
+    if (cleaned === '' || cleaned === 'all') continue
+    if (cleaned.startsWith('-')) throw new GitError('invalid-ref', 'Invalid ref for git log.')
+    if (!selected.includes(cleaned)) selected.push(cleaned)
+  }
+  return selected
+}
+
 async function graphView(root, ref, limit, options = {}) {
   const max = Math.max(1, Math.min(Number.isFinite(limit) ? Math.trunc(limit) : DEFAULT_LIMIT, MAX_LIMIT))
   const args = ['log', '--topo-order', '--date-order', '--no-color', '--abbrev=8', `--format=${COMMIT_FORMAT}`, '--max-count', String(max + 1)]
   const includeRemotes = options.remotes !== false
   const includeTags = options.tags !== false
-  if (typeof ref === 'string' && ref.trim() !== '' && ref !== 'all') {
-    const cleaned = ref.trim()
-    if (cleaned.startsWith('-')) throw new GitError('invalid-ref', 'Invalid ref for git log.')
-    args.push(cleaned)
-  }
+  const selectedRefs = normalizeGraphRefs(ref, options.refs)
+  if (selectedRefs.length > 0) args.push(...selectedRefs)
   else {
     args.push('--branches')
     if (includeTags) args.push('--tags')
@@ -1250,13 +1269,18 @@ async function graphView(root, ref, limit, options = {}) {
   const result = await runGit(root, args, 60_000)
   if (result.code !== 0) {
     if (/does not have any commits yet/i.test(result.stderr)) {
-      return { commits: [], hasMore: false, ref: ref ?? 'all' }
+      return { commits: [], hasMore: false, ref: selectedRefs.length === 1 ? selectedRefs[0] : 'all', refs: selectedRefs }
     }
     throw new GitError('git-failed', (result.stderr || 'git log failed').trim())
   }
   const commits = parseCommits(result.stdout)
   const hasMore = commits.length > max
-  return { commits: hasMore ? commits.slice(0, max) : commits, hasMore, ref: ref ?? 'all' }
+  return {
+    commits: hasMore ? commits.slice(0, max) : commits,
+    hasMore,
+    ref: selectedRefs.length === 1 ? selectedRefs[0] : 'all',
+    refs: selectedRefs,
+  }
 }
 
 async function commitDetail(root, oid) {
@@ -1968,6 +1992,7 @@ export function apply(ctx) {
           json(res, 200, {
             ok: true,
             value: await graphView(workspace.root, payload.ref, payload.limit, {
+              refs: payload.refs,
               remotes: payload.remotes !== false,
               tags: payload.tags !== false,
             }),

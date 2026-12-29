@@ -46,8 +46,17 @@ window.__ModuleLoader__.load({
       'allBranches': '全部分支',
       'branches': '分支',
       'showAll': '显示全部',
-      'branchFilterPlaceholder': '输入以筛选分支…',
+      'branchFilterPlaceholder': '搜索并多选分支…',
       'branchFilterEmpty': '没有匹配的分支',
+      'branchFilterHint': '可多选',
+      'branchFilterSelected': '已选 {count} 项',
+      'branchFilterDone': '完成',
+      'refKindLocal': '本地',
+      'refKindRemote': '远程',
+      'refKindTag': '标签',
+      'refKindHead': 'HEAD',
+      'refKindCommit': '提交',
+      'listSeparator': '、',
       'currentBranch': '当前分支',
       'localBranches': '本地分支',
       'remoteBranches': '远程分支',
@@ -362,8 +371,17 @@ window.__ModuleLoader__.load({
       'allBranches': 'All branches',
       'branches': 'Branches',
       'showAll': 'Show All',
-      'branchFilterPlaceholder': 'Type to filter branches…',
+      'branchFilterPlaceholder': 'Search and select branches…',
       'branchFilterEmpty': 'No matching branches',
+      'branchFilterHint': 'Multi-select',
+      'branchFilterSelected': '{count} selected',
+      'branchFilterDone': 'Done',
+      'refKindLocal': 'Local',
+      'refKindRemote': 'Remote',
+      'refKindTag': 'Tag',
+      'refKindHead': 'HEAD',
+      'refKindCommit': 'Commit',
+      'listSeparator': ', ',
       'currentBranch': 'Current branch',
       'localBranches': 'Local branches',
       'remoteBranches': 'Remote branches',
@@ -1031,6 +1049,7 @@ window.__ModuleLoader__.load({
     }
 
     const FUZZY_BOUNDARY = /[\s/_.|-]/
+    const COMMIT_OID_RE = /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/
 
     /**
      * Case-insensitive fuzzy match used by the branch combobox. Contiguous
@@ -1537,8 +1556,8 @@ window.__ModuleLoader__.load({
         position: relative;
         width: min(1540px, 96vw); height: min(960px, 94vh); min-height: 440px;
         display: flex; flex-direction: column; overflow: hidden;
-        border: 0; border-radius: 0;
-        background: transparent; color: var(--dsw-alias-label-primary);
+        border: 1px solid var(--dsw-alias-border-l1); border-radius: 16px;
+        background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
         box-shadow: 0 32px 96px rgba(0, 0, 0, 0.42); outline: none; overscroll-behavior: contain;
       }
       .gg-header {
@@ -1588,56 +1607,144 @@ window.__ModuleLoader__.load({
       .gg-select:focus-visible { border-color: var(--dsw-alias-brand-primary); outline: 1px solid var(--dsw-alias-brand-primary); }
       .gg-select-caret { position: absolute; right: 8px; color: var(--dsw-alias-label-secondary); pointer-events: none; }
       .gg-combo { position: relative; display: inline-flex; align-items: center; min-width: 0; }
-      .gg-combo-input { width: 190px; cursor: text; text-overflow: ellipsis; }
+      .gg-combo-input { width: 214px; cursor: text; text-overflow: ellipsis; }
       .gg-combo-input::placeholder { color: var(--dsw-alias-label-secondary); opacity: 0.85; }
       .gg-combo-popover {
         position: absolute; top: calc(100% + 5px); left: 0; z-index: 40;
-        display: flex; width: min(392px, calc(100vw - 100px)); min-width: 100%; max-width: 430px;
-        max-height: 260px; overflow: hidden; overscroll-behavior: contain;
+        --gg-kind-local: var(--dsw-alias-brand-primary, #2563eb);
+        --gg-kind-remote: #64748b;
+        --gg-kind-tag: var(--dsw-alias-state-warn-primary, #b45309);
+        --gg-kind-head: #15803d;
+        --gg-kind-commit: #7c3aed;
+        --gg-kind-all: var(--dsw-alias-label-secondary);
+        display: flex; flex-direction: column;
+        width: min(464px, calc(100vw - 100px)); min-width: 100%; max-width: 480px;
+        max-height: 336px; overflow: hidden; overscroll-behavior: contain;
         padding: 0; border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px;
         background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
       }
+      .gg-combo-body { display: flex; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+      .gg-branch-menu-item[data-kind="all"], .gg-combo-option[data-kind="all"], .gg-combo-group[data-kind="all"] { --gg-kind-color: var(--gg-kind-all); }
+      .gg-branch-menu-item[data-kind="local"], .gg-combo-option[data-kind="local"], .gg-combo-group[data-kind="local"] { --gg-kind-color: var(--gg-kind-local); }
+      .gg-branch-menu-item[data-kind="remote"], .gg-combo-option[data-kind="remote"], .gg-combo-group[data-kind="remote"] { --gg-kind-color: var(--gg-kind-remote); }
+      .gg-branch-menu-item[data-kind="tag"], .gg-combo-option[data-kind="tag"], .gg-combo-group[data-kind="tag"] { --gg-kind-color: var(--gg-kind-tag); }
+      .gg-branch-menu-item[data-kind="head"], .gg-combo-option[data-kind="head"], .gg-combo-group[data-kind="head"] { --gg-kind-color: var(--gg-kind-head); }
+      .gg-branch-menu-item[data-kind="commit"], .gg-combo-option[data-kind="commit"], .gg-combo-group[data-kind="commit"] { --gg-kind-color: var(--gg-kind-commit); }
       .gg-branch-menu-nav {
-        flex: none; width: 112px; box-sizing: border-box; padding: 5px;
-        display: flex; flex-direction: column; gap: 1px; overflow-y: auto;
+        flex: none; width: 144px; box-sizing: border-box; padding: 5px;
+        display: flex; flex-direction: column; gap: 2px; overflow-y: auto;
         border-right: 1px solid var(--dsw-alias-border-l1);
         background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 60%, var(--dsw-alias-bg-layer-1));
       }
       .gg-branch-menu-item {
-        display: flex; align-items: center; box-sizing: border-box; width: 100%; min-height: 24px; padding: 3px 7px;
-        border: 0; border-radius: 6px; background: transparent; color: var(--dsw-alias-label-primary);
+        display: flex; align-items: center; box-sizing: border-box; gap: 6px; width: 100%; min-height: 28px; padding: 3px 6px;
+        border: 0; border-radius: 7px; background: transparent; color: var(--dsw-alias-label-primary);
         font: inherit; font-size: 12px; line-height: 1.3; text-align: left; cursor: pointer; white-space: nowrap;
       }
-      .gg-branch-menu-item:hover { background: var(--dsw-alias-bg-layer-2); }
+      .gg-branch-menu-icon {
+        display: inline-flex; align-items: center; justify-content: center; flex: none;
+        width: 20px; height: 20px; border-radius: 6px;
+        color: var(--gg-kind-color, var(--dsw-alias-label-secondary));
+        background: color-mix(in srgb, var(--gg-kind-color, var(--dsw-alias-label-secondary)) 13%, transparent);
+      }
+      .gg-branch-menu-item:hover {
+        background: color-mix(in srgb, var(--gg-kind-color, var(--dsw-alias-label-secondary)) 9%, var(--dsw-alias-bg-layer-2));
+      }
       .gg-branch-menu-item[data-active="true"] {
-        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent);
-        color: var(--dsw-alias-brand-primary); font-weight: 600;
+        background: color-mix(in srgb, var(--gg-kind-color, var(--dsw-alias-label-secondary)) 14%, transparent);
+        color: var(--dsw-alias-label-primary); font-weight: 600;
+        box-shadow: inset 2px 0 0 var(--gg-kind-color, var(--dsw-alias-label-secondary));
       }
       .gg-branch-menu-item:disabled { opacity: 0.4; cursor: default; background: transparent; }
       .gg-branch-menu-item:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
-      .gg-branch-menu-item-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      .gg-branch-menu-item-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      .gg-branch-menu-count {
+        flex: none; box-sizing: border-box; min-width: 18px; padding: 1px 5px; border-radius: 999px;
+        font-size: 10px; line-height: 15px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center;
+        color: var(--dsw-alias-label-secondary);
+        background: color-mix(in srgb, var(--dsw-alias-label-secondary) 10%, transparent);
+      }
+      .gg-branch-menu-item[data-active="true"] .gg-branch-menu-count {
+        color: var(--gg-kind-color, var(--dsw-alias-label-secondary));
+        background: color-mix(in srgb, var(--gg-kind-color, var(--dsw-alias-label-secondary)) 16%, transparent);
+      }
       .gg-combo-list {
-        flex: 1; min-width: 0; max-height: 258px; overflow-y: auto; overscroll-behavior: contain;
-        padding: 4px 5px;
+        flex: 1 1 auto; min-width: 0; overflow-y: auto; overscroll-behavior: contain;
+        padding: 5px;
       }
       .gg-combo-group {
-        padding: 4px 7px 2px; font-size: 10px; font-weight: 650; letter-spacing: 0.06em;
-        text-transform: uppercase; color: var(--dsw-alias-label-secondary); user-select: none;
+        display: flex; align-items: center; gap: 6px;
+        padding: 8px 7px 3px; font-size: 10px; font-weight: 650; letter-spacing: 0.05em;
+        text-transform: uppercase; user-select: none;
+        color: var(--gg-kind-color, var(--dsw-alias-label-secondary));
+      }
+      .gg-combo-group:first-child { padding-top: 3px; }
+      .gg-combo-group-icon { display: inline-flex; flex: none; }
+      .gg-combo-group-label { flex: none; }
+      .gg-combo-group-count { flex: none; font-size: 9.5px; font-weight: 600; letter-spacing: 0; opacity: 0.8; }
+      .gg-combo-group::after {
+        content: ""; flex: 1 1 auto; height: 1px;
+        background: color-mix(in srgb, var(--gg-kind-color, var(--dsw-alias-label-secondary)) 24%, transparent);
       }
       .gg-combo-option {
-        display: flex; align-items: center; box-sizing: border-box; gap: 6px; min-height: 24px; padding: 3px 7px;
-        border-radius: 6px; cursor: pointer; font-size: 12px; line-height: 1.3;
+        display: flex; align-items: center; box-sizing: border-box; gap: 7px; min-height: 28px; padding: 3px 7px;
+        border-radius: 7px; cursor: pointer; font-size: 12px; line-height: 1.3;
         color: var(--dsw-alias-label-primary); user-select: none;
       }
-      .gg-combo-option[data-active="true"] { background: var(--dsw-alias-bg-layer-2); }
-      .gg-combo-option[data-selected="true"] { color: var(--dsw-alias-brand-primary); font-weight: 600; }
-      .gg-combo-option-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .gg-combo-option-kind { flex: none; font-size: 10.5px; font-weight: 400; color: var(--dsw-alias-label-secondary); }
+      .gg-combo-option:hover {
+        background: color-mix(in srgb, var(--gg-kind-color, var(--dsw-alias-label-secondary)) 8%, var(--dsw-alias-bg-layer-2));
+      }
+      .gg-combo-option[data-selected="true"] {
+        background: color-mix(in srgb, var(--gg-kind-color, var(--dsw-alias-brand-primary)) 8%, transparent);
+        font-weight: 650;
+      }
+      .gg-combo-option[data-active="true"] {
+        background: color-mix(in srgb, var(--gg-kind-color, var(--dsw-alias-label-secondary)) 12%, var(--dsw-alias-bg-layer-2));
+      }
+      .gg-combo-option-icon {
+        display: inline-flex; align-items: center; justify-content: center; flex: none;
+        width: 20px; height: 20px; border-radius: 6px;
+        color: var(--gg-kind-color, var(--dsw-alias-label-secondary));
+        background: color-mix(in srgb, var(--gg-kind-color, var(--dsw-alias-label-secondary)) 13%, transparent);
+      }
+      .gg-combo-option[data-selected="true"] .gg-combo-option-icon {
+        background: color-mix(in srgb, var(--gg-kind-color, var(--dsw-alias-label-secondary)) 19%, transparent);
+      }
+      .gg-combo-option-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .gg-combo-option-kind {
+        flex: none; padding: 1px 5px; border-radius: 999px; white-space: nowrap;
+        font-size: 9.5px; font-weight: 600; line-height: 14px; letter-spacing: 0.02em;
+        color: var(--gg-kind-color, var(--dsw-alias-label-secondary));
+        background: color-mix(in srgb, var(--gg-kind-color, var(--dsw-alias-label-secondary)) 11%, transparent);
+        border: 1px solid color-mix(in srgb, var(--gg-kind-color, var(--dsw-alias-label-secondary)) 24%, transparent);
+      }
       .gg-combo-option-check {
         display: inline-flex; align-items: center; justify-content: center;
-        width: 14px; height: 14px; flex: none; color: var(--dsw-alias-brand-primary);
+        box-sizing: border-box; width: 16px; height: 16px; flex: none; border-radius: 4.5px;
+        border: 1.5px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-base); color: #fff;
+        transition: background 0.12s ease, border-color 0.12s ease;
       }
+      .gg-combo-option[data-selected="true"] .gg-combo-option-check {
+        background: var(--gg-kind-color, var(--dsw-alias-brand-primary));
+        border-color: var(--gg-kind-color, var(--dsw-alias-brand-primary));
+      }
+      .gg-combo-divider { height: 1px; margin: 3px 5px 1px; background: var(--dsw-alias-border-l1); }
+      .gg-combo-footer {
+        display: flex; align-items: center; gap: 8px; flex: none;
+        padding: 5px 7px 6px 12px; border-top: 1px solid var(--dsw-alias-border-l1);
+        background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 42%, var(--dsw-alias-bg-layer-1));
+        font-size: 11px; color: var(--dsw-alias-label-secondary);
+      }
+      .gg-combo-footer-info { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .gg-combo-footer-done {
+        flex: none; height: 24px; padding: 0 10px; border-radius: 6px; cursor: pointer;
+        border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 40%, transparent);
+        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent);
+        color: var(--dsw-alias-brand-primary); font: inherit; font-size: 11.5px; font-weight: 600;
+      }
+      .gg-combo-footer-done:hover { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent); }
+      .gg-combo-footer-done:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
       .gg-combo-match { padding: 0; background: transparent; color: inherit; font-weight: 700; }
       .gg-combo-empty {
         padding: 18px 10px; text-align: center; font-size: 12px;
@@ -1676,7 +1783,7 @@ window.__ModuleLoader__.load({
       .gg-tool.danger { color: var(--dsw-alias-state-error-primary); }
       .gg-tool.danger:hover { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }
       .gg-divider { width: 1px; height: 18px; background: var(--dsw-alias-border-l1); margin: 0 3px; }
-      .gg-body { display: flex; min-height: 0; flex: 1; gap: 10px; padding: 0 10px 10px; background: transparent; position: relative; }
+      .gg-body { display: flex; min-height: 0; flex: 1; gap: 10px; padding: 0 10px 10px; background: var(--dsw-alias-bg-base); position: relative; }
       .gg-scm-shell {
         width: var(--gg-body-scm-width, 300px); flex: none; min-height: 0; display: flex; overflow: hidden;
         opacity: 1; visibility: visible;
@@ -2273,6 +2380,18 @@ window.__ModuleLoader__.load({
         max-width: min(560px, 80vw); padding: 8px 12px; border-radius: 8px; font-size: 12px; line-height: 1.4;
         background: var(--dsw-alias-bg-overlay); color: var(--dsw-alias-label-primary);
         border: 1px solid var(--dsw-alias-border-l1); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.24);
+        transform-origin: top center;
+        animation: gg-toast-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+        will-change: transform, opacity;
+      }
+      .gg-toast[data-leaving="true"] { animation: gg-toast-out 0.2s cubic-bezier(0.4, 0, 1, 1) both; }
+      @keyframes gg-toast-in {
+        from { opacity: 0; transform: translateY(-16px) scale(0.97); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      @keyframes gg-toast-out {
+        from { opacity: 1; transform: translateY(0) scale(1); }
+        to { opacity: 0; transform: translateY(-16px) scale(0.97); }
       }
       .gg-toast.error { border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 45%, var(--dsw-alias-border-l1)); color: var(--dsw-alias-state-error-primary); }
       .gg-toast.success { border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 45%, var(--dsw-alias-border-l1)); }
@@ -2587,6 +2706,7 @@ window.__ModuleLoader__.load({
       @media (prefers-reduced-motion: reduce) {
         .gg-spinner, .gg-ai-spinner, .gg-skeleton-bar, .gg-skeleton-box { animation: none; }
         .gg-ref-chip[data-current="true"]::after { animation: none; }
+        .gg-toast, .gg-toast[data-leaving="true"] { animation: none; }
         .gg-repo-copy { transition: none; }
         .gg-scm-shell, .gg-scm { transition: none; }
         .gg-scm-resizer::after { transition: none; }
@@ -2638,13 +2758,25 @@ window.__ModuleLoader__.load({
       return h(Fragment, null, parts)
     }
 
+    const REF_FILTER_ICONS = {
+      all: 'branch',
+      local: 'branch',
+      remote: 'remote',
+      tag: 'tag',
+      head: 'dot',
+      commit: 'git',
+    }
+
     /**
-     * Searchable branch/ref selector. The closed field shows the current
-     * selection; focusing clears it into a search input while the dropdown
-     * lists fuzzy matches and supports full keyboard navigation.
+     * Searchable multi-select branch/ref filter. The closed field summarizes
+     * the selection; focusing clears it into a search input while the dropdown
+     * lists fuzzy matches grouped by local / remote / tag with full keyboard
+     * navigation. Selecting an option toggles it and keeps the menu open so
+     * several refs can be picked in a row.
      */
     function BranchCombobox({
-      prefix, ariaLabel, value, displayLabel, options, placeholder, emptyLabel, onChange, navItems = [],
+      prefix, ariaLabel, value, displayLabel, options, placeholder, emptyLabel, onChange,
+      navItems = [], hintLabel = '', doneLabel = '', allLabel = '', selectedTemplate = '{count}',
     }) {
       const [open, setOpen] = useState(false)
       const [query, setQuery] = useState('')
@@ -2661,6 +2793,12 @@ window.__ModuleLoader__.load({
       }
       const listId = listIdRef.current
       const trimmed = query.trim()
+      const selectedValues = (Array.isArray(value) ? value : [])
+        .filter((item) => typeof item === 'string' && item !== '' && item !== 'all')
+      const selectedSet = new Set(selectedValues)
+      const isSelected = (option) => option.value === 'all'
+        ? selectedValues.length === 0
+        : selectedSet.has(option.value)
       const navForOption = (option) => {
         if (option === undefined || option === null) return navItems[0]?.key ?? 'all'
         const match = navItems.find((item) => item.group !== null && item.group !== undefined && item.group === option.group)
@@ -2689,6 +2827,15 @@ window.__ModuleLoader__.load({
         matches.sort((left, right) => right.score - left.score || left.order - right.order)
         return matches
       }, [options, trimmed])
+
+      const groupCounts = useMemo(() => {
+        const counts = new Map()
+        for (const option of options) {
+          if (option.group === null || option.group === undefined) continue
+          counts.set(option.group, (counts.get(option.group) ?? 0) + 1)
+        }
+        return counts
+      }, [options])
 
       const active = entries.length === 0 ? -1 : Math.min(Math.max(activeIndex, 0), entries.length - 1)
       const activeEntry = active === -1 ? null : entries[active]
@@ -2722,7 +2869,7 @@ window.__ModuleLoader__.load({
       }, [open])
 
       const openList = () => {
-        const selectedIndex = options.findIndex((option) => option.value === value)
+        const selectedIndex = options.findIndex((option) => isSelected(option))
         setQuery('')
         setActiveIndex(selectedIndex >= 0 ? selectedIndex : 0)
         setActiveNav(navForOption(options[selectedIndex >= 0 ? selectedIndex : 0]))
@@ -2769,8 +2916,14 @@ window.__ModuleLoader__.load({
       }
 
       const choose = (option) => {
-        onChange(option.value)
-        closeList()
+        if (option.value === 'all') {
+          if (selectedValues.length > 0) onChange([])
+          return
+        }
+        const next = selectedSet.has(option.value)
+          ? selectedValues.filter((item) => item !== option.value)
+          : [...selectedValues, option.value]
+        onChange(next)
       }
 
       const moveActive = (delta) => {
@@ -2808,13 +2961,15 @@ window.__ModuleLoader__.load({
 
       const renderOption = (entry, index) => {
         const option = entry.option
-        const selected = option.value === value
+        const selected = isSelected(option)
+        const kind = option.kind ?? (option.value === 'all' ? 'all' : (option.group ?? 'local'))
         return h('div', {
           key: option.value,
           id: `${listId}-option-${index}`,
           role: 'option',
           'aria-selected': selected,
           className: 'gg-combo-option',
+          'data-kind': kind,
           'data-active': index === active ? 'true' : undefined,
           'data-selected': selected ? 'true' : undefined,
           title: option.title ?? option.label,
@@ -2822,13 +2977,34 @@ window.__ModuleLoader__.load({
           onMouseEnter: () => { if (active !== index) setActiveIndex(index) },
           onClick: () => choose(option),
         },
+        h('span', { className: 'gg-combo-option-icon', 'aria-hidden': true },
+          h(Icon, { name: REF_FILTER_ICONS[kind] ?? 'branch', size: 13 })),
         h('span', { className: 'gg-combo-option-label' },
           renderHighlightedText(option.label, entry.indices)),
-        trimmed !== '' && option.group
-          ? h('span', { className: 'gg-combo-option-kind' }, option.group)
+        kind !== 'all' && option.kindLabel
+          ? h('span', { className: 'gg-combo-option-kind' }, option.kindLabel)
           : null,
         h('span', { className: 'gg-combo-option-check', 'aria-hidden': true },
-          selected ? h(Icon, { name: 'check', size: 14 }) : null))
+          selected ? h(Icon, { name: 'check', size: 12 }) : null))
+      }
+
+      const renderGroupHeader = (group, groupLabel, index) => {
+        const groupOption = options.find((option) => option.group === group)
+        const kind = groupOption?.kind ?? group
+        return h('div', {
+          key: `group-${group}-${index}`,
+          className: 'gg-combo-group',
+          'data-kind': kind,
+          role: 'presentation',
+          ref: (node) => {
+            if (node !== null) groupRefs.current.set(group, node)
+            else groupRefs.current.delete(group)
+          },
+        },
+        h('span', { className: 'gg-combo-group-icon', 'aria-hidden': true },
+          h(Icon, { name: REF_FILTER_ICONS[kind] ?? 'branch', size: 12 })),
+        h('span', { className: 'gg-combo-group-label' }, groupLabel),
+        h('span', { className: 'gg-combo-group-count' }, String(groupCounts.get(group) ?? 0)))
       }
 
       const rendered = []
@@ -2837,15 +3013,10 @@ window.__ModuleLoader__.load({
         entries.forEach((entry, index) => {
           const group = entry.option.group ?? null
           if (group !== null && group !== previousGroup) {
-            rendered.push(h('div', {
-              key: `group-${group}-${index}`,
-              className: 'gg-combo-group',
-              role: 'presentation',
-              ref: (node) => {
-                if (node !== null) groupRefs.current.set(group, node)
-                else groupRefs.current.delete(group)
-              },
-            }, group))
+            if (previousGroup === null) {
+              rendered.push(h('div', { key: `divider-${index}`, className: 'gg-combo-divider', role: 'presentation' }))
+            }
+            rendered.push(renderGroupHeader(group, entry.option.groupLabel ?? group, index))
           }
           previousGroup = group
           rendered.push(renderOption(entry, index))
@@ -2855,6 +3026,10 @@ window.__ModuleLoader__.load({
           rendered.push(renderOption(entry, index))
         })
       }
+
+      const footerInfo = selectedValues.length === 0
+        ? [hintLabel, allLabel].filter(Boolean).join(' · ')
+        : [hintLabel, selectedTemplate.replace('{count}', String(selectedValues.length))].filter(Boolean).join(' · ')
 
       return h('div', { className: 'gg-branch-picker' },
         prefix ? h('span', { className: 'gg-branch-picker-label' }, prefix) : null,
@@ -2887,36 +3062,56 @@ window.__ModuleLoader__.load({
             h(Icon, { name: 'chevron', size: 13, className: 'gg-select-caret' })),
           open
             ? h('div', { className: 'gg-combo-popover' },
-              navItems.length === 0
-                ? null
-                : h('div', {
-                  className: 'gg-branch-menu-nav',
-                  role: 'navigation',
+              h('div', { className: 'gg-combo-body' },
+                navItems.length === 0
+                  ? null
+                  : h('div', {
+                    className: 'gg-branch-menu-nav',
+                    role: 'navigation',
+                    'aria-label': ariaLabel,
+                  }, navItems.map((item) => {
+                    const hasGroup = item.group === null || item.group === undefined
+                      || options.some((option) => option.group === item.group)
+                    const kind = item.kind ?? item.key
+                    return h('button', {
+                      key: item.key,
+                      type: 'button',
+                      className: 'gg-branch-menu-item',
+                      'data-kind': kind,
+                      'data-active': activeNav === item.key ? 'true' : undefined,
+                      disabled: !hasGroup,
+                      title: item.label,
+                      onMouseDown: (event) => event.preventDefault(),
+                      onClick: () => jumpToNav(item),
+                    },
+                    h('span', { className: 'gg-branch-menu-icon', 'aria-hidden': true },
+                      h(Icon, { name: REF_FILTER_ICONS[kind] ?? 'branch', size: 13 })),
+                    h('span', { className: 'gg-branch-menu-item-label' }, item.label),
+                    typeof item.count === 'number'
+                      ? h('span', { className: 'gg-branch-menu-count' }, String(item.count))
+                      : null)
+                  })),
+                h('div', {
+                  ref: listRef,
+                  id: listId,
+                  className: 'gg-combo-list',
+                  role: 'listbox',
                   'aria-label': ariaLabel,
-                }, navItems.map((item) => {
-                  const hasGroup = item.group === null || item.group === undefined
-                    || options.some((option) => option.group === item.group)
-                  return h('button', {
-                    key: item.key,
+                  'aria-multiselectable': 'true',
+                  onMouseDown: (event) => event.preventDefault(),
+                }, entries.length === 0
+                  ? h('div', { className: 'gg-combo-empty' }, emptyLabel)
+                  : rendered)),
+              h('div', { className: 'gg-combo-footer' },
+                h('span', { className: 'gg-combo-footer-info' }, footerInfo),
+                doneLabel === ''
+                  ? null
+                  : h('button', {
                     type: 'button',
-                    className: 'gg-branch-menu-item',
-                    'data-active': activeNav === item.key ? 'true' : undefined,
-                    disabled: !hasGroup,
-                    title: item.label,
+                    className: 'gg-combo-footer-done',
                     onMouseDown: (event) => event.preventDefault(),
-                    onClick: () => jumpToNav(item),
-                  }, h('span', { className: 'gg-branch-menu-item-label' }, item.label))
-                })),
-              h('div', {
-                ref: listRef,
-                id: listId,
-                className: 'gg-combo-list',
-                role: 'listbox',
-                'aria-label': ariaLabel,
-                onMouseDown: (event) => event.preventDefault(),
-              }, entries.length === 0
-                ? h('div', { className: 'gg-combo-empty' }, emptyLabel)
-                : rendered))
+                    onClick: closeList,
+                  }, doneLabel)))
             : null))
     }
 
@@ -3135,13 +3330,32 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function ToastStack({ toasts }) {
+    const TOAST_VISIBLE_MS = 4000
+    const TOAST_EXIT_MS = 220
+
+    function ToastItem({ toast, onDismiss }) {
+      const [leaving, setLeaving] = useState(false)
+      useEffect(() => {
+        let removeTimer
+        const exitTimer = window.setTimeout(() => {
+          setLeaving(true)
+          removeTimer = window.setTimeout(() => onDismiss(toast.id), TOAST_EXIT_MS)
+        }, TOAST_VISIBLE_MS)
+        return () => {
+          window.clearTimeout(exitTimer)
+          window.clearTimeout(removeTimer)
+        }
+      }, [toast.id, onDismiss])
+      return h('div', {
+        className: classNames('gg-toast', toast.kind === 'error' && 'error', toast.kind === 'success' && 'success'),
+        'data-leaving': leaving ? 'true' : undefined,
+      }, toast.text)
+    }
+
+    function ToastStack({ toasts, onDismiss }) {
       if (toasts.length === 0) return null
       return h('div', { className: 'gg-toast-wrap', role: 'status', 'aria-live': 'polite' },
-        toasts.map((toast) => h('div', {
-          key: toast.id,
-          className: classNames('gg-toast', toast.kind === 'error' && 'error', toast.kind === 'success' && 'success'),
-        }, toast.text)))
+        toasts.map((toast) => h(ToastItem, { key: toast.id, toast, onDismiss })))
     }
 
     function PromptDialog({
@@ -4466,7 +4680,7 @@ window.__ModuleLoader__.load({
       const [compareError, setCompareError] = useState(null)
       const [search, setSearch] = useState('')
       const [searchOpen, setSearchOpen] = useState(false)
-      const [refFilter, setRefFilter] = useState('all')
+      const [refFilters, setRefFilters] = useState([])
       const [limit, setLimit] = useState(400)
       const [menu, setMenu] = useState(null)
       const [dialog, setDialog] = useState(null)
@@ -4531,6 +4745,10 @@ window.__ModuleLoader__.load({
         setToasts((list) => [...list, { id, text, kind }])
       }, [])
 
+      const dismissToast = useCallback((id) => {
+        setToasts((list) => list.filter((toast) => toast.id !== id))
+      }, [])
+
       useEffect(() => {
         writeSettings(settings)
       }, [settings])
@@ -4585,14 +4803,6 @@ window.__ModuleLoader__.load({
           first.focus()
         }
       }, [])
-
-      useEffect(() => {
-        if (toasts.length === 0) return undefined
-        const timer = window.setTimeout(() => {
-          setToasts((list) => list.slice(1))
-        }, 4000)
-        return () => window.clearTimeout(timer)
-      }, [toasts])
 
       const setSetting = (key, value) => {
         setSettings((current) => ({ ...current, [key]: value }))
@@ -4685,7 +4895,7 @@ window.__ModuleLoader__.load({
 
       const load = useCallback(async (quiet = false, overrides = {}) => {
         const seq = ++loadSeq.current
-        const ref = overrides.ref ?? refFilter
+        const selectedRefs = overrides.refs ?? refFilters
         const max = overrides.limit ?? limit
         if (!quiet) {
           setLoading(true)
@@ -4698,7 +4908,8 @@ window.__ModuleLoader__.load({
             call('overview', { path: cwd }),
             call('graph', {
               path: cwd,
-              ref,
+              ref: selectedRefs.length === 1 ? selectedRefs[0] : 'all',
+              refs: selectedRefs,
               limit: max,
               remotes: settings.showRemotes,
               tags: settings.showTags,
@@ -4738,7 +4949,7 @@ window.__ModuleLoader__.load({
             setGraphLoading(false)
           }
         }
-      }, [cwd, loadWorktrees, refFilter, limit, pushToast, settings.showRemotes, settings.showTags, t])
+      }, [cwd, loadWorktrees, refFilters, limit, pushToast, settings.showRemotes, settings.showTags, t])
 
       useEffect(() => {
         void load(false)
@@ -4771,13 +4982,19 @@ window.__ModuleLoader__.load({
       }, [cwd, dataVersion, scmSelectedIsCurrent, scmSelectedWorktree?.path, t, worktrees])
 
       useEffect(() => {
-        if (refFilter === 'all') return
-        const refs = status?.refs ?? []
-        const selectedRef = refs.find((ref) => ref.full === refFilter)
-        if (selectedRef === undefined) return
-        if (selectedRef.type === 'remote' && !settings.showRemotes) setRefFilter('all')
-        else if (selectedRef.type === 'tag' && !settings.showTags) setRefFilter('all')
-      }, [refFilter, status, settings.showRemotes, settings.showTags])
+        if (refFilters.length === 0 || status === null) return
+        const refs = status.refs ?? []
+        const next = refFilters.filter((value) => {
+          if (value === 'HEAD') return status.detached === true
+          if (COMMIT_OID_RE.test(value)) return true
+          const selectedRef = refs.find((ref) => ref.full === value)
+          if (selectedRef === undefined) return false
+          if (selectedRef.type === 'remote' && !settings.showRemotes) return false
+          if (selectedRef.type === 'tag' && !settings.showTags) return false
+          return true
+        })
+        if (next.length !== refFilters.length) setRefFilters(next)
+      }, [refFilters, status, settings.showRemotes, settings.showTags])
 
       useEffect(() => {
         if (!settings.autoRefresh) return undefined
@@ -4955,9 +5172,13 @@ window.__ModuleLoader__.load({
           setMenu(null)
           setCompare([])
           if (successKey !== null) pushToast(t(successKey, successVars), 'success')
-          const ref = overrides.ref
-          if (ref !== undefined) setRefFilter(ref)
-          await load(true, overrides.ref === undefined ? {} : { ref })
+          const requestedRefs = overrides.refs
+          if (requestedRefs !== undefined) {
+            setRefFilters(Array.isArray(requestedRefs)
+              ? requestedRefs.filter((value) => typeof value === 'string' && value !== '' && value !== 'all')
+              : requestedRefs === 'all' || requestedRefs === '' ? [] : [requestedRefs])
+          }
+          await load(true, requestedRefs === undefined ? {} : { refs: requestedRefs })
           if (typeof onChanged === 'function') onChanged()
           return value
         } catch (reason) {
@@ -5254,13 +5475,13 @@ window.__ModuleLoader__.load({
 
       const checkoutCommit = (commit) => {
         confirmDialog(t('confirmCheckoutTitle'), t('confirmCheckoutBody', { short: commit.short }), () => {
-          void runAction('checkoutCommit', { oid: commit.oid }, 'switched', { name: commit.short }, { ref: 'all' })
+          void runAction('checkoutCommit', { oid: commit.oid }, 'switched', { name: commit.short }, { refs: [] })
         })
       }
 
       const checkoutRef = (ref) => {
         const run = () => {
-          void runAction('checkoutRef', { ref: ref.full }, 'switched', { name: ref.name }, { ref: 'all' })
+          void runAction('checkoutRef', { ref: ref.full }, 'switched', { name: ref.name }, { refs: [] })
         }
         if (ref.type === 'local') run()
         else confirmDialog(t('confirmCheckoutTitle'), t('confirmCheckoutBody', { short: ref.name }), run)
@@ -5281,12 +5502,12 @@ window.__ModuleLoader__.load({
       const deleteRef = (ref, force = false) => {
         if (ref.type === 'tag') {
           confirmDialog(t('deleteTag'), t('deleteTagBody', { name: ref.name }), () => {
-            void runAction('deleteTag', { name: ref.shortName }, 'tagDeleted', { name: ref.name }, { ref: 'all' })
+            void runAction('deleteTag', { name: ref.shortName }, 'tagDeleted', { name: ref.name }, { refs: [] })
           }, { danger: true, confirmLabel: t('deleteTag') })
           return
         }
         confirmDialog(t('deleteBranch'), t('deleteBranchBody', { name: ref.name }), () => {
-          void runAction('deleteBranch', { name: ref.shortName, force }, 'branchDeleted', { name: ref.name }, { ref: 'all' })
+          void runAction('deleteBranch', { name: ref.shortName, force }, 'branchDeleted', { name: ref.name }, { refs: [] })
         }, { danger: true, confirmLabel: force ? t('forceDelete') : t('deleteBranch') })
       }
 
@@ -5421,7 +5642,7 @@ window.__ModuleLoader__.load({
         const current = dialog
         setDialog(null)
         if (current?.renameFrom !== undefined) {
-          void runAction('renameBranch', { oldName: current.renameFrom, newName: name }, 'branchRenamed', {}, { ref: 'all' })
+          void runAction('renameBranch', { oldName: current.renameFrom, newName: name }, 'branchRenamed', {}, { refs: [] })
         } else {
           const checkout = current?.checkout === true
           void runAction(
@@ -5429,7 +5650,7 @@ window.__ModuleLoader__.load({
             { name, startPoint: current?.startPoint ?? 'HEAD' },
             checkout ? 'branchCreatedCheckout' : 'branchCreated',
             { name },
-            { ref: 'all' },
+            { refs: [] },
           )
         }
       }
@@ -5497,12 +5718,31 @@ window.__ModuleLoader__.load({
       const localRefs = refs.filter((ref) => ref.type === 'local')
       const remoteRefs = refs.filter((ref) => ref.type === 'remote')
       const tagRefs = refs.filter((ref) => ref.type === 'tag')
-      const selectedRef = refs.find((ref) => ref.full === refFilter)
-      const refLabel = refFilter === 'all'
+      const selectedRefFilters = refFilters.filter((value) => typeof value === 'string' && value !== '' && value !== 'all')
+      const filterLabels = selectedRefFilters.map((value) => {
+        if (value === 'HEAD') return t('detached')
+        const selectedRef = refs.find((ref) => ref.full === value)
+        if (selectedRef !== undefined) return displayRefName(selectedRef)
+        return COMMIT_OID_RE.test(value) ? value.slice(0, 8) : value
+      })
+      const MAX_FILTER_LABELS = 4
+      const refLabel = filterLabels.length === 0
         ? t('allBranches')
-        : refFilter === 'HEAD'
-          ? t('detached')
-          : (selectedRef === undefined ? refFilter : displayRefName(selectedRef))
+        : filterLabels.length > MAX_FILTER_LABELS
+          ? `${filterLabels.slice(0, MAX_FILTER_LABELS).join(t('listSeparator'))} +${filterLabels.length - MAX_FILTER_LABELS}`
+          : filterLabels.join(t('listSeparator'))
+      const toggleRefFilter = (value) => {
+        if (typeof value !== 'string' || value === '' || value === 'all') return
+        setRefFilters((current) => current.includes(value)
+          ? current.filter((item) => item !== value)
+          : [...current, value])
+      }
+      const removeRefTypeFilter = (type) => {
+        setRefFilters((current) => current.filter((value) => {
+          const selectedRef = refs.find((ref) => ref.full === value)
+          return selectedRef?.type !== type
+        }))
+      }
       const totalChanges = (working?.counts ?? status?.counts)?.total ?? 0
       const operation = status?.operation?.[0]
       const keepRef = (ref) => (ref.type !== 'remote' || settings.showRemotes)
@@ -5585,7 +5825,7 @@ window.__ModuleLoader__.load({
         onSelectCommit: (oid) => {
           setCompare([])
           if (!rowsInfo.rows.some((row) => row.commit.oid === oid)) {
-            if (refFilter !== 'all') setRefFilter('all')
+            if (selectedRefFilters.length > 0) setRefFilters([])
             if (search.trim() !== '') setSearch('')
           }
           setSelected(oid)
@@ -5599,24 +5839,51 @@ window.__ModuleLoader__.load({
         setScmActiveFile(null)
       }
 
+      const kindLabels = {
+        local: t('refKindLocal'),
+        remote: t('refKindRemote'),
+        tag: t('refKindTag'),
+        head: t('refKindHead'),
+        commit: t('refKindCommit'),
+      }
+      const groupLabels = {
+        local: t('localBranches'),
+        remote: t('remoteBranches'),
+        tag: t('tags'),
+      }
       const branchOptions = [
-        { value: 'all', label: t('allBranches') },
-        ...(status?.detached ? [{ value: 'HEAD', label: t('detached') }] : []),
-        ...(/^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(refFilter)
+        { value: 'all', label: t('allBranches'), kind: 'all', group: null },
+        ...(status?.detached
           ? [{
-            value: refFilter,
-            label: refFilter.slice(0, 8),
-            title: refFilter,
-            searchText: refFilter,
-            group: t('commit'),
+            value: 'HEAD',
+            label: t('detached'),
+            title: 'HEAD',
+            searchText: `HEAD ${t('detached')}`,
+            kind: 'head',
+            kindLabel: kindLabels.head,
+            group: null,
           }]
           : []),
+        ...selectedRefFilters
+          .filter((value) => COMMIT_OID_RE.test(value))
+          .map((value) => ({
+            value,
+            label: value.slice(0, 8),
+            title: value,
+            searchText: value,
+            kind: 'commit',
+            kindLabel: kindLabels.commit,
+            group: null,
+          })),
         ...localRefs.map((ref) => ({
           value: ref.full,
           label: ref.name,
           title: ref.full,
           searchText: `${ref.name} ${ref.full}`,
-          group: t('localBranches'),
+          kind: 'local',
+          kindLabel: kindLabels.local,
+          group: 'local',
+          groupLabel: groupLabels.local,
         })),
         ...(settings.showRemotes
           ? remoteRefs.map((ref) => {
@@ -5626,7 +5893,10 @@ window.__ModuleLoader__.load({
               label,
               title: ref.full,
               searchText: `${label} ${ref.shortName ?? ref.name ?? ''} ${ref.full}`,
-              group: t('remoteBranches'),
+              kind: 'remote',
+              kindLabel: kindLabels.remote,
+              group: 'remote',
+              groupLabel: groupLabels.remote,
             }
           })
           : []),
@@ -5636,24 +5906,40 @@ window.__ModuleLoader__.load({
             label: ref.name,
             title: ref.full,
             searchText: `${ref.name} ${ref.full}`,
-            group: t('tags'),
+            kind: 'tag',
+            kindLabel: kindLabels.tag,
+            group: 'tag',
+            groupLabel: groupLabels.tag,
           }))
           : []),
       ]
+      const optionGroupCount = (group) => branchOptions.filter((option) => option.group === group).length
       const branchSelect = h(BranchCombobox, {
         prefix: `${t('branches')}:`,
         ariaLabel: t('branches'),
-        value: refFilter,
+        value: selectedRefFilters,
         displayLabel: refLabel,
         options: branchOptions,
         placeholder: t('branchFilterPlaceholder'),
         emptyLabel: t('branchFilterEmpty'),
-        onChange: setRefFilter,
+        onChange: setRefFilters,
+        hintLabel: t('branchFilterHint'),
+        doneLabel: t('branchFilterDone'),
+        allLabel: t('allBranches'),
+        selectedTemplate: t('branchFilterSelected'),
         navItems: [
-          { key: 'all', label: t('allBranches'), group: null },
-          { key: 'local', label: t('localBranches'), group: t('localBranches') },
-          { key: 'remote', label: t('remoteBranches'), group: t('remoteBranches') },
-          { key: 'tags', label: t('tags'), group: t('tags') },
+          {
+            key: 'all',
+            kind: 'all',
+            label: t('allBranches'),
+            group: null,
+            count: localRefs.length
+              + (settings.showRemotes ? remoteRefs.length : 0)
+              + (settings.showTags ? tagRefs.length : 0),
+          },
+          { key: 'local', kind: 'local', label: t('localBranches'), group: 'local', count: optionGroupCount('local') },
+          { key: 'remote', kind: 'remote', label: t('remoteBranches'), group: 'remote', count: optionGroupCount('remote') },
+          { key: 'tag', kind: 'tag', label: t('tags'), group: 'tag', count: optionGroupCount('tag') },
         ],
       })
 
@@ -5753,7 +6039,7 @@ window.__ModuleLoader__.load({
               max: 3,
               color: laneColor(row.nodeLane),
               onRefClick: (ref) => {
-                if (typeof ref.full === 'string' && ref.full !== '') setRefFilter(ref.full)
+                if (typeof ref.full === 'string' && ref.full !== '') toggleRefFilter(ref.full)
               },
               onRefContextMenu: openRefMenu,
             }) : null,
@@ -5808,7 +6094,7 @@ window.__ModuleLoader__.load({
             checked: settings.showRemotes,
             onChange: (event) => {
               const checked = event.target.checked
-              if (!checked && selectedRef?.type === 'remote') setRefFilter('all')
+              if (!checked) removeRefTypeFilter('remote')
               setSetting('showRemotes', checked)
             },
           }),
@@ -5819,7 +6105,7 @@ window.__ModuleLoader__.load({
             checked: settings.showTags,
             onChange: (event) => {
               const checked = event.target.checked
-              if (!checked && selectedRef?.type === 'tag') setRefFilter('all')
+              if (!checked) removeRefTypeFilter('tag')
               setSetting('showTags', checked)
             },
           }),
@@ -5944,21 +6230,21 @@ window.__ModuleLoader__.load({
             }),
             h('div', { className: 'gg-main' },
               graphToolbar,
-              refFilter !== 'all' || compare.length > 0 || operation !== undefined
+              selectedRefFilters.length > 0 || compare.length > 0 || operation !== undefined
                 ? h('div', { className: 'gg-banner' },
                   h(Icon, { name: 'branch', size: 13 }),
                   h('span', null,
-                    refFilter !== 'all' ? t('filteredBy', { name: refLabel }) : '',
-                    refFilter !== 'all' && compare.length > 0 ? ' · ' : '',
+                    selectedRefFilters.length > 0 ? t('filteredBy', { name: refLabel }) : '',
+                    selectedRefFilters.length > 0 && compare.length > 0 ? ' · ' : '',
                     compare.length === 1 ? t('compareHint') : compare.length === 2 ? t('compareTitle', {
                       from: compare[0].slice(0, 8),
                       to: compare[1].slice(0, 8),
                     }) : '',
                     operation !== undefined ? ` · ${t('operation', { name: operationLabel(operation, t) })}` : ''),
-                  refFilter !== 'all' ? h('button', {
+                  selectedRefFilters.length > 0 ? h('button', {
                     type: 'button',
                     className: 'gg-tool',
-                    onClick: () => setRefFilter('all'),
+                    onClick: () => setRefFilters([]),
                   }, t('allBranches')) : null,
                   compare.length > 0 ? h('button', {
                     type: 'button',
@@ -6144,7 +6430,7 @@ window.__ModuleLoader__.load({
             selectWorktreeFile(key, file)
           },
         }) : null,
-        h(ToastStack, { toasts }),
+        h(ToastStack, { toasts, onDismiss: dismissToast }),
       ))
     }
 
